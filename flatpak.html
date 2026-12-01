@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APRS &amp; Packet – Flatpak</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #fafafa; --fg: #1d1d1f; --muted: #5f6368; --card: #fff; --line: #ddd; --accent: #1565c0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121212; --fg: #e8eaed; --muted: #9aa0a6; --card: #1e1e1e; --line: #333; --accent: #64b5f6; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
+  header { display: flex; gap: 16px; align-items: center; }
+  h1 { margin: 0; font-size: 28px; }
+  h2 { font-size: 18px; margin-top: 32px; }
+  p, li { color: var(--fg); }
+  .muted { color: var(--muted); }
+  .button { display: inline-block; background: var(--accent); color: var(--bg); padding: 10px 18px;
+            border-radius: 8px; text-decoration: none; font-weight: 600; margin: 8px 8px 0 0; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+        overflow-x: auto; font-size: 14px; }
+  a { color: var(--accent); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" width="72" height="72" alt="">
+    <div>
+      <h1>APRS &amp; Packet</h1>
+      <div class="muted">APRS a packet rádio přes KISS TNC (Quansheng UV-K5 s firmwarem F4HWN)</div>
+    </div>
+  </header>
+
+  <h2>Instalace</h2>
+  <p>Klikněte na tlačítko, soubor otevřete ve Správci aplikací a potvrďte instalaci.
+     Nové verze pak přijdou samy, spolu s ostatními aktualizacemi.</p>
+  <a class="button" href="aprs-kiss.flatpakref">Nainstalovat</a>
+  <p>Nebo v terminálu:</p>
+  <pre>flatpak install https://aprs.ok1sim.cz/aprs-kiss.flatpakref</pre>
+  <p class="muted">Potřebujete Flatpak (v Linux Mintu je už v základu). Při první instalaci se z Flathubu
+     stáhne i prostředí GNOME, pokud ho ještě nemáte.</p>
+
+  <hr>
+
+  <h2>Install (English)</h2>
+  <p>Click the button, open the file in your software manager and confirm. New versions then arrive
+     with your other updates.</p>
+  <a class="button" href="aprs-kiss.flatpakref">Install</a>
+  <pre>flatpak install https://aprs.ok1sim.cz/aprs-kiss.flatpakref</pre>
+
+  <hr>
+  <p class="muted">
+    <a href="./">APRS &amp; Packet</a> ·
+    <a href="https://github.com/michalsiman/aprs-kiss-app">Zdrojový kód / source</a> ·
+    <a href="https://github.com/michalsiman/aprs-kiss-app/releases">Všechna vydání / all releases</a> ·
+    <a href="aprs-kiss.flatpakrepo">.flatpakrepo</a> ·
+    <a href="aprs-kiss.gpg">GPG klíč / key</a>
+  </p>
+</main>
+</body>
+</html>
