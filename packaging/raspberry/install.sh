@@ -12,6 +12,9 @@
 #   --browser B    the browser that shows the app on the screen: chromium or firefox (default: the one already
 #                  installed – Chromium, else Firefox; Chromium is installed only when there is none)
 #   --port N       the web port (default 8080)
+#   --hotspot      no network for two minutes (out in the field): the Pi makes its own Wi-Fi, "APRS-<hostname>",
+#                  and the app is at http://10.42.0.1:8080; a known Wi-Fi in reach again: back to it
+#                  (needs NetworkManager, as Raspberry Pi OS Bookworm and newer have)
 #   --version vX.Y.Z   a given release instead of the newest
 #   --beta         the newest beta too (otherwise the newest stable release)
 set -euo pipefail
@@ -29,6 +32,7 @@ TOUCH5=0
 BETA=0
 TAG=""
 BROWSER_WANT=""
+HOTSPOT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-display) DISPLAY_ON=0 ;;
@@ -36,6 +40,7 @@ while [ $# -gt 0 ]; do
     --touch-5inch) TOUCH5=1 ;;
     --beta) BETA=1 ;;
     --port) PORT="$2"; shift ;;
+    --hotspot) HOTSPOT=1 ;;
     --browser) BROWSER_WANT="$2"; shift ;;
     --version) TAG="$2"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -155,6 +160,86 @@ sudo systemctl daemon-reload
 sudo systemctl enable aprs-kiss.service >/dev/null
 sudo systemctl restart aprs-kiss.service
 
+if [ "$HOTSPOT" = 1 ]; then
+  say "The Pi's own Wi-Fi when there is no network (hotspot)"
+  if ! command -v nmcli >/dev/null || ! systemctl is-active --quiet NetworkManager; then
+    echo "NetworkManager is not running: no hotspot (Raspberry Pi OS Bookworm or newer has it)." >&2
+  else
+    WIFI_DEV=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
+    if [ -z "$WIFI_DEV" ]; then
+      echo "No Wi-Fi on this Pi: no hotspot." >&2
+    else
+      SSID="APRS-$(hostname)"
+      if ! nmcli -t -f NAME connection show | grep -qx aprs-hotspot; then
+        # a random password, kept for root only: sudo cat /etc/aprs-kiss/hotspot
+        HS_PASS=$(tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 12 || true)
+        sudo install -d -m 700 /etc/aprs-kiss
+        printf 'Wi-Fi: %s\nPassword: %s\n' "$SSID" "$HS_PASS" | sudo tee /etc/aprs-kiss/hotspot >/dev/null
+        sudo chmod 600 /etc/aprs-kiss/hotspot
+        sudo nmcli connection add type wifi ifname "$WIFI_DEV" con-name aprs-hotspot autoconnect no ssid "$SSID" \
+          802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared ipv6.method ignore \
+          wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HS_PASS" >/dev/null
+        unset HS_PASS
+      fi
+      sudo tee "$PREFIX/wifi-fallback" >/dev/null <<'FALLBACK'
+#!/bin/bash
+# APRS & Packet: no network for two minutes, the Pi's own Wi-Fi (the NetworkManager connection aprs-hotspot);
+# every five minutes then a look whether a known Wi-Fi is in reach again, and back to it.
+CON=aprs-hotspot
+sleep 60
+fails=0
+while true; do
+  if nmcli -t -f NAME connection show --active | grep -qx "$CON"; then
+    sleep 300
+    in_reach=$(nmcli -t -f SSID device wifi list --rescan yes 2>/dev/null)
+    while IFS=: read -r name type; do
+      [ "$type" = 802-11-wireless ] && [ "$name" != "$CON" ] || continue
+      ssid=$(nmcli -g 802-11-wireless.ssid connection show "$name" 2>/dev/null)
+      if [ -n "$ssid" ] && grep -qxF "$ssid" <<<"$in_reach"; then
+        echo "$ssid in reach: leaving the hotspot"
+        nmcli connection down "$CON"
+        nmcli connection up "$name" && break
+        nmcli connection up "$CON"  # it did not work: the hotspot again
+      fi
+    done < <(nmcli -t -f NAME,TYPE connection show)
+  else
+    # connected: the cable or a Wi-Fi ("connected (externally)" is the loopback)
+    if nmcli -t -f STATE device | grep -qx connected; then
+      fails=0
+    else
+      fails=$((fails + 1))
+      if [ "$fails" -ge 4 ]; then
+        echo "No network for two minutes: the hotspot"
+        nmcli connection up "$CON" || true
+        fails=0
+      fi
+    fi
+    sleep 30
+  fi
+done
+FALLBACK
+      sudo chmod 755 "$PREFIX/wifi-fallback"
+      sudo tee /etc/systemd/system/aprs-kiss-hotspot.service >/dev/null <<UNIT
+[Unit]
+Description=APRS & Packet: the Pi's own Wi-Fi when there is no network
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+ExecStart=$PREFIX/wifi-fallback
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+      sudo systemctl daemon-reload
+      sudo systemctl enable --now aprs-kiss-hotspot.service >/dev/null
+      HOTSPOT_MSG="Without a network the Pi makes the Wi-Fi $SSID: then http://10.42.0.1:$PORT (its password: sudo cat /etc/aprs-kiss/hotspot)"
+    fi
+  fi
+fi
+
 if [ "$TOUCH5" = 1 ]; then
   say "Touch of the 5\" HDMI display (XPT2046 on the GPIO pins)"
   CFG=/boot/firmware/config.txt
@@ -233,6 +318,7 @@ The station server runs: http://$(hostname).local:$PORT  or  http://${ADDR:-<the
 Dashboard: http://${ADDR:-localhost}:$PORT/display
 $( [ "$DISPLAY_ON" = 1 ] && echo "The Pi's screen shows the $( [ -n "$PAGE" ] && echo dashboard || echo app ) after a restart: sudo reboot")
 
+${HOTSPOT_MSG:-}
 Change the web password: $PREFIX/venv/bin/aprs-kiss-server --set-password && sudo systemctl restart aprs-kiss
 
 The log:      journalctl -u aprs-kiss -f

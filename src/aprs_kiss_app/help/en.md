@@ -486,6 +486,16 @@ silence, when it comes closer than the distance chosen, or when it is heard dire
 with a sound, and the system's notification while the app is not in front. A callsign without an SSID stands for all
 its SSIDs.
 
+**When one goes silent**: a highlighted callsign heard since the app started and then not heard for the minutes
+chosen (10 min to 2 hours) – told once, and again when it is heard back. For your own trackers and digipeaters, or a
+net where everybody beacons.
+
+**A station sending EMERGENCY** (on by default): when any station sends a Mic-E EMERGENCY, a siren sounds and a
+**red bar** stays over every screen – who, how far and which way, since when – with *Show* (on the map) and
+*Acknowledge*. It goes away when acknowledged or when the station sends another kind of position; the station stays
+red on the map while it is in EMERGENCY. On a Raspberry Pi the API has it too (`GET /status`, `emergencies`), for a
+display next to the radio.
+
 **Alerts for warnings and moving stations ahead** (how far ahead), while the tracker runs.
 
 **Sounds**: a beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead –

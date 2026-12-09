@@ -35,6 +35,7 @@ The address is `http://<computer>:8765/api/v1`.
 | `GET /network?seconds=3600` | how many stations reach us which way, and through which digipeaters |
 | `GET /packets?after=0&wait=0` | the frames heard and sent, numbered (see below) |
 | `POST /send` | a message or a query to a station – only when allowed (see below) |
+| `POST /emergencies/ack` | acknowledge a station's EMERGENCY (`{"call": "N0CALL-9"}`, or no body: all of them) |
 | `GET /openapi.json` | the full description (no key needed) |
 
 A name with a space goes in the address as `%20` (`/objects/FIELD%20DAY`).
@@ -106,6 +107,13 @@ silent is not the TNC) and for how long it has been connected (`tnc_connected_fo
 `decode_errors` (unreadable) and `own_repeated` (our own frames repeated by a digipeater). `digipeated` is what
 our digipeater repeated, `sent` what we sent ourselves, `rf_to_is` and `is_to_rf` the iGate, `stations` the
 stations heard.
+
+### Stations in EMERGENCY
+
+`GET /status` lists the stations sending a Mic-E EMERGENCY, from the first such packet until they send another
+kind of position: `"emergencies": [{"call": "N0CALL-9", "since": 240, "last": 30, "latitude": 49.6,
+"longitude": 13.1, "acknowledged": false}]` (`since` and `last`: seconds ago). The app shows each in a red bar
+until it is acknowledged – there, or with `POST /emergencies/ack`.
 
 ### How the stations reach us
 

@@ -29,9 +29,10 @@ TONES = {
     "tak": [(990, 70), (0, 30), (1320, 70), (0, 30), (1760, 110)],  # rising three: TAK GeoChat
     "road": [(880, 160), (0, 60), (660, 160), (0, 60), (880, 160), (0, 60), (660, 260)],  # hi-lo: road incident ahead
     "meet": [(784, 80), (0, 50), (1047, 80), (0, 50), (1319, 140)],  # a friendly rising chime: a station ahead
+    "sos": [(1400, 200), (0, 80), (1000, 200), (0, 80)] * 3,  # a siren: a station sends EMERGENCY (always played)
 }
-SETTING = {"tx": "sound_tx", "message": "sound_messages", "acked": "sound_acked", "chat": "sound_chat", "tak": "sound_tak", "road": "sound_road", "meet": "sound_meet"}
-MIN_GAP = {"tx": 1.0, "message": 2.0, "acked": 1.0, "chat": 2.0, "tak": 2.0, "road": 5.0, "meet": 5.0}  # seconds between two of the same kind
+SETTING = {"tx": "sound_tx", "message": "sound_messages", "acked": "sound_acked", "chat": "sound_chat", "tak": "sound_tak", "road": "sound_road", "meet": "sound_meet", "sos": "sos_alerts"}
+MIN_GAP = {"tx": 1.0, "message": 2.0, "acked": 1.0, "chat": 2.0, "tak": 2.0, "road": 5.0, "meet": 5.0, "sos": 5.0}  # seconds between two of the same kind
 
 
 def wav(pieces: list[tuple[int, int]], volume: float = 0.5) -> bytes:

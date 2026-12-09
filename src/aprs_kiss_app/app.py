@@ -971,6 +971,10 @@ class App:
             bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
         self.status_bar = status
+        # a station sends EMERGENCY: red over everything until acknowledged
+        self.sos_bar = ft.Container(bgcolor=ft.Colors.RED_700, visible=False,
+                                    padding=ft.Padding.symmetric(horizontal=12, vertical=6))
+        self._refresh_sos_bar()
         self.rail_divider = ft.VerticalDivider(width=1)
         self.rail_box.visible = self.rail_divider.visible = not self.side_menu
         self.page.controls.clear()
@@ -978,7 +982,7 @@ class App:
             ft.SafeArea(
                 ft.Row(
                     [self.rail_box, self.rail_divider,
-                     ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
+                     ft.Column([self.sos_bar, status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
                                expand=True, spacing=0)],
                     expand=True,
                     spacing=0,
@@ -1151,6 +1155,12 @@ class App:
             self._file_offer(data)
         elif kind == "station_alert":
             self._station_alert(data)
+        elif kind == "emergency":
+            self._emergency(data)
+        elif kind in ("emergency_end", "emergency_ack"):
+            self._refresh_sos_bar()
+            if kind == "emergency_end":
+                self.toast(self.t("sos_ended", call=data["call"]))
         elif kind == "bell":
             self._bell(data["remote"])
         elif kind == "query" and not self._away():
@@ -1170,11 +1180,61 @@ class App:
                 desktop_notify.notify(text, self.t("terminal"), "message")
         self.toast(text)
 
+    def _emergency(self, data: dict[str, Any]) -> None:
+        """A station sends a Mic-E EMERGENCY: a siren, the system's notification (always: somebody may need
+        help) and the red bar over the screen until it is acknowledged."""
+        text = self.t("sos_heard", call=data["call"])
+        self.sounds.play("sos")
+        if self.android:
+            android_notify.notify(text, self.t("sos_title"), self.t("watch_title"),
+                                  channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID)
+        elif not self.mobile and not getattr(self.page, "web", False):
+            desktop_notify.notify(text, self.t("sos_title"), "message")
+        self._refresh_sos_bar()
+
+    def _sos_text(self, item: dict[str, Any]) -> str:
+        """"N0CALL sends EMERGENCY · 12 km SW · 3 min ago"."""
+        parts = [self.t("sos_heard", call=item["call"])]
+        here = self.engine.my_position()
+        lat, lon = item.get("latitude"), item.get("longitude")
+        if here and lat is not None and lon is not None:
+            parts.append(f"{distance_short(distance_km(*here, lat, lon))} {bearing(*here, lat, lon)}")
+        minutes = int((time.time() - item["since"]) // 60)
+        parts.append(self.t("sos_since", m=minutes))
+        return " · ".join(parts)
+
+    def _refresh_sos_bar(self) -> None:
+        """The red bar: the newest EMERGENCY not acknowledged yet (and how many more); hidden when none."""
+        bar = getattr(self, "sos_bar", None)
+        if bar is None:
+            return
+        waiting = self.engine.emergencies.waiting()
+        bar.visible = bool(waiting)
+        if waiting:
+            item = waiting[0]
+            call = item["call"]
+            text = self._sos_text(item) + (" " + self.t("sos_more", n=len(waiting) - 1) if len(waiting) > 1 else "")
+            white = ft.Colors.WHITE
+            bar.content = ft.Row([
+                ft.Icon(ft.Icons.EMERGENCY, color=white),
+                ft.Text(text, color=white, weight=ft.FontWeight.BOLD, expand=True, max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS),
+                ft.TextButton(self.t("sos_show"), icon=ft.Icons.MAP_OUTLINED,
+                              style=ft.ButtonStyle(color=white, icon_color=white),
+                              on_click=lambda _e, c=call: self.show_station(c)),
+                ft.FilledButton(self.t("sos_ack"), icon=ft.Icons.CHECK,
+                                style=ft.ButtonStyle(bgcolor=white, color=ft.Colors.RED_900),
+                                tooltip=self.t("sos_ack_tip"),
+                                on_click=lambda _e, c=call: self.engine.acknowledge_emergency(c)),
+            ], spacing=8, wrap=self.compact, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        with contextlib.suppress(Exception):  # not on the page yet
+            bar.update()
+
     def _station_alert(self, data: dict[str, Any]) -> None:
         """A highlighted callsign came on the air, came near or is heard directly: a bubble and a sound, and
         the system's notification while nobody looks."""
         call, kind = data["call"], data["kind"]
-        text = self.t(f"alert_{kind}", call=call, d=distance_text(data.get("km") or 0))
+        text = self.t(f"alert_{kind}", call=call, d=distance_text(data.get("km") or 0), m=data.get("minutes") or 0)
         self.sounds.play("meet")
         if self._away():
             if self.android:
@@ -1283,6 +1343,8 @@ class App:
             clock.value = now
             with contextlib.suppress(RuntimeError):  # not on the page (yet)
                 clock.update()
+            if getattr(self, "sos_bar", None) is not None and self.sos_bar.visible:
+                self._refresh_sos_bar()  # "… 3 min ago" goes on
 
     async def _tick(self) -> None:
         """Ages, map markers skipped by the rate limit and the like; on "auto", a changed desktop theme."""

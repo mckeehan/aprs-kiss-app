@@ -77,6 +77,8 @@ class Config:
     watch_on_air: bool = False
     watch_near_km: int = 0
     watch_direct: bool = False
+    watch_silent_min: int = 0  # …and when one is not heard for this many minutes (0: never)
+    sos_alerts: bool = True  # a station sending a Mic-E EMERGENCY: a red bar until it is acknowledged
     answer_queries: bool = True  # answer ?APRS?, ?APRSP and the like (by radio only while transmitting)
     accept_incoming: bool = False
     files_accept: bool = False  # Files: other stations may connect and send us a file (YAPP); each is asked about
@@ -329,6 +331,8 @@ class Config:
             self.road_alert_km = 5
         if self.watch_near_km not in watch.NEAR_KM:
             self.watch_near_km = 0
+        if self.watch_silent_min not in watch.SILENT_MINUTES:
+            self.watch_silent_min = 0
         self.direwolf_port = int(self.direwolf_port or 8101)
         if not 0 < self.direwolf_port < 65536:
             raise ValueError("Port out of range")

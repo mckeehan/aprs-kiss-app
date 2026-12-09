@@ -112,6 +112,18 @@ Obojí potřebuje práva roota: instalátor dovolí uživateli aplikace spustit 
 `systemctl reboot` (`/etc/sudoers.d/aprs-kiss`). Instalace starší než 2.9 je dostane novým spuštěním
 instalátoru.
 
+## V terénu: vlastní Wi-Fi z Pi
+
+Nainstaluj s `--hotspot` (dá se přidat ke kterémukoli příkazu výše, i k už hotové instalaci): když Pi asi dvě
+minuty nemá síť – žádný kabel ani známou Wi-Fi – vytvoří si vlastní Wi-Fi **APRS-&lt;jméno Pi&gt;**. Připoj se
+k ní telefonem nebo notebookem a otevři **http://10.42.0.1:8080**. Každých pět minut zkusí, jestli není
+v dosahu známá Wi-Fi, a vrátí se k ní (některé Wi-Fi čipy se během hotspotu neumí rozhlédnout: pak Pi domů vrátí
+restart).
+
+Heslo hotspotu se při instalaci náhodně vymyslí; zobrazí ho `sudo cat /etc/aprs-kiss/hotspot` (změna:
+`sudo nmcli connection modify aprs-hotspot wifi-sec.psk NOVÉ-HESLO`). Potřebuje NetworkManager, který má
+Raspberry Pi OS Bookworm a novější.
+
 ## Když něco nejde
 
 - **V prohlížeči „Internal Server Error“** (instalace před 1.11.1, 32bitový Raspberry Pi OS): piwheels dodal
@@ -138,8 +150,10 @@ instalátoru.
 ## Odinstalace
 
 ```bash
-sudo systemctl disable --now aprs-kiss
-sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/sudoers.d/aprs-kiss
+sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot 2>/dev/null
+sudo nmcli connection delete aprs-hotspot 2>/dev/null
+sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/systemd/system/aprs-kiss-hotspot.service \
+  /etc/sudoers.d/aprs-kiss /etc/aprs-kiss
 rm -f ~/.config/autostart/aprs-kiss-display.desktop
 sed -i '/aprs-kiss/d' ~/.config/labwc/autostart
 ```

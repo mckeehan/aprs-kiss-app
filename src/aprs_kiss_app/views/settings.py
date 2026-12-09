@@ -439,8 +439,14 @@ class SettingsView(View):
                                       options=[ft.dropdown.Option(str(km), t("watch_off") if not km else
                                                                   units.current.whole(km)) for km in watch.NEAR_KM])
         self.watch_direct = ft.Checkbox(label=t("watch_direct"), value=c.watch_direct)
+        self.watch_silent = ft.Dropdown(label=t("watch_silent"), value=str(c.watch_silent_min), width=260, dense=True,
+                                        options=[ft.dropdown.Option(str(m), t("watch_off") if not m else
+                                                                    t("watch_silent_n", n=m)) for m in watch.SILENT_MINUTES])
+        self.sos_alerts = ft.Checkbox(label=t("sos_alerts"), value=c.sos_alerts)
         self.watch_box = ft.Column([ft.Text(t("watch_title"), size=13, weight=ft.FontWeight.BOLD),
-                                    self.watch_on_air, self.watch_near, self.watch_direct], spacing=4, tight=True)
+                                    self.watch_on_air, self.watch_near, self.watch_direct, self.watch_silent,
+                                    ft.Text(t("watch_silent_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    self.sos_alerts], spacing=4, tight=True)
         self.answer_queries = ft.Checkbox(label=t("answer_queries"), value=c.answer_queries)
 
         # APRS-IS
@@ -1430,7 +1436,8 @@ class SettingsView(View):
             "beacon_minutes": self.beacon.value, "beacon_is": self.beacon_is.value,
             "tracked_callsigns": self.tracked.value, "accept_incoming": self.incoming.value,
             "watch_on_air": bool(self.watch_on_air.value), "watch_near_km": self.watch_near.value or "0",
-            "watch_direct": bool(self.watch_direct.value), "answer_queries": bool(self.answer_queries.value),
+            "watch_direct": bool(self.watch_direct.value), "watch_silent_min": self.watch_silent.value or "0",
+            "sos_alerts": bool(self.sos_alerts.value), "answer_queries": bool(self.answer_queries.value),
             "bbs_ssid": self.bbs_ssid.value or "1",
             "gps_source": self.gps_source.value or "manual", "gps_device": (self.gps_device.value or "").strip(),
             "gps_baudrate": self.gps_baud.value or "0",

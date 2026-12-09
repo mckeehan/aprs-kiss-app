@@ -79,6 +79,22 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
                          (13, 7, 3, 1, 2))
         self.assertEqual((c["digipeated"], c["sent"], c["rf_to_is"], c["is_to_rf"], c["stations"]), (5, 4, 6, 0, 0))
 
+    async def test_emergencies(self):
+        import time
+        entry = {"call": "N0CALL-9", "mic_e": "000", "last_heard": time.time(), "latitude": 49.6, "longitude": 13.1}
+        self.engine.emergencies.heard(entry, time.time() - 60)
+        _, body = await self.call("GET", "/status")
+        self.assertEqual(len(body["emergencies"]), 1)
+        e = body["emergencies"][0]
+        self.assertEqual((e["call"], e["acknowledged"], e["latitude"]), ("N0CALL-9", False, 49.6))
+        self.assertAlmostEqual(e["since"], 60, delta=2)
+        status, body = await self.call("POST", "/emergencies/ack", {"call": "N0CALL-9"})
+        self.assertEqual((status, body), (200, {"acknowledged": 1}))
+        _, body = await self.call("GET", "/status")
+        self.assertTrue(body["emergencies"][0]["acknowledged"])
+        status, _ = await self.call("GET", "/emergencies/ack")
+        self.assertEqual(status, 405)
+
     async def test_life_of_an_object(self):
         status, body = await self.call("PUT", "/objects/OK0XYZ", {
             "lat": 49.75, "lon": 13.37, "comment": "Plzen", "frequency_mhz": 145.6, "tone_hz": 88.5,

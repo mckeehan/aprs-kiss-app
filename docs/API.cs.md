@@ -35,6 +35,7 @@ Adresa je `http://<počítač>:8765/api/v1`.
 | `GET /network?seconds=3600` | kolik stanic dochází kterou cestou a přes které digipeatery |
 | `GET /packets?after=0&wait=0` | přijaté a odeslané rámce, očíslované (viz níže) |
 | `POST /send` | zpráva nebo dotaz stanici – jen když je to povolené (viz níže) |
+| `POST /emergencies/ack` | potvrdit EMERGENCY stanice (`{"call": "N0CALL-9"}`, nebo bez těla: všechny) |
 | `GET /openapi.json` | celý popis (bez klíče) |
 
 Jméno s mezerou se v adrese píše jako `%20` (`/objects/FIELD%20DAY`).
@@ -86,6 +87,13 @@ mlčí, TNC není) a jak dlouho je připojené (`tnc_connected_for`), a co od sp
 `decode_errors` (nečitelné) a `own_repeated` (naše vlastní, zopakované digipeaterem). `digipeated` je, co
 zopakoval náš digipeater, `sent` co jsme sami odeslali, `rf_to_is` a `is_to_rf` iGate, `stations` slyšené
 stanice.
+
+### Stanice v tísni (EMERGENCY)
+
+`GET /status` vypíše stanice, které vysílají Mic-E EMERGENCY, od prvního takového paketu, dokud nepošlou jiný druh
+polohy: `"emergencies": [{"call": "N0CALL-9", "since": 240, "last": 30, "latitude": 49.6, "longitude": 13.1,
+"acknowledged": false}]` (`since` a `last`: před kolika sekundami). Aplikace každou ukáže v červeném pruhu, dokud
+ji někdo nepotvrdí – v aplikaci, nebo `POST /emergencies/ack`.
 
 ### Kudy k nám stanice docházejí
 

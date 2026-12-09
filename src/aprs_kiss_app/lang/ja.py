@@ -523,7 +523,7 @@ TEXTS = {
     'watch_off': "しない",
     'alert_on_air': "{call} がオンエアしました",
     'alert_near': "{call} が {d} の距離にいます",
-    'alert_direct': "{call} を直接受信しました",
+    'alert_direct': "{call} を直接受信しました", "sos_title": "緊急", "sos_heard": "{call} が EMERGENCY を送信中", "sos_since": "{m} 分前", "sos_more": "(他 {n} 件)", "sos_show": "表示", "sos_ack": "確認", "sos_ack_tip": "確認しました：バーを隠す（局は地図上で赤のまま）", "sos_ended": "{call} が EMERGENCY を終了しました", "sos_alerts": "局が EMERGENCY（Mic-E）を送信：確認するまでサイレンと赤いバー", "watch_silent": "沈黙したとき", "watch_silent_n": "{n} 分", "watch_silent_hint": "アプリ起動後に受信したコールサインのみ。一度通知し、再び受信したときにも通知します。", "alert_silent": "{call} は {m} 分間沈黙", "alert_back": "{call} が {m} 分後に復帰",
     'charts': "グラフ（過去 24 時間）",
     'ch_temp': "気温",
     'ch_hum': "湿度",

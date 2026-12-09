@@ -113,6 +113,18 @@ Both need root: the installer lets the app's user run exactly `/opt/aprs-kiss/us
 `systemctl reboot` (`/etc/sudoers.d/aprs-kiss`). An install from before 2.9 gets them by running the installer
 again.
 
+## In the field: the Pi's own Wi-Fi
+
+Install with `--hotspot` (it can be added to any of the commands above, also to an install already there):
+when the Pi has no network for about two minutes – no cable, no known Wi-Fi – it makes its own Wi-Fi,
+**APRS-&lt;the Pi's name&gt;**. Join it with a phone or a laptop and open **http://10.42.0.1:8080**. Every five
+minutes it looks whether a known Wi-Fi is in reach again and goes back to it (some Wi-Fi chips cannot look
+around while they are the hotspot: then a restart of the Pi brings it back home).
+
+The hotspot's password is made up at random when it is installed; see it with `sudo cat /etc/aprs-kiss/hotspot`
+(or change it: `sudo nmcli connection modify aprs-hotspot wifi-sec.psk NEW-PASSWORD`). It needs
+NetworkManager, as Raspberry Pi OS Bookworm and newer have.
+
 ## When something does not work
 
 - **"Internal Server Error" in the browser** (an install before 1.11.1, 32-bit Raspberry Pi OS): piwheels gave
@@ -139,8 +151,10 @@ again.
 ## Uninstalling
 
 ```bash
-sudo systemctl disable --now aprs-kiss
-sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/sudoers.d/aprs-kiss
+sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot 2>/dev/null
+sudo nmcli connection delete aprs-hotspot 2>/dev/null
+sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/systemd/system/aprs-kiss-hotspot.service \
+  /etc/sudoers.d/aprs-kiss /etc/aprs-kiss
 rm -f ~/.config/autostart/aprs-kiss-display.desktop
 sed -i '/aprs-kiss/d' ~/.config/labwc/autostart
 ```

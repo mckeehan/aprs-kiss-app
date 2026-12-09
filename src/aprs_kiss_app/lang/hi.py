@@ -523,7 +523,7 @@ TEXTS = {
     'watch_off': "कभी नहीं",
     'alert_on_air': "{call} प्रसारण पर है",
     'alert_near': "{call} {d} दूर है",
-    'alert_direct': "{call} सीधे सुना गया",
+    'alert_direct': "{call} सीधे सुना गया", "sos_title": "आपातकाल", "sos_heard": "{call} EMERGENCY भेज रहा है", "sos_since": "{m} मिनट पहले", "sos_more": "(+{n} और)", "sos_show": "दिखाएँ", "sos_ack": "स्वीकार करें", "sos_ack_tip": "देख लिया: पट्टी छिपाएँ (स्टेशन नक्शे पर लाल रहेगा)", "sos_ended": "{call} ने EMERGENCY समाप्त किया", "sos_alerts": "कोई स्टेशन EMERGENCY (Mic-E) भेजे: सायरन और लाल पट्टी, जब तक स्वीकार न करें", "watch_silent": "जब कोई इतनी देर चुप रहे", "watch_silent_n": "{n} मिनट", "watch_silent_hint": "केवल ऐप शुरू होने के बाद सुना गया कॉलसाइन; एक बार सूचना, और फिर से सुनाई देने पर दोबारा।", "alert_silent": "{call} {m} मिनट से चुप है", "alert_back": "{call} {m} मिनट बाद फिर सुना गया",
     'charts': "ग्राफ़ (पिछले 24 घंटे)",
     'ch_temp': "तापमान",
     'ch_hum': "आर्द्रता",

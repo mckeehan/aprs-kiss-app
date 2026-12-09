@@ -470,6 +470,15 @@ tlačítkem zdroje mapy.
 vzdálenost, nebo když ji slyšíš napřímo bez digipeateru – bublina se zvukem, a když aplikace není vepředu, systémové
 oznámení. Značka bez SSID platí pro všechna její SSID.
 
+**Když zmlkne**: zvýrazněná značka slyšená od spuštění aplikace, která se pak neozve po zvolenou dobu (10 minut až
+2 hodiny) – upozorní jednou a znovu, až se zase ozve. Pro vlastní trackery a digipeatery nebo net, kde všichni
+vysílají polohu.
+
+**Stanice vysílá EMERGENCY** (zapnuté od začátku): když kterákoli stanice vyšle Mic-E EMERGENCY, zazní siréna a nad
+každou obrazovkou zůstane **červený pruh** – kdo, jak daleko a kterým směrem, od kdy – s tlačítky *Ukázat* (na mapě)
+a *Potvrdit*. Zmizí po potvrzení, nebo když stanice pošle jiný druh polohy; na mapě zůstává stanice v tísni
+červená. Na Raspberry Pi to má i API (`GET /status`, `emergencies`), pro displej vedle rádia.
+
 **Upozornění na výstrahy a jedoucí stanice před tebou** (jak daleko dopředu), když běží tracker.
 
 **Zvuky**: pípnutí při vysílání, nová zpráva, chat, TAK GeoChat, výstraha a jedoucí stanice před tebou – každý

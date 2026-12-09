@@ -523,7 +523,7 @@ TEXTS = {
     'watch_off': "Không bao giờ",
     'alert_on_air': "{call} đang trên sóng",
     'alert_near': "{call} cách {d}",
-    'alert_direct': "{call} được nghe trực tiếp",
+    'alert_direct': "{call} được nghe trực tiếp", "sos_title": "KHẨN CẤP", "sos_heard": "{call} đang phát EMERGENCY", "sos_since": "{m} phút trước", "sos_more": "(+{n} khác)", "sos_show": "Hiện", "sos_ack": "Xác nhận", "sos_ack_tip": "Đã thấy: ẩn thanh (trạm vẫn màu đỏ trên bản đồ)", "sos_ended": "{call} đã kết thúc EMERGENCY", "sos_alerts": "Trạm phát EMERGENCY (Mic-E): còi báo và thanh đỏ cho đến khi xác nhận", "watch_silent": "Khi một trạm im lặng", "watch_silent_n": "{n} phút", "watch_silent_hint": "Chỉ hô hiệu đã nghe từ khi ứng dụng khởi động; báo một lần và báo lại khi nghe lại được.", "alert_silent": "{call} im lặng {m} phút", "alert_back": "{call} trở lại sau {m} phút",
     'charts': "Biểu đồ (24 giờ qua)",
     'ch_temp': "Nhiệt độ",
     'ch_hum': "Độ ẩm",

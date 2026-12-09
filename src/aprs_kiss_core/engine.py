@@ -201,6 +201,7 @@ class Engine:
         self._offers: dict[str, Callable[[bool], None]] = {}
         self.igate_stats = {"rf_to_is": 0, "is_to_rf": 0, "is_messages": 0}
         self.watch = watch.Watch()  # alerts about the tracked callsigns
+        self.emergencies = watch.Emergencies()  # stations sending a Mic-E EMERGENCY, until acknowledged
         self.query_limiter = queries.Limiter()  # our answers to queries
         self.queried: dict[str, float] = {}  # our own general queries: when last sent
         self.digi_dedupe = digipeater.Dedupe()
@@ -827,6 +828,7 @@ class Engine:
             self._loaded = True
         self.running = True
         self._spawn(self._heard_save_loop())
+        self._spawn(self._silent_loop())
         if not self.config.configured:
             self._on_update()
             return  # nothing to connect to before the callsign is set
@@ -965,6 +967,29 @@ class Engine:
             await asyncio.sleep(HEARD_SAVE_SECONDS)
             if self._heard_dirty:
                 await self.save_heard()
+
+    async def _silent_loop(self) -> None:
+        """Every half minute: a highlighted callsign not heard for the chosen minutes (Settings › Notifications)."""
+        while True:
+            await asyncio.sleep(30)
+            self.check_silent(time.time())
+
+    def check_silent(self, now: float) -> None:
+        minutes = self.config.watch_silent_min
+        if not minutes:
+            return
+        chosen = watch.calls(self.config.tracked_callsigns)
+        entries = [e for e in self.station.heard.values() if watch.watched(e["call"], chosen)
+                   and (e.get("last_heard") or 0) >= self.started_at]  # heard in this run: only those can go silent
+        for alert in self.watch.check_silent(entries, now, minutes):
+            self._emit("station_alert", alert)
+
+    def acknowledge_emergency(self, call: str | None = None) -> int:
+        """The red EMERGENCY bar seen: acknowledged (one station, or all of them)."""
+        n = self.emergencies.acknowledge(call)
+        if n:
+            self._emit("emergency_ack", {"call": call})
+        return n
 
     async def save(self) -> None:
         if self._save_handle:
@@ -1470,14 +1495,25 @@ class Engine:
         self.queried[query] = now
 
     def _station_heard(self, entry: dict[str, Any], via: str, previous: float | None) -> None:
-        """A packet of a tracked callsign: an alert when it came on the air, came near or is heard directly."""
+        """A packet of a tracked callsign: an alert when it came on the air, came near or is heard directly.
+        Any station: a Mic-E EMERGENCY begun or ended."""
         self._heard_dirty = True
         if self.takgate:
             self.takgate.notify()
         conf = self.config
-        if not (conf.watch_on_air or conf.watch_near_km or conf.watch_direct) or entry.get("object_of"):
+        if conf.sos_alerts and entry["call"].upper() != str(self.me):
+            change = self.emergencies.heard(entry, time.time())
+            if change == "new":
+                _LOGGER.warning("EMERGENCY from %s", entry["call"])
+                self._emit("emergency", self.emergencies.active[entry["call"].upper()])
+            elif change == "ended":
+                self._emit("emergency_end", {"call": entry["call"]})
+        if entry.get("object_of") or not watch.watched(entry["call"], watch.calls(conf.tracked_callsigns)):
             return
-        if not watch.watched(entry["call"], watch.calls(conf.tracked_callsigns)):
+        back = self.watch.heard_again(entry["call"], time.time())
+        if back and conf.watch_silent_min:
+            self._emit("station_alert", {"call": entry["call"], **back})
+        if not (conf.watch_on_air or conf.watch_near_km or conf.watch_direct):
             return
         for alert in self.watch.check(entry, via, previous, time.time(), self.my_position(),
                                       on_air=conf.watch_on_air, near_km=conf.watch_near_km, direct=conf.watch_direct):

@@ -523,7 +523,7 @@ TEXTS = {
     'watch_off': "从不",
     'alert_on_air': "{call} 开始播出",
     'alert_near': "{call} 距离 {d}",
-    'alert_direct': "直接收到 {call}",
+    'alert_direct': "直接收到 {call}", "sos_title": "紧急", "sos_heard": "{call} 正在发送 EMERGENCY", "sos_since": "{m} 分钟前", "sos_more": "(另有 {n} 个)", "sos_show": "显示", "sos_ack": "确认", "sos_ack_tip": "已看到：隐藏横条（该台在地图上仍为红色）", "sos_ended": "{call} 已结束 EMERGENCY", "sos_alerts": "有电台发送 EMERGENCY（Mic-E）：警笛和红色横条，直到确认", "watch_silent": "沉默超过", "watch_silent_n": "{n} 分钟", "watch_silent_hint": "仅限应用启动后收到过的呼号；提醒一次，再次收到时再提醒。", "alert_silent": "{call} 已沉默 {m} 分钟", "alert_back": "{call} 在 {m} 分钟后重新出现",
     'charts': "图表（过去 24 小时）",
     'ch_temp': "温度",
     'ch_hum': "湿度",
