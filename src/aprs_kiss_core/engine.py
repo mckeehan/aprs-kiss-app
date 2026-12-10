@@ -1491,7 +1491,10 @@ class Engine:
         self._heard_dirty = True
         mine = str(self.me)
         if (lastheard.counts(self.config.last_heard_box, via) and entry["call"].upper() != mine
-                and (entry.get("object_of") or "").upper() != mine):  # not ours, heard back
+                and (entry.get("object_of") or "").upper() != mine  # not ours, heard back
+                and entry.get("latitude") is not None and entry.get("longitude") is not None):
+            # only a station or object with a position: a service (ANSRVR, …) heard only by its messages
+            # would be an empty box
             self._emit("heard", dict(self.station.heard_now))
         if self.takgate:
             self.takgate.notify()

@@ -626,7 +626,8 @@ arrow), its speed and course, the Mic-E status (*[In Service]*, EMERGENCY in red
 (rain, temperature, wind direction and speed, pressure, humidity; --- for what it does not send), the comment, and the way it came:
 the digipeaters that relayed it (*via N4DRO-1, KJ6HI-1*, or *direct*) and, over the internet, the iGate. *Details*
 opens the station, *Message* writes to it (not to an object). *Stations heard by radio* or *Heard by radio or
-internet* (busy: over the internet a station comes every few seconds). × hides it until the next station is heard.
+internet* (busy: over the internet a station comes every few seconds). Only stations and objects with a position
+show (not services such as ANSRVR, heard only by their messages). × hides it until the next station is heard.
 
 **After the start** (computers and the Raspberry Pi only): what the app does right after it starts – *As it was left*
 (the default; tracker, digipeater, iGate and BBS remember being on), *Tracker*, *Digipeater*, *iGate*, *Digipeater

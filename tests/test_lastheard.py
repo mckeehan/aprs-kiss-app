@@ -83,6 +83,15 @@ class EngineTest(unittest.TestCase):
         self.hear(f"{MYCALL}>APRS,WIDE1-1:;EVENT    *111111z3600.00N/08600.00W-our object")
         self.assertEqual(self.events, [])
 
+    def test_only_stations_with_a_position(self):
+        self.engine.config.last_heard_box = "all"
+        self.hear("ANSRVR>APRS,TCPIP*,qAC,T2USA::OK1SIM-7 :N:HOTG Thank you{AB", via="is")  # a service
+        self.hear("N0STAT>APRS,WIDE1-1:>Just a status")  # a status, no position ever
+        self.assertEqual(self.events, [])
+        self.hear("N0STAT>APRS,WIDE1-1:=3600.00N/08600.00W-now with a position")
+        self.hear("N0STAT>APRS,WIDE1-1:>Back at the shack")  # a status from a station placed before
+        self.assertEqual([e["call"] for e in self.events], ["N0STAT", "N0STAT"])
+
     def test_setting_kept_valid(self):
         self.assertEqual(Config(last_heard_box="sometimes").validate().last_heard_box, "off")
         self.assertEqual(Config(last_heard_box="all").validate().last_heard_box, "all")

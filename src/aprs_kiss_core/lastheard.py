@@ -10,7 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-MODES = ("off", "rf", "all")  # Config.last_heard_box: none, heard by radio, by radio and over the internet
+MODES = ("off", "rf", "all")
+# Only stations and objects with a known position count (Engine._station_heard): ANSRVR and other services heard
+# only by their messages or status would make an empty box.  # Config.last_heard_box: none, heard by radio, by radio and over the internet
 
 # the way asked for, not a station: WIDE2-1, WIDE1*, TRACE3-3, RELAY, TEMP1-1, a state's NC2-2 …
 _GENERIC = re.compile(r"(WIDE|TRACE|RELAY|TEMP|ECHO|GATE)\d?(-\d{1,2})?|[A-Z]{2}\d-\d|TCPIP|TCPXX|NOGATE|RFONLY")

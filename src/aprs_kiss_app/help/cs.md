@@ -610,7 +610,8 @@ směrem od tebe (červená šipka), rychlost a kurz, stav Mic-E (*[In Service]*,
 teplota, směr a rychlost větru, tlak, vlhkost; --- za to, co neposílá), komentář a cesta,
 kudy přišel: digipeatery, které ho předaly (*přes N4DRO-1, KJ6HI-1*, nebo *přímo*), a přes internet iGate.
 *Podrobnosti* otevřou stanici, *Zpráva* jí napíše (objektu ne). *Stanice slyšené rádiem* nebo *Slyšené rádiem nebo
-internetem* (rušné: přes internet přijde stanice každých pár sekund). × ho schová do další slyšené stanice.
+internetem* (rušné: přes internet přijde stanice každých pár sekund). Ukazují se jen stanice a objekty s polohou
+(ne služby jako ANSRVR, slyšené jen podle zpráv). × ho schová do další slyšené stanice.
 
 **Po spuštění** (jen počítač a Raspberry Pi): co aplikace udělá hned po startu – *Jak to bylo naposledy* (výchozí;
 tracker, digipeater, iGate i BBS si pamatují, že byly zapnuté), *Tracker*, *Digipeater*, *iGate*, *Digipeater a
