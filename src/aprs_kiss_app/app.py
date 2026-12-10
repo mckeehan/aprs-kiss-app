@@ -99,6 +99,15 @@ def _phone_gps_screen(app) -> None:
 EXIT_GRACE_SECONDS = 3  # the window closed: the process ends this much later (App.exit_soon)
 
 
+
+def _on_page(control: ft.Control) -> bool:
+    """On the page now. Flet's `page` raises RuntimeError (not AttributeError) for a control not added yet – e.g. a
+    screen's part while the keyboard resized the map under it – so getattr(…, None) alone let it through."""
+    try:
+        return control.page is not None
+    except (RuntimeError, AttributeError):
+        return False
+
 class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
@@ -1327,7 +1336,7 @@ class App:
         page = self.page
         # what lies over the screen: open dialogs, bottom sheets and bars, the menu drawer
         parts += [getattr(page, "_dialogs", None), getattr(page, "_overlay", None), getattr(page, "drawer", None)]
-        parts = [c for c in parts if c is not None and getattr(c, "page", None) is not None]
+        parts = [c for c in parts if c is not None and _on_page(c)]
         try:
             self.page.update(*parts) if parts else self.page.update()
         except RuntimeError:  # not on the page (yet): the whole page then
