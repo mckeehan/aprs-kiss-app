@@ -20,6 +20,7 @@ except ImportError:
 class ExitSoonTest(unittest.TestCase):
     def timers(self, platform, web=False, station=None):
         fake = types.SimpleNamespace(page=types.SimpleNamespace(platform=platform, web=web))
+        fake.can_quit = lambda: app_mod.App.can_quit(fake)  # the same rule as for the Quit button
         with mock.patch.object(app_mod.threading, "Timer") as timer, \
                 mock.patch.object(app_mod.shared, "engine", return_value=station):
             app_mod.App.exit_soon(fake)

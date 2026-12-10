@@ -43,7 +43,8 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday, APRS OTA,
 *Kdo mě slyší*, *Analýza sítě* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, MesNet, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
-vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači).
+vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači). Na počítači
+aplikaci ukončí *Ukončit* dole v menu (nejdřív se zeptá, jako při zavření okna).
 
 ## Mapa
 

@@ -43,7 +43,8 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday, APRS OTA,
 *Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
-☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
+☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*). On a computer
+*Quit* at the bottom of the menu ends the app (it asks first, as closing the window does).
 
 ## The map
 

@@ -294,8 +294,7 @@ class App:
         thread blocked in a read of a port or a socket kept it running, on Windows only to be ended in the Task
         Manager – #67). Called after shutdown: the engine stopped and everything is saved. Not on a phone
         (the system ends the app) nor for the station server (the engine goes on for the other browsers)."""
-        if shared.engine() or self.page.web or self.page.platform not in (
-                ft.PagePlatform.WINDOWS, ft.PagePlatform.LINUX, ft.PagePlatform.MACOS):
+        if not self.can_quit():
             return
 
         def end() -> None:
@@ -306,6 +305,16 @@ class App:
         timer = threading.Timer(EXIT_GRACE_SECONDS, end)
         timer.daemon = True
         timer.start()
+
+    def can_quit(self) -> bool:
+        """The app is a program of its own on a computer, so it can be ended from inside: not on a phone, in a
+        browser or as the station server."""
+        return not (shared.engine() or self.page.web) and self.page.platform in (
+            ft.PagePlatform.WINDOWS, ft.PagePlatform.LINUX, ft.PagePlatform.MACOS)
+
+    async def _menu_quit(self) -> None:
+        await self._close_menu()
+        self._confirm_quit()
 
     async def shutdown(self) -> None:
         if self._closing:
@@ -832,10 +841,14 @@ class App:
         if settings:
             self.rail_items["settings"] = drawer.RailItem(settings.icon, settings.selected_icon, self.t("settings"),
                                                           lambda _e: self.select("settings"), drawer.color("settings"))
+        # a computer: Quit at the very bottom, for whoever looks for it in the app and not on the window (#67)
+        quit_item = drawer.RailItem(ft.Icons.POWER_SETTINGS_NEW, None, self.t("quit_yes"),
+                                    lambda _e: self._confirm_quit(), ft.Colors.ERROR) if self.can_quit() else None
         self.rail_box = ft.Container(ft.Column(
             [ft.Container(height=6), self.rail,
              ft.Container(height=1, width=64, bgcolor=ft.Colors.OUTLINE_VARIANT),
-             *([self.rail_items["settings"].control] if settings else []), ft.Container(height=6)],
+             *([self.rail_items["settings"].control] if settings else []),
+             *([quit_item.control] if quit_item else []), ft.Container(height=6)],
             spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER), width=drawer.RAIL_WIDTH)
         # a phone: About is at the end of the menu (no room for its button in the top bar)
         about = drawer.MenuRow(ft.Icons.INFO_OUTLINE, None, self.t("about"),
@@ -845,6 +858,10 @@ class App:
                                   lambda _e: self.page.run_task(self._menu_help), drawer.color("about"))
         self.about_item = ft.Column([help_row.control, about.control,
                                      ft.Container(self.about_note, padding=ft.Padding.only(left=58))], spacing=0)
+        if self.can_quit():  # a computer with the menu behind ☰
+            quit_row = drawer.MenuRow(ft.Icons.POWER_SETTINGS_NEW, None, self.t("quit_yes"),
+                                      lambda _e: self.page.run_task(self._menu_quit), ft.Colors.ERROR)
+            self.about_item.controls.insert(-1, quit_row.control)
         # a phone: the screens in a menu that slides in from the left (the ☰ button) and hides again
         drawer_items: list[ft.Control] = [drawer.header("APRS & Packet", VERSION_LABEL)]
         self.drawer_rows: dict[str, drawer.MenuRow] = {}
