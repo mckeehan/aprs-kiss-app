@@ -62,7 +62,9 @@ aplikaci ukončí *Ukončit* dole v menu (nejdřív se zeptá, jako při zavřen
   kombinovatelné; **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí). Ve
   stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
 - Tlačítka na liště: *Stanice z internetu*, **hodiny** – jak staré stanice ukazovat (slyšené za posledních 30 min, 1, 2,
-  6 nebo 24 h, nebo všechny; výchozí 2 h, platí i pro seznam Stanice), *Ocásky* (kudy stanice jely: vypnuto, nebo posledních 15 či 30 min, 1, 3, 6, 9, 12 nebo 24 h; výchozí 30 min).
+  6 nebo 24 h, nebo všechny; výchozí 2 h, platí i pro seznam Stanice; v témže menu
+  *Zeslabit stanice neslyšené* 15 min až 6 h: zůstanou na mapě bledé, dokud nezmizí, a po dalším zachycení mají
+  zase plnou barvu; na začátku nikdy a nouzová stanice nebledne), *Ocásky* (kudy stanice jely: vypnuto, nebo posledních 15 či 30 min, 1, 3, 6, 9, 12 nebo 24 h; výchozí 30 min).
   V nabídce zdroje mapy navíc *Tlumená mapa* (stanice víc vyniknou), *Teplota z okolí*, *Meteoradar* (déšť nad online
   mapou: v USA NEXRAD, jinde LibreWXR (v Evropě radary OPERA), jeho čas v rohu; pod ním *Sytost radaru*, 10–90 %, aby byly vidět i silnice), *Počet bodů na mapě* a
   *Legenda*.

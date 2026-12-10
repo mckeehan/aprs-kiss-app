@@ -190,6 +190,8 @@ TEXTS = {
     'map_tags_hint': "Giống nhau cho mọi đài, dưới hô hiệu; chỉ những gì đài gửi. Mũi tên nằm ở biểu tượng của đài được nghe đang di chuyển trong nửa giờ qua.",
     'map_age': "Các đài nghe được trong",
     'map_age_all': "Tất cả (giữ ngày gần nhất)",
+    'map_ghost': "Làm mờ trạm không nghe thấy trong",
+    'map_ghost_off': "Không bao giờ",
     'legend_tag_rf': "Nhãn xanh lá: chỉ qua vô tuyến trong giờ qua",
     'legend_tag_both': "Nhãn xanh lá nhạt: qua vô tuyến và internet trong giờ qua",
     'legend_tag_is': "Nhãn trắng: chỉ từ internet",

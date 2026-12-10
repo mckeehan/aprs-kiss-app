@@ -91,6 +91,7 @@ COVER_COLORS = (ft.Colors.BLUE_700, ft.Colors.PURPLE_600, ft.Colors.ORANGE_800, 
                 ft.Colors.INDIGO_500, ft.Colors.BROWN_500, ft.Colors.CYAN_800)
 OVERLAP_PX = 22  # markers closer than this (their symbols' discs touch) count as one place for a tap
 DR_OPACITY = 0.3  # the symbol where a moving station would be now (dead reckoning): very faded
+GHOST_OPACITY = 0.55  # a station not heard for a while: faded, still readable
 DR_MIN_PX = 8  # nearer to the last position on the screen: no estimate drawn (it would hide under the symbol)
 DR_STEP_SECONDS = 10  # while an estimate is drawn, the map is redrawn this often: the faded symbol moves on
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
@@ -968,6 +969,7 @@ class MapView(View):
 
     # ─── how old a station may be to be shown: heard in the last 30 min … 24 h, or all (remembered) ────
     AGES = (30, 60, 120, 360, 1440, 0)
+    GHOSTS = (0, 15, 30, 60, 120, 360)  # when a quiet station fades, before it goes
 
     def _age_text(self, minutes: int) -> str:
         return self.t("map_age_all") if not minutes else f"{minutes} min" if minutes < 60 else f"{minutes // 60} h"
@@ -979,7 +981,10 @@ class MapView(View):
         self.age_face = ft.Container(self.age_icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.age_btn = ft.PopupMenuButton(content=self.age_face, menu_position=ft.PopupMenuPosition.UNDER, items=[
             ft.PopupMenuItem(content=ft.Text(self.t("map_age"), weight=ft.FontWeight.BOLD), disabled=True),
-            *self.age_items.values()])
+            *self.age_items.values(),
+            ft.PopupMenuItem(),  # a divider
+            ft.PopupMenuItem(content=ft.Text(self.t("map_ghost"), weight=ft.FontWeight.BOLD), disabled=True),
+            *self._ghost_items().values()])
         self._show_age()
         return self.age_btn
 
@@ -991,6 +996,22 @@ class MapView(View):
         self.age_icon.color = ft.Colors.PRIMARY if limited else None
         self.age_face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if limited else None
         self.age_btn.tooltip = f"{self.t('map_age')}: {self._age_text(minutes)}"
+        ghost = int(self.engine.config.map_ghost_min or 0)
+        for m, item in self.ghost_items.items():
+            item.checked = m == ghost
+
+    def _ghost_items(self) -> dict:
+        self.ghost_items = {m: ft.PopupMenuItem(content=self._age_text(m) if m else self.t("map_ghost_off"), data=m,
+                                                on_click=lambda e: self._set_ghost(e.control.data))
+                            for m in self.GHOSTS}
+        return self.ghost_items
+
+    def _set_ghost(self, minutes: int) -> None:
+        self.engine.config.map_ghost_min = minutes
+        self.app.save_config_soon()
+        self._show_age()
+        self.force()
+        self.app.update_shown()
 
     def _set_age(self, minutes: int) -> None:
         self.engine.config.map_max_age_min = minutes
@@ -1263,7 +1284,8 @@ class MapView(View):
                                                 color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK)))
 
     def _marker(self, lat: float, lon: float, label: str, icon: str | tuple, color, on_click=None, bold=False,
-                freq: str | None = None, via: str | None = None, course: float | None = None) -> fm.Marker:
+                freq: str | None = None, via: str | None = None, course: float | None = None,
+                faded: bool = False) -> fm.Marker:
         k = max(1.0, self.text_scale)  # larger text set on the phone: a larger box, or the tag is cut off
         extra = round(14 * k) if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
         wide = label_size(label, freq, k)[0] + 8  # a long second line (speed · altitude · age) is not cut off
@@ -1273,7 +1295,7 @@ class MapView(View):
             # a screen reader (TalkBack, VoiceOver) reads the station's callsign (and its frequency) as a button
             content=ft.Semantics(label=" ".join(x for x in (label, freq) if x), button=on_click is not None,
                                  content=ft.Container(
-                padding=ft.Padding.only(top=extra),
+                padding=ft.Padding.only(top=extra), opacity=GHOST_OPACITY if faded else 1.0,
                 content=ft.Column(
                     [
                         self._symbol(icon, course),
@@ -1475,6 +1497,8 @@ class MapView(View):
         self._last_build = now
         here = self.engine.my_position()
         recent = int(conf.map_max_age_min or 0) * 60 or None
+        quiet = int(conf.map_ghost_min or 0) * 60
+        ghosts: set[str] = set()  # not heard for that long: drawn faded
         area = self._area
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
@@ -1514,6 +1538,8 @@ class MapView(View):
                            None if not coloured else "tr" if e["call"].upper() in tracked and not emergency(e)
                            else heard_via(e, now),
                            self._course(e, now)))
+            if quiet and now - e["last_heard"] > quiet and not emergency(e):
+                ghosts.add(e["call"])  # an emergency never fades
             own_color = colors.get(e["call"].upper())  # its own colour: its trail even with the trails off
             est = deadreckon.estimate(e, now) if conf.show_internet or not by_internet else None
             if est:  # the last position (heard by internet hidden: none) said it moves
@@ -1548,14 +1574,15 @@ class MapView(View):
         cache, markers, leaders, dots = {}, [], [], []
         for key, (slat, slon) in zip(wanted, shown):
             moved = (slat, slon) != (key[1], key[2])
-            ckey = (key, round(slat, 7), round(slon, 7))
+            ghost = len(key) == 9 and key[0] in ghosts  # our own never fades
+            ckey = (key, round(slat, 7), round(slon, 7), ghost)
             marker = self._cache.get(ckey)
             if marker is None:
                 call, _lat, _lon, icon, color, bold, freq, via, course = key[:9]
                 click = ((lambda _e: self._station_tapped(None)) if len(key) > 9  # our own: who hears us
                          else (lambda _e, c=call: self._station_tapped(c)))
                 marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via,
-                                      course=course)
+                                      course=course, faded=ghost)
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)
             cache[ckey] = marker

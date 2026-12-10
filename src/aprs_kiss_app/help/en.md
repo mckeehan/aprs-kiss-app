@@ -62,7 +62,9 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   mix; **Show objects** (untick it and all APRS objects leave the map). In the same menu, **how far**: internet
   stations within 20/50/100 km, radio ones within 20/50/100 km or any distance.
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
-  1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too), *Trails* (where stations went: off, or the last 15 or 30 min, 1, 3, 6, 9, 12 or 24 h; 30 min at first). The
+  1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too; in the same menu
+  *Fade stations not heard for* 15 min to 6 h: they stay on the map faded until they go, and come back to full
+  colour when heard again; never at first, and an emergency does not fade), *Trails* (where stations went: off, or the last 15 or 30 min, 1, 3, 6, 9, 12 or 24 h; 30 min at first). The
   map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Weather radar* (live rain
   over the online map: NEXRAD in the US, LibreWXR elsewhere (OPERA radars in Europe), its time in the corner; *Radar strength* below it, 10–90 %, so the roads still show through), *Points on the map* and
   *Legend*.
