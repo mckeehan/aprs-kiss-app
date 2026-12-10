@@ -209,7 +209,7 @@ const T = {
     lead: "A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map with the standard APRS symbols, messages, tracker, APRS OTA, Winlink e-mail, BBS, TAK, and it even tunes your radio.",
     new_badge: "New", ota_h: "Version 2.0: a new look, much faster",
     ota_p: "The second big version brings colour schemes, one message field on every screen, a first-start assistant, backup and restore, search on the map – and a much quicker app on phones.",
-    news: "New in 2.0", news_sub: "What came since 1.19.",
+    news: "New lately", news_sub: "What came in 2.x – newest first.",
   },
   cs: {
     nav_features: "Funkce", nav_screens: "Snímky", nav_download: "Stažení",
@@ -228,7 +228,7 @@ const T = {
     lead: "Plnohodnotná APRS stanice a packet terminál pro rádio s KISS TNC – na počítači i v telefonu. Mapa se standardními APRS symboly, zprávy, tracker, APRS OTA, Winlink e-mail, BBS, TAK, a rádio dokonce i naladí.",
     new_badge: "Novinka", ota_h: "Verze 2.0: nový vzhled, mnohem rychlejší",
     ota_p: "Druhá velká verze přináší barevná schémata, jedno pole pro zprávy na všech obrazovkách, průvodce prvním spuštěním, zálohu a obnovu, hledání na mapě – a na telefonu mnohem svižnější aplikaci.",
-    news: "Novinky ve 2.0", news_sub: "Co přibylo od verze 1.19.",
+    news: "Novinky", news_sub: "Co přibylo ve 2.x – nejnovější první.",
   },
 };
 
@@ -298,6 +298,10 @@ const OTA = {
 
 const NEWS = {
   en: [
+    ["🆘","EMERGENCY not missed","A siren and a red bar over every screen until someone acknowledges it – in the app, over the API and on the Pi's e-paper display."],
+    ["🖥️","Raspberry Pi in a box","An e-paper status display, its own Wi-Fi in the field (--hotspot), a USB TNC that recovers by itself."],
+    ["🔕","Silent stations","An alert when a highlighted station goes quiet, and again when it is back."],
+    ["🧮","APRS 1.2 done right","Message groups ALL/QST/CQ, Re-TX and the {MM}AA numbers, queries once and never acked, dead reckoning on the map."],
     ["🎨","Colour schemes","Sage, Slate, Sand or Classic; slightly rounded corners and one message field on every screen."],
     ["⚡","Much faster","Only what changed on screen goes to the phone – no more waiting after a tap."],
     ["🧭","First-start assistant","Set up in four steps, a backup restored right there."],
@@ -309,6 +313,10 @@ const NEWS = {
     ["🌍","20 languages","Japanese, Chinese, Hindi and Vietnamese are new."],
   ],
   cs: [
+    ["🆘","EMERGENCY neutekne","Siréna a červený pruh přes každou obrazovku, dokud ho někdo nepotvrdí – v aplikaci, přes API i na e-ink displeji Pi."],
+    ["🖥️","Raspberry Pi v krabičce","Stavový e-ink displej, vlastní Wi-Fi v terénu (--hotspot), USB TNC, které se samo vzpamatuje."],
+    ["🔕","Ztichlé stanice","Upozornění, když zvýrazněná stanice zmlkne, a znovu, když se ozve."],
+    ["🧮","APRS 1.2 pořádně","Skupiny zpráv ALL/QST/CQ, opakování a čísla {MM}AA, dotazy jednou a bez potvrzení, odhad polohy na mapě."],
     ["🎨","Barevná schémata","Šalvěj, Břidlice, Písek nebo Klasická; jemně zaoblené rohy a jedno pole pro zprávy všude."],
     ["⚡","Mnohem rychlejší","Do telefonu jde jen to, co se změnilo – po klepnutí už žádné čekání."],
     ["🧭","Průvodce prvním spuštěním","Nastavení ve čtyřech krocích, záloha obnovená rovnou v něm."],

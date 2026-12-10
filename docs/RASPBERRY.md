@@ -125,6 +125,42 @@ The hotspot's password is made up at random when it is installed; see it with `s
 (or change it: `sudo nmcli connection modify aprs-hotspot wifi-sec.psk NEW-PASSWORD`). It needs
 NetworkManager, as Raspberry Pi OS Bookworm and newer have.
 
+## A status e-paper display (optional)
+
+A small e-ink display on the Pi shows the station at a glance even with the monitor off: the callsign, TNC /
+APRS-IS / TX lamps, counters, the last 12 stations heard on the radio, and the web address. A station that
+sends **Mic-E EMERGENCY** covers it in a black box until someone acknowledges it in the app; an unplugged or
+silent TNC shows a box too. It redraws without flashing (a full refresh once an hour clears ghosting).
+
+| Normal | EMERGENCY | TNC gone |
+|---|---|---|
+| ![](../assets/epaper-normal.png) | ![](../assets/epaper-sos.png) | ![](../assets/epaper-tnc.png) |
+
+Made for the **Waveshare 3.7" e-Paper HAT** (480×280, plugged onto the GPIO header). The script is
+[packaging/raspberry/epaper/aprs_display.py](../packaging/raspberry/epaper/aprs_display.py); it reads the app's
+local REST API, so turn on **Settings › API for other programs › Allow the API** first (the key is read from the app's config.json, nothing
+to copy).
+
+```bash
+sudo raspi-config nonint do_spi 0            # SPI on (restart afterwards)
+sudo apt install -y python3-pil python3-spidev python3-gpiozero python3-lgpio fonts-dejavu-core git
+mkdir -p ~/epaper && cd ~/epaper
+curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/aprs_display.py
+curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/epaper-status.service
+git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/e-Paper /tmp/e-Paper
+git -C /tmp/e-Paper sparse-checkout set RaspberryPi_JetsonNano/python/lib/waveshare_epd
+mkdir -p waveshare_epd && cp /tmp/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd/{__init__,epdconfig,epd3in7}.py waveshare_epd/
+python3 aprs_display.py --once --full        # one try: the display should show the station
+sed -i "s/USER/$USER/g" epaper-status.service
+sudo cp epaper-status.service /etc/systemd/system/ && sudo systemctl enable --now epaper-status
+```
+
+- **Language**: `Environment=EPAPER_LANG=cs` in the service (English and Czech so far).
+- **Outdoor temperature from Home Assistant** (optional): uncomment `EPAPER_HA_URL` and `EPAPER_HA_ENTITY` in
+  the service and put a long-lived HA token in `~/.config/ha-token` (`chmod 600`).
+- `python3 aprs_display.py --png out.png` draws a picture instead, without the display.
+- Another Waveshare size needs a different driver and layout (`W`, `H`, `epd3in7` in the script).
+
 ## When something does not work
 
 - **"Internal Server Error" in the browser** (an install before 1.11.1, 32-bit Raspberry Pi OS): piwheels gave
@@ -151,7 +187,7 @@ NetworkManager, as Raspberry Pi OS Bookworm and newer have.
 ## Uninstalling
 
 ```bash
-sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot 2>/dev/null
+sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot epaper-status 2>/dev/null
 sudo nmcli connection delete aprs-hotspot 2>/dev/null
 sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/systemd/system/aprs-kiss-hotspot.service \
   /etc/sudoers.d/aprs-kiss /etc/aprs-kiss

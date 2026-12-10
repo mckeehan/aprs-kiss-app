@@ -1,0 +1,20 @@
+# APRS & Packet status on a Waveshare 3.7" e-Paper HAT – see docs/RASPBERRY.md.
+# Replace USER with your login name, then: sudo cp epaper-status.service /etc/systemd/system/
+[Unit]
+Description=APRS & Packet status on the e-paper display
+After=network-online.target aprs-kiss.service
+Wants=network-online.target
+
+[Service]
+User=USER
+WorkingDirectory=/home/USER/epaper
+Environment=EPAPER_LANG=en
+# Optional outdoor temperature from Home Assistant (long-lived token in ~/.config/ha-token):
+#Environment=EPAPER_HA_URL=http://homeassistant.local:8123
+#Environment=EPAPER_HA_ENTITY=sensor.outdoor_temperature
+ExecStart=/usr/bin/python3 /home/USER/epaper/aprs_display.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

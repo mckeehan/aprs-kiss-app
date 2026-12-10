@@ -4,6 +4,34 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.10.0 – 2026-12-10
+
+Stable version:
+
+- **A station sending EMERGENCY is not missed**: a Mic-E EMERGENCY from any other station sounds a siren, gives
+  the system's notification and puts a red bar over every screen – who, how far, since when, with **Show** and
+  **Acknowledge** – until it is acknowledged or the station sends another kind of position. Settings ›
+  Notifications can switch it off. REST API: `GET /api/v1/status` lists them (`emergencies`),
+  `POST /api/v1/emergencies/ack` acknowledges.
+- **A highlighted station that goes silent** (Settings › Notifications › *When it goes silent for* 10 min – 2 h):
+  one alert when a station heard since the start has gone quiet, another when it is back.
+- **Raspberry Pi: its own Wi-Fi in the field** – install with `--hotspot`: no network for about two minutes and
+  the Pi makes its own Wi-Fi *APRS-(the Pi's name)* (the app at `http://10.42.0.1:8080`), and goes back to a known
+  Wi-Fi when it is in reach.
+- **Raspberry Pi: a status e-paper display** (Waveshare 3.7" HAT, optional): callsign, lamps, counters, the
+  last stations heard – and an EMERGENCY over everything until acknowledged. Script and steps in
+  [the Raspberry Pi guide](docs/RASPBERRY.md#a-status-e-paper-display-optional).
+- **Map: dead reckoning** (thanks to mckeehan): from a moving station's last course and speed, a dotted line to
+  a faded symbol where it would be now, with a widening arc of uncertainty, for 10 minutes.
+- **Message groups** (APRS 1.2 ch. 14, thanks to mckeehan): ALL, QST and CQ by default (Settings › Messaging),
+  each in its own conversation with the sender over each message, never acknowledged; send to a group from
+  *New message*.
+- **Messages** (thanks to mckeehan): cancel pending, Re-TX with the same number, edit; an unacknowledged message
+  marked red with Re-TX; the new message number format `{MM}AA` with reply-acks.
+- **Queries as APRS 1.2 ch. 15 says** (thanks to mckeehan): sent once, without a number, never acknowledged;
+  `?APRS?` answered with position and status; *Additional queries…* (`?APRSO`, `?APRSM`, `?APRSH CALL`, `?APRST`).
+- **Settings regrouped** (thanks to mckeehan): *My Location*, *Messaging* and *Notifications* blocks.
+
 ## 2.9.0 – 2026-12-09
 
 Stable version:

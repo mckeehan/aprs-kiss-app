@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.10.0" date="2026-12-10" type="stable">
+      <description>
+        <p>A station sending EMERGENCY: siren, notification and a red bar until acknowledged; alerts when a highlighted station goes silent; dead reckoning on the map; message groups ALL/QST/CQ; message Re-TX, cancel and the new number format; queries per APRS 1.2; Raspberry Pi hotspot and an e-paper status display.</p>
+      </description>
+    </release>
     <release version="2.9.0" date="2026-12-09" type="stable">
       <description>
         <p>Raspberry Pi: a USB TNC that drops off after transmitting comes back by itself (USB reset, then a restart); restart the Pi from the web; the time in the top bar.</p>

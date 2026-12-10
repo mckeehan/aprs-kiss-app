@@ -124,6 +124,42 @@ Heslo hotspotu se při instalaci náhodně vymyslí; zobrazí ho `sudo cat /etc/
 `sudo nmcli connection modify aprs-hotspot wifi-sec.psk NOVÉ-HESLO`). Potřebuje NetworkManager, který má
 Raspberry Pi OS Bookworm a novější.
 
+## Stavový e-ink displej (volitelně)
+
+Malý e-ink displej na Pi ukazuje stanici na první pohled i s vypnutým monitorem: značku, kontrolky TNC /
+APRS-IS / TX, počítadla, posledních 12 stanic slyšených z rádia a adresu webu. Stanice, která vyšle **Mic-E
+EMERGENCY**, ho překryje černým rámečkem, dokud ji v aplikaci někdo nepotvrdí; rámeček ukáže i odpojené nebo
+mlčící TNC. Překresluje se bez blikání (plné překreslení jednou za hodinu smaže stíny).
+
+| Běžně | EMERGENCY | TNC chybí |
+|---|---|---|
+| ![](../assets/cs/epaper-normal.png) | ![](../assets/cs/epaper-sos.png) | ![](../assets/cs/epaper-tnc.png) |
+
+Dělané pro **Waveshare 3.7" e-Paper HAT** (480×280, nasazuje se na GPIO). Skript je
+[packaging/raspberry/epaper/aprs_display.py](../packaging/raspberry/epaper/aprs_display.py); čte místní REST API
+aplikace, takže nejdřív zapni **Nastavení › API pro jiné programy › Povolit API** (klíč si vezme z config.json aplikace, nic se
+nepřepisuje).
+
+```bash
+sudo raspi-config nonint do_spi 0            # zapne SPI (pak restart)
+sudo apt install -y python3-pil python3-spidev python3-gpiozero python3-lgpio fonts-dejavu-core git
+mkdir -p ~/epaper && cd ~/epaper
+curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/aprs_display.py
+curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/epaper-status.service
+git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/e-Paper /tmp/e-Paper
+git -C /tmp/e-Paper sparse-checkout set RaspberryPi_JetsonNano/python/lib/waveshare_epd
+mkdir -p waveshare_epd && cp /tmp/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd/{__init__,epdconfig,epd3in7}.py waveshare_epd/
+python3 aprs_display.py --once --full        # zkouška: displej by měl ukázat stanici
+sed -i "s/USER/$USER/g; s/EPAPER_LANG=en/EPAPER_LANG=cs/" epaper-status.service
+sudo cp epaper-status.service /etc/systemd/system/ && sudo systemctl enable --now epaper-status
+```
+
+- **Jazyk**: `Environment=EPAPER_LANG=cs` ve službě (zatím čeština a angličtina).
+- **Venkovní teplota z Home Assistantu** (volitelně): odkomentuj ve službě `EPAPER_HA_URL` a `EPAPER_HA_ENTITY`
+  a dlouhodobý token z HA ulož do `~/.config/ha-token` (`chmod 600`).
+- `python3 aprs_display.py --png out.png` místo displeje nakreslí obrázek.
+- Jiná velikost od Waveshare potřebuje jiný ovladač a rozvržení (`W`, `H`, `epd3in7` ve skriptu).
+
 ## Když něco nejde
 
 - **V prohlížeči „Internal Server Error“** (instalace před 1.11.1, 32bitový Raspberry Pi OS): piwheels dodal
@@ -150,7 +186,7 @@ Raspberry Pi OS Bookworm a novější.
 ## Odinstalace
 
 ```bash
-sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot 2>/dev/null
+sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot epaper-status 2>/dev/null
 sudo nmcli connection delete aprs-hotspot 2>/dev/null
 sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/systemd/system/aprs-kiss-hotspot.service \
   /etc/sudoers.d/aprs-kiss /etc/aprs-kiss

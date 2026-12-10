@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Nově od verze 1.4 aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 2.9, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 2.10, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.10) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; sestavení pro **macOS** a **iOS** existují, ale na
 skutečném Macu, iPhonu ani iPadu je zatím nikdo nevyzkoušel – **hledáme testery** (viz [Platformy](#platformy)).
@@ -566,6 +566,15 @@ Pak na telefonu otevřete `http://aprs.local:8080` a nastavte TNC a stanici. Skr
 `/opt/aprs-kiss`, službu systemd `aprs-kiss`, prohlížeč v režimu kiosku pro displej a zeptá se na heslo k webu
 (chce ho každý prohlížeč kromě displeje na samotném Pi). Aktualizace = spustit ho znovu. Na jiném Linuxu:
 `pipx install "aprs-kiss[server]"` ze souboru `.whl` u vydání a `aprs-kiss-server`.
+
+**Stavový e-ink displej** (volitelně, Waveshare 3.7" HAT): značka, kontrolky, počítadla a naposledy slyšené
+stanice – a stanice, která vysílá **EMERGENCY**, přes všechno, dokud ji v aplikaci někdo nepotvrdí. Návod je
+v [docs/RASPBERRY.cs.md](docs/RASPBERRY.cs.md#stavový-e-ink-displej-volitelně).
+
+<table><tr>
+<td width="50%"><img src="assets/cs/epaper-normal.png" alt="Stavový e-ink displej"></td>
+<td width="50%"><img src="assets/cs/epaper-sos.png" alt="E-ink displej s EMERGENCY"></td>
+</tr></table>
 
 ## Jak je postavená
 

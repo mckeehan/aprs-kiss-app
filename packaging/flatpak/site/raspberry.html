@@ -30,6 +30,7 @@
   .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 32px; }
   .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
   .shots figure { margin: 0; }
+  .shots3 { grid-template-columns: 1fr 1fr 1fr; }
   .shots figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
   .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 22px 18px; margin: 0 0 18px; box-shadow: var(--shadow); }
   .step h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; margin: 18px 0 8px; }
@@ -138,6 +139,26 @@
     <h2>Aktualizace</h2>
     <p>Spusť znovu příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.</p>
 
+    <h2>V terénu: vlastní Wi-Fi z Pi</h2>
+    <p>Přidej k instalačnímu příkazu <code class="inline">--hotspot</code> (jde i dodatečně). Když Pi asi dvě minuty nemá síť, udělá si vlastní Wi-Fi <b>APRS-&lt;jméno Pi&gt;</b>: připoj se telefonem a otevři <b>http://10.42.0.1:8080</b>. Každých pět minut zkusí, jestli je zpátky známá Wi-Fi, a vrátí se k ní. Heslo se vygeneruje při instalaci: <code class="inline">sudo cat /etc/aprs-kiss/hotspot</code>.</p>
+    <h2>Stavový e-ink displej (volitelně)</h2>
+    <p>Malý e-ink displej <b>Waveshare 3.7" e-Paper HAT</b> (480×280) nasazený na Pi ukazuje stanici i s vypnutým monitorem: značku, kontrolky TNC / APRS-IS / TX, počítadla, posledních 12 stanic slyšených z rádia a adresu webu. Stanice, která vyšle <b>Mic-E EMERGENCY</b>, ho překryje černým rámečkem, dokud ji v aplikaci někdo nepotvrdí; rámeček ukáže i odpojené nebo mlčící TNC. Překresluje se bez blikání. Funguje s jakýmkoli TNC, které aplikace umí (USB, síťové KISS, Direwolf) – jako „stanice v krabičce“ za pár stovek.</p>
+    <div class="shots shots3">
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-normal.png" alt="Běžně" loading="lazy"><figcaption>Běžně</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-sos.png" alt="Stanice v tísni" loading="lazy"><figcaption>Stanice v tísni</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-tnc.png" alt="TNC chybí" loading="lazy"><figcaption>TNC chybí</figcaption></figure>
+    </div>
+    <p>Nejdřív v aplikaci zapni <b>Nastavení › API pro jiné programy › Povolit API</b> a ulož (displej z něj čte, klíč si vezme sám). Pak na Pi:</p>
+    <p class="label">SPI a balíčky (Pi se restartuje)</p>
+      <div class="cmd"><code>sudo raspi-config nonint do_spi 0 &amp;&amp; sudo apt install -y python3-pil python3-spidev python3-gpiozero python3-lgpio fonts-dejavu-core git &amp;&amp; sudo reboot</code><button type="button">Kopírovat</button></div>
+    <p class="label">Skript a služba</p>
+      <div class="cmd"><code>mkdir -p ~/epaper &amp;&amp; cd ~/epaper &amp;&amp; curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/aprs_display.py &amp;&amp; curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/epaper-status.service</code><button type="button">Kopírovat</button></div>
+    <p class="label">Ovladač displeje od Waveshare</p>
+      <div class="cmd"><code>git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/e-Paper /tmp/e-Paper &amp;&amp; git -C /tmp/e-Paper sparse-checkout set RaspberryPi_JetsonNano/python/lib/waveshare_epd &amp;&amp; mkdir -p ~/epaper/waveshare_epd &amp;&amp; cp /tmp/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd/{__init__,epdconfig,epd3in7}.py ~/epaper/waveshare_epd/</code><button type="button">Kopírovat</button></div>
+    <p class="label">Zkouška a spuštění natrvalo</p>
+      <div class="cmd"><code>cd ~/epaper &amp;&amp; python3 aprs_display.py --once --full &amp;&amp; sed -i "s/USER/$USER/g; s/EPAPER_LANG=en/EPAPER_LANG=cs/" epaper-status.service &amp;&amp; sudo cp epaper-status.service /etc/systemd/system/ &amp;&amp; sudo systemctl enable --now epaper-status</code><button type="button">Kopírovat</button></div>
+    <p class="note">Venkovní teplotu z Home Assistantu (volitelně) zapneš ve službě (<code class="inline">EPAPER_HA_URL</code>, <code class="inline">EPAPER_HA_ENTITY</code>, token v <code class="inline">~/.config/ha-token</code>). Podrobně v <a href="https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/RASPBERRY.cs.md#stavový-e-ink-displej-volitelně">návodu na GitHubu</a>.</p>
+
     <h2>Když něco nejde</h2>
     <details><summary>Displej je černý nebo ukazuje jen plochu</summary>
       <p>Po startu počkej 1–2 minuty. Stav služby: <code class="inline">systemctl status aprs-kiss</code>, výpis: <code class="inline">journalctl -u aprs-kiss -f</code>.</p></details>
@@ -151,7 +172,7 @@
     <details><summary>Zapomenuté heslo k webu</summary>
       <div class="cmd"><code>/opt/aprs-kiss/venv/bin/aprs-kiss-server --set-password &amp;&amp; sudo systemctl restart aprs-kiss</code><button type="button">Kopírovat</button></div></details>
     <details><summary>Odinstalace</summary>
-      <div class="cmd"><code>sudo systemctl disable --now aprs-kiss; sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service; rm -f ~/.config/autostart/aprs-kiss-display.desktop; sed -i '/aprs-kiss/d' ~/.config/labwc/autostart</code><button type="button">Kopírovat</button></div>
+      <div class="cmd"><code>sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot epaper-status; sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service; rm -f ~/.config/autostart/aprs-kiss-display.desktop; sed -i '/aprs-kiss/d' ~/.config/labwc/autostart</code><button type="button">Kopírovat</button></div>
       <p class="note">Nastavení a zprávy zůstanou v <code class="inline">~/.local/share/aprs-kiss</code>.</p></details>
   </div>
 
@@ -234,6 +255,26 @@
     <h2>Updating</h2>
     <p>Run the command from step 4 again. Settings, messages and the password stay.</p>
 
+    <h2>In the field: the Pi's own Wi-Fi</h2>
+    <p>Add <code class="inline">--hotspot</code> to the install command (also later). When the Pi has no network for about two minutes it makes its own Wi-Fi <b>APRS-&lt;the Pi's name&gt;</b>: join it with a phone and open <b>http://10.42.0.1:8080</b>. Every five minutes it looks for a known Wi-Fi and goes back to it. The password is made up at install: <code class="inline">sudo cat /etc/aprs-kiss/hotspot</code>.</p>
+    <h2>A status e-paper display (optional)</h2>
+    <p>A small <b>Waveshare 3.7" e-Paper HAT</b> (480×280) on the Pi shows the station even with the monitor off: the callsign, TNC / APRS-IS / TX lamps, counters, the last 12 stations heard on the radio and the web address. A station sending <b>Mic-E EMERGENCY</b> covers it in a black box until someone acknowledges it in the app; an unplugged or silent TNC shows a box too. It redraws without flashing. It works with any TNC the app knows (USB, network KISS, Direwolf) – a station in a small box.</p>
+    <div class="shots shots3">
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-normal.png" alt="Normal" loading="lazy"><figcaption>Normal</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-sos.png" alt="A station in distress" loading="lazy"><figcaption>A station in distress</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-tnc.png" alt="TNC gone" loading="lazy"><figcaption>TNC gone</figcaption></figure>
+    </div>
+    <p>First turn on <b>Settings › API for other programs › Allow the API</b> in the app and save (the display reads it, it finds the key itself). Then on the Pi:</p>
+    <p class="label">SPI and packages (the Pi restarts)</p>
+      <div class="cmd"><code>sudo raspi-config nonint do_spi 0 &amp;&amp; sudo apt install -y python3-pil python3-spidev python3-gpiozero python3-lgpio fonts-dejavu-core git &amp;&amp; sudo reboot</code><button type="button">Copy</button></div>
+    <p class="label">The script and the service</p>
+      <div class="cmd"><code>mkdir -p ~/epaper &amp;&amp; cd ~/epaper &amp;&amp; curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/aprs_display.py &amp;&amp; curl -fsSLO https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/packaging/raspberry/epaper/epaper-status.service</code><button type="button">Copy</button></div>
+    <p class="label">Waveshare's display driver</p>
+      <div class="cmd"><code>git clone --depth 1 --filter=blob:none --sparse https://github.com/waveshareteam/e-Paper /tmp/e-Paper &amp;&amp; git -C /tmp/e-Paper sparse-checkout set RaspberryPi_JetsonNano/python/lib/waveshare_epd &amp;&amp; mkdir -p ~/epaper/waveshare_epd &amp;&amp; cp /tmp/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd/{__init__,epdconfig,epd3in7}.py ~/epaper/waveshare_epd/</code><button type="button">Copy</button></div>
+    <p class="label">A try, then start it for good</p>
+      <div class="cmd"><code>cd ~/epaper &amp;&amp; python3 aprs_display.py --once --full &amp;&amp; sed -i "s/USER/$USER/g" epaper-status.service &amp;&amp; sudo cp epaper-status.service /etc/systemd/system/ &amp;&amp; sudo systemctl enable --now epaper-status</code><button type="button">Copy</button></div>
+    <p class="note">An outdoor temperature from Home Assistant (optional) is set in the service (<code class="inline">EPAPER_HA_URL</code>, <code class="inline">EPAPER_HA_ENTITY</code>, token in <code class="inline">~/.config/ha-token</code>). More in the <a href="https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/RASPBERRY.md#a-status-e-paper-display-optional">guide on GitHub</a>.</p>
+
     <h2>When something does not work</h2>
     <details><summary>The screen stays black or shows only the desktop</summary>
       <p>Give it 1–2 minutes after starting. The service: <code class="inline">systemctl status aprs-kiss</code>, its log: <code class="inline">journalctl -u aprs-kiss -f</code>.</p></details>
@@ -247,7 +288,7 @@
     <details><summary>Forgotten web password</summary>
       <div class="cmd"><code>/opt/aprs-kiss/venv/bin/aprs-kiss-server --set-password &amp;&amp; sudo systemctl restart aprs-kiss</code><button type="button">Copy</button></div></details>
     <details><summary>Uninstalling</summary>
-      <div class="cmd"><code>sudo systemctl disable --now aprs-kiss; sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service; rm -f ~/.config/autostart/aprs-kiss-display.desktop; sed -i '/aprs-kiss/d' ~/.config/labwc/autostart</code><button type="button">Copy</button></div>
+      <div class="cmd"><code>sudo systemctl disable --now aprs-kiss aprs-kiss-hotspot epaper-status; sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service; rm -f ~/.config/autostart/aprs-kiss-display.desktop; sed -i '/aprs-kiss/d' ~/.config/labwc/autostart</code><button type="button">Copy</button></div>
       <p class="note">Settings and messages stay in <code class="inline">~/.local/share/aprs-kiss</code>.</p></details>
   </div>
 

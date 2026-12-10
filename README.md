@@ -29,7 +29,7 @@ Verified also with the **VGC VR-N76** and **AnyTone UV890** handhelds.
 > radio's built-in KISS TNC – no cable, no extra TNC. **New in 1.4: the app tunes the radio** – type a
 > frequency in *Settings › TNC connection* and tap *Tune* (firmware 0.7.11 or newer).
 
-**Status: version 2.9, actively developed.** Stable versions (1.0 … 1.19, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9) now and then; between them
+**Status: version 2.10, actively developed.** Stable versions (1.0 … 1.19, 2.0 … 2.10) now and then; between them
 **beta versions** for testers – tick *Also offer beta versions* in Settings (see [CHANGELOG](CHANGELOG.md)).
 Ready for **Linux**, **Windows** and **Android**; **macOS** and **iOS** builds exist but nobody has tried
 them on a real Mac, iPhone or iPad yet – **testers wanted** (see [Platforms](#platforms)).
@@ -572,6 +572,15 @@ Then open `http://aprs.local:8080` on a phone and set up the TNC and the station
 into `/opt/aprs-kiss`, a systemd service `aprs-kiss`, a kiosk browser for the screen, and asks for the web
 password (every browser but the Pi's own screen needs it). Run it again to update. On any other Linux:
 `pipx install "aprs-kiss[server]"` from the release's `.whl` and `aprs-kiss-server`.
+
+**A status e-paper display** (optional, Waveshare 3.7" HAT): the callsign, lamps, counters and the last
+stations heard – and a station sending **EMERGENCY** over everything until someone acknowledges it in the app.
+Set up in [docs/RASPBERRY.md](docs/RASPBERRY.md#a-status-e-paper-display-optional).
+
+<table><tr>
+<td width="50%"><img src="assets/epaper-normal.png" alt="The e-paper status display"></td>
+<td width="50%"><img src="assets/epaper-sos.png" alt="The e-paper display with an EMERGENCY"></td>
+</tr></table>
 
 ## How it is built
 
