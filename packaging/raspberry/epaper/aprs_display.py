@@ -11,7 +11,7 @@ Quick black-and-white refresh without flashing; a full refresh now and then clea
     python3 aprs_display.py --once [--full] # draw once and exit
     python3 aprs_display.py --png out.png   # render to a PNG, no display needed
 
-Optional environment: EPAPER_LANG=cs|en, EPAPER_HA_URL + EPAPER_HA_ENTITY (+ token in ~/.config/ha-token)
+Optional environment: EPAPER_LANG=cs|en (when no language is chosen in the app's settings), EPAPER_HA_URL + EPAPER_HA_ENTITY (+ token in ~/.config/ha-token)
 for an outdoor temperature from Home Assistant, APRS_KISS_CONFIG for a non-default config.json path.
 """
 import json, os, socket, sys, urllib.request
@@ -62,7 +62,16 @@ TEXT = {
 
 
 def lang():
-    code = (os.environ.get("EPAPER_LANG") or os.environ.get("LANG") or "en")[:2].lower()
+    """The language chosen in the app (Settings › App, read each time: a change shows on the next redraw); with
+    none chosen there ("from the system" – in the web UI that is the browser's), EPAPER_LANG, then the system's.
+    English for a language the display does not have."""
+    code = ""
+    try:
+        with open(APP_CONFIG, encoding="utf-8") as fh:
+            code = json.load(fh).get("language") or ""
+    except (OSError, ValueError, AttributeError):
+        pass
+    code = (code or os.environ.get("EPAPER_LANG") or os.environ.get("LANG") or "en")[:2].lower()
     return TEXT.get(code, TEXT["en"])
 
 
@@ -150,6 +159,8 @@ def lamp(d, x, y, label, on):
 
 
 def render(st=None, err=None, now=None, temp=None, ip=None):
+    global T
+    T = lang()
     img = Image.new("1", (W, H), WHITE)
     d = ImageDraw.Draw(img)
     d.fontmode = "1"
