@@ -159,9 +159,11 @@ class ConnectingTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(states[1], (False, False, "gpsd pi.local:2947: connection refused – is gpsd running?"))
 
     def test_reasons_in_words(self):
+        import errno
         import socket
-        self.assertEqual(gps._why(OSError("Multiple exceptions: [Errno 61] Connect call failed ('::1', 2947), "
-                                          "[Errno 61] Connect call failed ('127.0.0.1', 2947)")),
+        refused = errno.ECONNREFUSED  # 61 on macOS, 111 on Linux
+        self.assertEqual(gps._why(OSError(f"Multiple exceptions: [Errno {refused}] Connect call failed ('::1', 2947), "
+                                          f"[Errno {refused}] Connect call failed ('127.0.0.1', 2947)")),
                          "connection refused – is gpsd running?")
         self.assertEqual(gps._why(socket.gaierror(8, "nodename nor servname provided")), "unknown host")
         self.assertEqual(gps._why(asyncio.TimeoutError()), "no answer")
