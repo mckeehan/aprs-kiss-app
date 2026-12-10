@@ -429,8 +429,9 @@ Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou
 **Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené
 čárkami, např. *ALL, QST, CQ*. Ve výchozím stavu žádné: přes internet by chodily z celého světa. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
 odesílatel. Zpráva pro skupinu se nikdy nepotvrzuje – potvrzuje se jen zpráva pro tvou vlastní značku – a zpráva, kterou
-skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší; přes internet odkudkoli,
-protože si o ně řekne filtr APRS-IS (přidají se i k filtru, který sis napsal sám). Bulletiny (BLN…) a výstrahy počasí
+skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší. Přes internet si o ně aplikace neříká:
+`g/ALL` by přineslo každou zprávu pro ALL na celém světě a nedá se omezit na tvůj kraj. Kdo je přesto chce, napíše si
+v *Nastavení › APRS-IS* filtr, který si o ně řekne, např. svou oblast a `g/ALL/QST/CQ`. Bulletiny (BLN…) a výstrahy počasí
 (NWS…) mají vlastní nástěnku a skupinami tu nejsou.
 
 **Šablony zpráv**: vlastní připravené texty pro každé pole, kde se píše zpráva (zprávy, chat, terminál, bulletiny,

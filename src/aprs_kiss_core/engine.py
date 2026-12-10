@@ -353,17 +353,14 @@ class Engine:
         position). Also added to a filter typed in, unless it asks for them already. Only while we are in or
         near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for places far away.
 
-        The message groups (Settings › Messaging: ALL, QST, CQ…) too, the same way: messages to them carry no
-        position either, so they come from anywhere."""
-        groups = self._group_filter()
+        The message groups (Settings › Messaging: ALL, QST, CQ…) are not asked for: g/ALL would bring them from
+        anywhere in the world, with no way to keep them to a region. A filter typed in may ask for them itself."""
         if self.config.aprsis_filter:  # typed in whole (Settings › APRS-IS): sent as it is, never moved
             self._is_center = None
             typed = self.config.aprsis_filter.strip()
             asked = any(t.upper().startswith("G/") and "NWS" in t.upper() for t in typed.split())
             if self._want_nws() and not asked:
                 typed = f"{typed} g/NWS*"
-            if groups and groups.upper() not in typed.upper():
-                typed = f"{typed} {groups}"
             return typed
         radius = int(self.config.aprsis_radius_km or 0)
         here = self.my_position()
@@ -373,13 +370,7 @@ class Engine:
         self._is_center = here
         # g/BLN*: the bulletins too (they carry no position, the area alone leaves them out); the board
         # shows only those from stations within its distance
-        return (f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
-                + groups[1:])  # one g/ term: g/BLN*/ALL/QST/CQ
-
-    def _group_filter(self) -> str:
-        """The APRS-IS filter term for the message groups: "g/ALL/QST/CQ", or "" with none."""
-        groups = self.config.groups()
-        return "g/" + "/".join(groups) if groups else ""
+        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
 
     def _want_nws(self, here: tuple[float, float] | None = None) -> bool:
         """Ask APRS-IS for the weather service's alerts: on, and we are in or near the US."""
