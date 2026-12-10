@@ -90,3 +90,31 @@ class PacketInfoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AwayBrowserTest(unittest.TestCase):
+    """A phone's tab in the background keeps its session without a connection: its tasks are left out."""
+
+    def test_skipped_while_away(self):
+        import types
+
+        calls = []
+
+        class Page:
+            def __init__(self, conn):
+                self.session = types.SimpleNamespace(connection=conn)
+
+            def run_task(self, handler, *args):
+                calls.append(args)
+                return "started"
+
+        ft = types.SimpleNamespace(Page=Page)
+        server._skip_tasks_while_away(ft)
+        server._skip_tasks_while_away(ft)  # twice: wrapped once
+
+        async def job(x):
+            return x
+
+        self.assertIsNone(Page(None).run_task(job, 1))
+        self.assertEqual(Page(object()).run_task(job, 2), "started")
+        self.assertEqual(calls, [(2,)])

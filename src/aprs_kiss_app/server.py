@@ -173,6 +173,24 @@ async def page_main(page) -> None:
     ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12, tight=True))
 
 
+def _skip_tasks_while_away(ft) -> None:
+    """A browser gone for a while (a phone's tab in the background) keeps its session here, without a connection:
+    whatever the screens would start for it then (a path drawn on the map, the TX light going off) is left out
+    instead of failing on every packet heard; the browser gets the whole screen anew when it is back."""
+    run_task = ft.Page.run_task
+    if getattr(run_task, "_skips_away", False):
+        return
+
+    def guarded(page, handler, *args, **kwargs):
+        session = getattr(page, "session", None)
+        if session is not None and getattr(session, "connection", None) is None:
+            return None
+        return run_task(page, handler, *args, **kwargs)
+
+    guarded._skips_away = True
+    ft.Page.run_task = guarded
+
+
 async def serve(host: str, port: int, once: str | None = None) -> None:
     import flet as ft  # noqa: PLC0415
 
@@ -195,6 +213,7 @@ async def serve(host: str, port: int, once: str | None = None) -> None:
     _LOGGER.info("APRS & Packet %s station server: http://%s:%d (display: /display), data in %s",
                  VERSION, host, port, folder)
     keeper = asyncio.create_task(_keep_tx(engine, folder))
+    _skip_tasks_while_away(ft)
     os.environ["FLET_FORCE_WEB_SERVER"] = "true"  # no browser opened here; served to the network
     try:
         await ft.run_async(page_main, host=host, port=port, view=ft.AppView.WEB_BROWSER,

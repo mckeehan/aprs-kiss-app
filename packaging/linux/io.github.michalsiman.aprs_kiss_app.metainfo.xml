@@ -117,7 +117,7 @@
   <releases>
     <release version="2.11.2" date="2026-12-10" type="development">
       <description>
-        <p>A tap on the position button sends your position, a long press opens its menu; the e-paper status on a Raspberry Pi shows the app's name and follows the app's language.</p>
+        <p>A tap on the position button sends your position, a long press opens its menu; the e-paper status on a Raspberry Pi shows the app's name and follows the app's language; the station server's web app has the app's icon.</p>
       </description>
     </release>
     <release version="2.11.1" date="2026-12-10" type="development">

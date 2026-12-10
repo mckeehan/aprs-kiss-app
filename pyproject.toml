@@ -42,7 +42,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aprs_kiss_app = ["icon.png", "offline/world.json", "CHANGELOG.md", "web/*", "help/*.md", "aprs_symbols/*/*.png",
+aprs_kiss_app = ["icon.png", "offline/world.json", "CHANGELOG.md", "web/*", "web/icons/*", "help/*.md", "aprs_symbols/*/*.png",
                  "aprs_symbols/COPYRIGHT.md"]
 aprs_kiss_core = ["tocalls.json", "nws_areas.json.gz"]
 

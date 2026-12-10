@@ -11,8 +11,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   with the tracker and the rest; a tap anywhere outside closes the menu.
 - **E-paper status on a Raspberry Pi**: the app's name in two lines in the middle of the header, and the display
   follows the app's language (Settings › App).
-- **Station server**: a browser that dropped its connection no longer fills the log with errors on every packet
-  heard over digipeaters.
+- **Station server (Raspberry Pi)**: the app's own icon and name when you add it to a phone's home screen (it was
+  Flet's); a phone's tab in the background no longer fills the log with errors on every packet heard.
 
 ## 2.11.1 – 2026-12-10 (beta)
 
