@@ -1070,6 +1070,7 @@ class Engine:
                 "accuracy": self.gps.fix.accuracy_m,
                 "phone": isinstance(self.gps, PushedGps),
                 "gpsd": self.gps.where if isinstance(self.gps, GpsdReader) else None,
+                "connecting": getattr(self.gps, "connecting", False),
                 "error": self.gps.last_error,
             } if self.gps else ({"error": self.gps_error} if self.gps_error else None),
             "takgate": {"sent": self.takgate.sent_count, "heard": self.takgate.heard_count,

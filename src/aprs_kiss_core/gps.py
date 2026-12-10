@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import errno
 import json
+import socket
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -282,6 +284,18 @@ def parse_gpsd(report: dict, fix: GpsFix, now: float | None = None) -> bool:
     return True
 
 
+def _why(err: BaseException) -> str:
+    """Why gpsd could not be reached, in words (Python joins IPv6 and IPv4 attempts into one long message)."""
+    text = str(err)
+    if isinstance(err, socket.gaierror):
+        return "unknown host"
+    if isinstance(err, asyncio.TimeoutError):
+        return "no answer"
+    if isinstance(err, ConnectionRefusedError) or f"[Errno {errno.ECONNREFUSED}]" in text:
+        return "connection refused – is gpsd running?"
+    return text or type(err).__name__
+
+
 GpsdOpener = Callable[[str, int], Awaitable[tuple[asyncio.StreamReader, asyncio.StreamWriter]]]
 
 
@@ -300,6 +314,7 @@ class GpsdReader:
         self.port = port or GPSD_PORT
         self.fix = GpsFix()
         self.connected = False
+        self.connecting = False  # trying to reach gpsd right now
         self.last_error = ""
         self._on_fix, self._on_state, self._open = on_fix, on_state, opener
         self._task: asyncio.Task | None = None
@@ -318,11 +333,13 @@ class GpsdReader:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
             self._task = None
+        self.connecting = False
         self._set(False)
 
-    def _set(self, connected: bool, error: str | None = None) -> None:
-        changed = connected != self.connected or (error is not None and error != self.last_error)
-        self.connected = connected
+    def _set(self, connected: bool, error: str | None = None, connecting: bool = False) -> None:
+        changed = (connected != self.connected or connecting != self.connecting
+                   or (error is not None and error != self.last_error))
+        self.connected, self.connecting = connected, connecting
         if error is not None:
             self.last_error = error
         if changed and self._on_state:
@@ -330,10 +347,11 @@ class GpsdReader:
 
     async def _run(self) -> None:
         while True:
+            self._set(False, connecting=True)
             try:
                 reader, writer = await self._open(self.host, self.port)
             except (OSError, asyncio.TimeoutError) as err:
-                self._set(False, f"gpsd {self.where}: {err or type(err).__name__}")
+                self._set(False, f"gpsd {self.where}: {_why(err)}")
                 await asyncio.sleep(RECONNECT_SECONDS)
                 continue
             try:
@@ -342,7 +360,7 @@ class GpsdReader:
                 await self._read(reader)
                 self._set(False, f"gpsd {self.where}: closed the connection")
             except (OSError, ConnectionError) as err:
-                self._set(False, f"gpsd {self.where}: {err or type(err).__name__}")
+                self._set(False, f"gpsd {self.where}: {_why(err)}")
             finally:
                 writer.close()
             _LOGGER.info("gpsd lost: %s", self.last_error)

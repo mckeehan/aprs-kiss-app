@@ -134,6 +134,39 @@ class ReaderTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("refused", reader.last_error)
 
 
+class ConnectingTest(unittest.IsolatedAsyncioTestCase):
+    async def test_connecting_shows_until_gpsd_answers(self):
+        gate = asyncio.Event()
+        states = []
+
+        async def slow(_host, _port):
+            await gate.wait()
+            raise ConnectionRefusedError("Connection refused")
+
+        reader = gps.GpsdReader("pi.local", 2947, lambda f: None, lambda: states.append(
+            (reader.connecting, reader.connected, reader.last_error)), opener=slow)
+        await reader.start()
+        await asyncio.sleep(0.02)
+        self.assertTrue(reader.connecting)
+        self.assertFalse(reader.connected)
+        gate.set()
+        await asyncio.sleep(0.02)
+        self.assertFalse(reader.connecting)
+        self.assertIn("refused", reader.last_error)
+        await reader.stop()
+        self.assertFalse(reader.connecting)
+        self.assertEqual(states[0], (True, False, ""))
+        self.assertEqual(states[1], (False, False, "gpsd pi.local:2947: connection refused – is gpsd running?"))
+
+    def test_reasons_in_words(self):
+        import socket
+        self.assertEqual(gps._why(OSError("Multiple exceptions: [Errno 61] Connect call failed ('::1', 2947), "
+                                          "[Errno 61] Connect call failed ('127.0.0.1', 2947)")),
+                         "connection refused – is gpsd running?")
+        self.assertEqual(gps._why(socket.gaierror(8, "nodename nor servname provided")), "unknown host")
+        self.assertEqual(gps._why(asyncio.TimeoutError()), "no answer")
+
+
 class EngineGpsdTest(unittest.TestCase):
     def engine(self, **kw):
         tmp = tempfile.TemporaryDirectory()
@@ -159,6 +192,7 @@ class EngineGpsdTest(unittest.TestCase):
         self.assertTrue(st["fix"])
         self.assertEqual(st["gpsd"], "pi.local:2948")
         self.assertFalse(st["phone"])
+        self.assertFalse(st["connecting"])  # not started
 
 
 if __name__ == "__main__":

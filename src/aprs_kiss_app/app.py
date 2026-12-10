@@ -1553,7 +1553,8 @@ class App:
             accuracy = gps.get("accuracy")
             self.gps_text.value = ((f"±{accuracy:.0f} m" if accuracy else self.t("gps_phone")) if fix and gps.get("phone")
                                    else self.t("gps_sats", n=gps["satellites"]) if fix else
-                                   self.t("gps_nofix") if talking else self.t("disconnected"))
+                                   self.t("gps_nofix") if talking else
+                                   self.t("tnc_connecting") if gps.get("connecting") else self.t("disconnected"))
             self.gps_box.tooltip = gps.get("error") or None
         self.tx_switch.value = st["tx_enabled"]
         self.tx_switch.disabled = not self.engine.config.configured

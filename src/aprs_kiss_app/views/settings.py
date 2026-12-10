@@ -346,9 +346,10 @@ class SettingsView(View):
                                              on_click=lambda _e: self._refresh_gps_ports())])
         self.gps_hint = ft.Text(t("gps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self.gps_phone_hint = ft.Text(t("gps_phone_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        self.gpsd_host = ft.TextField(label=t("host"), value=c.gpsd_host or "localhost", expand=True)
+        self.gpsd_host = ft.TextField(label=t("host"), value=c.gpsd_host or "localhost", expand=True,
+                                      on_change=lambda _e: self._gpsd_typed())
         self.gpsd_port = ft.TextField(label=t("port"), value=str(c.gpsd_port or 2947), width=110, input_filter=num,
-                                      keyboard_type=ft.KeyboardType.NUMBER)
+                                      keyboard_type=ft.KeyboardType.NUMBER, on_change=lambda _e: self._gpsd_typed())
         self.gpsd_row = ft.Row([self.gpsd_host, self.gpsd_port])
         self.gpsd_hint = ft.Text(t("gpsd_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self._gps_changed(update=False)
@@ -1141,6 +1142,21 @@ class SettingsView(View):
             return
         source = self.t(f"gps_{self.gps_source.value}").split(" (")[0]
         fix = self.engine.gps_fix()
+        gps = self.engine.status().get("gps") or {}
+        if self.gps_source.value == "gpsd" and gps.get("gpsd"):  # which gpsd, and whether it answers
+            source = f"gpsd {gps['gpsd']}"
+            typed = f"{(self.gpsd_host.value or '').strip() or 'localhost'}:{(self.gpsd_port.value or '').strip() or 2947}"
+            unsaved = f" · {self.t('tnc_connect')}: {typed}" if typed != gps["gpsd"] else ""  # a new address not saved yet
+            if not fix:
+                self.gps_now.value = (
+                    f"{source}: {self.t('connected')} · {self.t('gps_nofix')} · {self.t('gps_sats', n=gps.get('satellites') or 0)}"
+                    if gps.get("connected") and not gps.get("error") else
+                    gps["error"] if gps.get("error") and not gps.get("connecting") else
+                    f"{source}: {self.t('tnc_connecting')}" + (f" ({gps['error']})" if gps.get("error") else "")) + unsaved
+                return
+            if unsaved:
+                self.gps_now.value = f"{source}: {fix.latitude:.5f}, {fix.longitude:.5f}{unsaved}"
+                return
         if fix and self.gps_source.value == self.engine.config.gps_source:
             accuracy = f" (±{units.current.length(fix.accuracy_m)})" if fix.accuracy_m else ""
             self.gps_now.value = f"{source}: {fix.latitude:.5f}, {fix.longitude:.5f}{accuracy}"
@@ -1418,6 +1434,11 @@ class SettingsView(View):
         if baud:
             self.baudrate.value = baud
         self.baud_note.visible = bool(baud)
+        self.app.update_shown()
+
+    def _gpsd_typed(self) -> None:
+        """Host or port typed in: the line under the position says it takes a save to use them."""
+        self._show_gps_now()
         self.app.update_shown()
 
     def _refresh_gps_ports(self) -> None:
