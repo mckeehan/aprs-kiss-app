@@ -78,12 +78,10 @@ class FilterTest(unittest.TestCase):
         e = Engine(conf, pathlib.Path(tmp.name))
         self.assertEqual(e._is_area(), "m/100 t/n -p/CW")  # no position: no weather alerts asked for
         conf.latitude, conf.longitude = 36.16, -86.78  # in the US: the weather alerts' messages too
-        self.assertEqual(e._is_area(), "m/100 t/n -p/CW g/NWS*/SKY*")
+        self.assertEqual(e._is_area(), "m/100 t/n -p/CW g/NWS*")
         self.assertEqual(conf.aprsis_filter, "m/100 t/n -p/CW")  # what was typed stays as it is
-        conf.aprsis_filter = "m/100 g/NWS*"  # the alerts asked for already, their statements not
-        self.assertEqual(e._is_area(), "m/100 g/NWS* g/SKY*")
-        conf.aprsis_filter = "m/100 g/NWS*/SKY*"
-        self.assertEqual(e._is_area(), "m/100 g/NWS*/SKY*")
+        conf.aprsis_filter = "m/100 g/NWS*"  # the alerts asked for already: nothing added (SKY* is for the user to add)
+        self.assertEqual(e._is_area(), "m/100 g/NWS*")
         e2 = Engine(Config(callsign="N0CALL", latitude=50.0, longitude=13.0, aprsis_radius_km=30).validate(), pathlib.Path(tmp.name))
         self.assertTrue(e2._is_area().startswith("r/50.000/13.000/30"))
 
@@ -101,7 +99,7 @@ class FilterTest(unittest.TestCase):
         self.assertEqual(europe._is_area(), "m/100 t/n")
         typed = Engine(Config(callsign="N0CALL", latitude=36.16, longitude=-86.78,
                               aprsis_filter="t/n g/NWS-*/NWS_*").validate(), folder)
-        self.assertEqual(typed._is_area(), "t/n g/NWS-*/NWS_* g/SKY*")  # asks for the alerts already: their statements added
+        self.assertEqual(typed._is_area(), "t/n g/NWS-*/NWS_*")  # asks for the alerts already: left as typed
         typed.config.nws_alerts = False
         typed.config.aprsis_filter = "m/100 t/n"
         self.assertEqual(typed._is_area(), "m/100 t/n")  # alerts off: the typed filter alone
