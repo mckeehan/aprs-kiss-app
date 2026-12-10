@@ -4,6 +4,22 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.1 – 2026-12-10 (beta)
+
+- **Your weather station on the map** (#84, computers): an APRS object can take the **WXNOW.TXT** file your weather
+  station program writes (Cumulus, Weather Display, WeeWX, Meteobridge…). Each time it goes out the weather is read
+  fresh and sent with the weather symbol; a file not updated for 30 minutes is not sent. Weather objects from
+  others now show their wind (it was read as the object's course and speed).
+- **Trails over APRS-IS**: a tracker beaconing more often than once a minute kept only a few points; now only real
+  copies from other iGates (the same position) are left out.
+- **APRS-IS filter without the message groups**: the automatic filter no longer asks for ALL, QST and CQ from the
+  whole world. Type `g/ALL/QST/CQ` into your own filter in Settings › APRS-IS if you want them.
+- **Quit button** on computers, at the bottom of the left bar (and in the ☰ menu), asking like closing the window
+  (#67).
+- **Fade quiet stations**: the clock menu on the map has *Fade stations not heard for* (never by default) – a quiet
+  station is drawn faded until heard again (#8).
+- **⌘Q quits on a Mac from the map too**: the map keeps only the arrow keys (letters used to turn or zoom it).
+
 ## 2.11.0 – 2026-12-10
 
 Stable version with the beta 2.10.1 below, and:

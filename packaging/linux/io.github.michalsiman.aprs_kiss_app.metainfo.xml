@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.1" date="2026-12-10" type="development">
+      <description>
+        <p>Your weather station from a WXNOW.TXT file as a weather object; full trails over APRS-IS; no message groups in the automatic APRS-IS filter; a Quit button on computers; quiet stations can fade on the map; Cmd+Q quits on a Mac from the map.</p>
+      </description>
+    </release>
     <release version="2.11.0" date="2026-12-10" type="stable">
       <description>
         <p>Message groups off by default; a group message opens its group from the notification; radar strength in the map menu; ISS passes in hours; help for every Settings field; no crash when the keyboard opens over APRS Thursday.</p>
