@@ -36,7 +36,7 @@ TEXTS = {
     "chat_hint": "Packet ћаскање: обичан текст на CQ, чују га сви на фреквенцији.", "chat_export": "Sačuvaj razgovor (.txt)", "chat_clear": "Obriši čet…", "chat_clear_title": "Obrisati ceo čet?", "chat_clear_ask": "Svih {n} redova packet četa biće trajno obrisano – to se ne može poništiti. Ako želiš da ga zadržiš, prvo ga sačuvaj kao .txt.", "chat_clear_go": "Trajno obriši", "chat_cleared": "Čet je obrisan", "chat_empty": "Čet je prazan – nema šta da se sačuva", "chat_parts": "{chars} znakova · ide u {n} okvira", "chat_saved": "Razgovor sačuvan",
     "monitor_hint": "Сваки примљени и послати оквир, као на TNC-у.", "clear": "Обриши",
     "pause": "Пауза", "resume": "Настави",
-    "beacon_now": "Пошаљи позицију сада", "position_sent": "Позиција послата",
+    "beacon_now": "Пошаљи позицију сада", "beacon_tip": "Додир: пошаљи мој положај сада · држање (или десни клик): тракер и још", "position_sent": "Позиција послата",
     "tnc_section": "Веза са TNC-ом", "connection": "Веза", "conn_tcp": "KISS преко TCP-а (мрежа)",
     "conn_serial": "Серијски порт (USB)", "conn_usb": "TNC преко USB-а (OTG кабл)", "host": "Адреса", "port": "Порт", "device": "Серијски порт",
     "th_starts_in": "Следећи за {t}",

@@ -156,6 +156,7 @@ TEXTS = {
     'pause': "Tạm dừng",
     'resume': "Tiếp tục",
     'beacon_now': "Gửi vị trí ngay",
+    'beacon_tip': "Chạm: gửi vị trí của tôi ngay · giữ (hoặc nhấp chuột phải): tracker và hơn nữa",
     'position_sent': "Đã gửi vị trí",
     'tnc_section': "Kết nối TNC",
     'connection': "Kết nối",

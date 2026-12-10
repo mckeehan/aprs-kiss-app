@@ -36,7 +36,7 @@ TEXTS = {
     "chat_hint": "Packet klepet: navadno besedilo na CQ, slišijo ga vsi na frekvenci.", "chat_export": "Shrani pogovor (.txt)", "chat_clear": "Izbriši klepet…", "chat_clear_title": "Izbrišem ves klepet?", "chat_clear_ask": "Vseh {n} vrstic packet klepeta bo trajno izbrisanih – tega ni mogoče razveljaviti. Če ga želiš obdržati, ga najprej shrani kot .txt.", "chat_clear_go": "Trajno izbriši", "chat_cleared": "Klepet je izbrisan", "chat_empty": "Klepet je prazen – ni česa shraniti", "chat_parts": "{chars} znakov · gre v {n} okvirjih", "chat_saved": "Pogovor shranjen",
     "monitor_hint": "Vsak prejeti in poslani okvir, kot na TNC-ju.", "clear": "Počisti",
     "pause": "Premor", "resume": "Nadaljuj",
-    "beacon_now": "Pošlji položaj zdaj", "position_sent": "Položaj poslan",
+    "beacon_now": "Pošlji položaj zdaj", "beacon_tip": "Dotik: pošlji moj položaj zdaj · držanje (ali desni klik): sledilnik in več", "position_sent": "Položaj poslan",
     "tnc_section": "Povezava s TNC", "connection": "Povezava", "conn_tcp": "KISS prek TCP (omrežje)",
     "conn_serial": "Serijska vrata (USB)", "conn_usb": "TNC na USB (kabel OTG)", "host": "Naslov", "port": "Vrata", "device": "Serijska vrata",
     "th_starts_in": "Naslednji čez {t}",

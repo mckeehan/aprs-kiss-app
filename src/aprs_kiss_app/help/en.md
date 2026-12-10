@@ -31,7 +31,9 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
   icon, comment and tracker) – from then on everything goes out under it.
 - **TNC, IS and GPS lamps** are green when they work. A tap (on a computer, the mouse over them) tells their state.
   IS turns red for a second when something goes to the internet.
-- **The position button**: *Send my position now*, start or stop the **tracker** (▶ / ■), EMERGENCY (Mic-E).
+- **The position button**: a **tap sends your position** at once (by radio when transmitting is on, over the
+  internet when chosen). **Hold it** (or right-click) for its menu: *Send my position now*, start or stop the
+  **tracker** (▶ / ■), the tracker's warnings and settings; a tap anywhere outside closes the menu.
   EMERGENCY can be switched on only with a real callsign (not N0CALL or empty) – help has to know who calls. The map
   and the top bar carry labels for screen readers (TalkBack, VoiceOver).
 - **TX** switches transmitting on and off. A red frame = transmitting is on; all red = a frame is going on air now.

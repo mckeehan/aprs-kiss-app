@@ -36,7 +36,7 @@ TEXTS = {
     "chat_hint": "Packet-chat: vanlig tekst til CQ, hørt av alle på frekvensen.", "chat_export": "Lagre samtalen (.txt)", "chat_clear": "Slett chatten…", "chat_clear_title": "Slette hele chatten?", "chat_clear_ask": "Alle {n} linjene i packet-chatten slettes for godt – det kan ikke angres. Lagre den som .txt først hvis du vil beholde den.", "chat_clear_go": "Slett for godt", "chat_cleared": "Chatten er slettet", "chat_empty": "Chatten er tom – ingenting å lagre", "chat_parts": "{chars} tegn · sendes i {n} rammer", "chat_saved": "Samtalen er lagret",
     "monitor_hint": "Hver mottatt og sendt ramme, som i en TNC.", "clear": "Tøm",
     "pause": "Pause", "resume": "Fortsett",
-    "beacon_now": "Send posisjon nå", "position_sent": "Posisjon sendt",
+    "beacon_now": "Send posisjon nå", "beacon_tip": "Trykk: send posisjonen min nå · hold (eller høyreklikk): tracker og mer", "position_sent": "Posisjon sendt",
     "tnc_section": "TNC-tilkobling", "connection": "Tilkobling", "conn_tcp": "KISS over TCP (nettverk)",
     "conn_serial": "Seriell port (USB)", "conn_usb": "TNC på USB (OTG-kabel)", "host": "Adresse", "port": "Port", "device": "Seriell port",
     "th_starts_in": "Neste om {t}",

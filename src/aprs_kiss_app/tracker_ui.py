@@ -1,4 +1,5 @@
-"""The "my position" button in the top bar: send it once now, or run the tracker.
+"""The "my position" button in the top bar: a tap sends our position once now; a long press (or a right click)
+opens its menu – send now, start or stop the tracker, the tracker's warnings, its settings.
 
 While the tracker runs the button is green with a ▶ next to the pin (amber while it waits for the GPS
 or for transmitting to be switched on); the menu then offers ⏸ to stop it.
@@ -40,11 +41,14 @@ class PositionButton:
                                                    lambda _e: self._flip("road_alerts"))
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
-        self.control = ft.PopupMenuButton(content=self.face, tooltip=t("beacon_now"),
-                                          menu_position=ft.PopupMenuPosition.UNDER,  # the buttons beside stay seen
-                                          items=[self.send_item, self.toggle_item, ft.PopupMenuItem(),
-                                                 self.state_item, self.road_item, self.meet_item, settings],
-                                          on_open=self._opened)
+        self._height = 26 if compact else 36
+        self.face.tooltip = t("beacon_tip")
+        touch = ft.GestureDetector(self.face, on_tap=self._send_now, on_long_press_start=self._open_menu,
+                                   on_secondary_tap=self._open_menu, mouse_cursor=ft.MouseCursor.CLICK)
+        # opened by the long press, under the button (the buttons beside stay seen)
+        self.control = ft.ContextMenu(touch, items=[self.send_item, self.toggle_item, ft.PopupMenuItem(),
+                                                    self.state_item, self.road_item, self.meet_item, settings],
+                                      primary_trigger=None, secondary_trigger=None, tertiary_trigger=None)
         self.control.visible = not app.engine.exclusive_mode
         self.refresh()
 
@@ -72,7 +76,7 @@ class PositionButton:
         self.state_item.content = text
         self.road_box.value = self.app.engine.config.road_alerts
         self.meet_box.value = self.app.engine.config.meet_alerts
-        self.control.tooltip = text if on else self.app.t("beacon_now")
+        self.face.tooltip = f"{text}\n{self.app.t('beacon_tip')}" if on else self.app.t("beacon_tip")
 
     async def _send_now(self, e) -> None:
         await self.app._beacon_now(e)
@@ -105,6 +109,7 @@ class PositionButton:
         self.refresh()
         self.app.page.update()
 
-    def _opened(self, _e) -> None:
+    async def _open_menu(self, _e) -> None:
         self.refresh()  # the countdown as it is now
         self.app.page.update()
+        await self.control.open(local_position=(0, self._height + 4))

@@ -42,7 +42,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "chat_hint": "Packet chat: plain text to CQ, heard by everyone on the frequency.", "chat_export": "Save the conversation (.txt)", "chat_clear": "Delete the chat…", "chat_clear_title": "Delete the whole chat?", "chat_clear_ask": "All {n} lines of the packet chat are deleted for good – this cannot be undone. Save it as a .txt first if you want to keep it.", "chat_clear_go": "Delete for good", "chat_cleared": "The chat is deleted", "chat_empty": "The chat is empty – nothing to save", "chat_parts": "{chars} characters · goes as {n} frames", "chat_saved": "Conversation saved",
         "monitor_hint": "Every frame received and sent, TNC style.", "clear": "Clear",
         "pause": "Pause", "resume": "Resume",
-        "beacon_now": "Send position now", "position_sent": "Position sent",
+        "beacon_now": "Send position now", "beacon_tip": "Tap: send my position now · hold (or right-click): tracker and more", "position_sent": "Position sent",
         # settings
         "tnc_section": "TNC connection", "connection": "Connection", "conn_tcp": "KISS over TCP (network)",
         "conn_serial": "Serial port (USB)", "conn_usb": "TNC on USB (OTG cable)", "host": "Host", "port": "Port", "device": "Serial port",
@@ -261,7 +261,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "chat_hint": "Packet chat: prostý text na CQ, slyší ho každý na kmitočtu.", "chat_export": "Uložit konverzaci (.txt)", "chat_clear": "Smazat chat…", "chat_clear_title": "Smazat celý chat?", "chat_clear_ask": "Všech {n} řádků packet chatu se nenávratně smaže – nejde to vrátit. Jestli si ho chceš nechat, ulož ho nejdřív jako .txt.", "chat_clear_go": "Nenávratně smazat", "chat_cleared": "Chat je smazaný", "chat_empty": "Chat je prázdný – není co uložit", "chat_parts": "{chars} znaků · odejde ve {n} rámcích", "chat_saved": "Konverzace uložena",
         "monitor_hint": "Každý přijatý a odeslaný rámec, jako na TNC.", "clear": "Vymazat",
         "pause": "Pozastavit", "resume": "Pokračovat",
-        "beacon_now": "Poslat polohu teď", "position_sent": "Poloha odeslána",
+        "beacon_now": "Poslat polohu teď", "beacon_tip": "Klepnutí: poslat polohu teď · podržení (nebo pravé tlačítko): tracker a další", "position_sent": "Poloha odeslána",
         "tnc_section": "Připojení k TNC", "connection": "Připojení", "conn_tcp": "KISS přes TCP (síť)",
         "conn_serial": "Sériový port (USB)", "conn_usb": "TNC na USB (OTG kabel)", "host": "Adresa", "port": "Port", "device": "Sériový port",
         "th_starts_in": "Další začíná za {t}",

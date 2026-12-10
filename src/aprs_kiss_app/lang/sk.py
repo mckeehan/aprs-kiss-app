@@ -36,7 +36,7 @@ TEXTS = {
     "chat_hint": "Packet chat: obyčajný text na CQ, počuje ho každý na frekvencii.", "chat_export": "Uložiť konverzáciu (.txt)", "chat_clear": "Vymazať chat…", "chat_clear_title": "Vymazať celý chat?", "chat_clear_ask": "Všetkých {n} riadkov packet chatu sa nenávratne vymaže – nedá sa to vrátiť. Ak si ho chceš nechať, ulož ho najprv ako .txt.", "chat_clear_go": "Nenávratne vymazať", "chat_cleared": "Chat je vymazaný", "chat_empty": "Chat je prázdny – nie je čo uložiť", "chat_parts": "{chars} znakov · odíde v {n} rámcoch", "chat_saved": "Konverzácia uložená",
     "monitor_hint": "Každý prijatý a odoslaný rámec, ako na TNC.", "clear": "Vymazať",
     "pause": "Pozastaviť", "resume": "Pokračovať",
-    "beacon_now": "Poslať polohu teraz", "position_sent": "Poloha odoslaná",
+    "beacon_now": "Poslať polohu teraz", "beacon_tip": "Ťuknutie: poslať polohu teraz · podržanie (alebo pravé tlačidlo): tracker a ďalšie", "position_sent": "Poloha odoslaná",
     "tnc_section": "Pripojenie k TNC", "connection": "Pripojenie", "conn_tcp": "KISS cez TCP (sieť)",
     "conn_serial": "Sériový port (USB)", "conn_usb": "TNC na USB (OTG kábel)", "host": "Adresa", "port": "Port", "device": "Sériový port",
     "th_starts_in": "Ďalší začína o {t}",

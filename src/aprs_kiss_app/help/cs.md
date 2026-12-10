@@ -31,7 +31,9 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
   komentářem a trackerem) – od té chvíle jde všechno pod vybraným.
 - **Kontrolky TNC, IS, GPS** svítí zeleně, když fungují. Klepnutí (na počítači najetí myší) řekne jejich stav.
   IS na vteřinu zčervená, když něco odchází na internet.
-- **Tlačítko polohy**: *Poslat polohu teď*, spustit nebo zastavit **tracker** (▶ / ■), NOUZE (Mic-E EMERGENCY).
+- **Tlačítko polohy**: **klepnutí rovnou pošle polohu** (rádiem, když je zapnuté vysílání, internetem, když je
+  zvolený). **Podržením** (nebo pravým tlačítkem) se otevře jeho menu: *Poslat polohu teď*, spustit nebo zastavit
+  **tracker** (▶ / ■), upozornění a nastavení trackeru; klepnutí kamkoli mimo menu ho zavře.
   NOUZE jde zapnout jen se skutečnou značkou (ne N0CALL ani prázdnou) – pomoc musí vědět, kdo volá. Mapa a horní
   lišta mají popisky pro čtečky obrazovky (TalkBack, VoiceOver).
 - **TX**: zapíná a vypíná vysílání. Červený rámeček = vysílání zapnuté, celé červené = rámec právě odchází do éteru.

@@ -156,6 +156,7 @@ TEXTS = {
     'pause': "一時停止",
     'resume': "再開",
     'beacon_now': "今すぐ位置を送信",
+    'beacon_tip': "タップ:今すぐ位置を送信 · 長押し(または右クリック):トラッカーなど",
     'position_sent': "位置を送信しました",
     'tnc_section': "TNC 接続",
     'connection': "接続",

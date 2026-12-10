@@ -156,6 +156,7 @@ TEXTS = {
     'pause': "暂停",
     'resume': "继续",
     'beacon_now': "立即发送位置",
+    'beacon_tip': "轻点：立即发送我的位置 · 长按（或右键）：跟踪器及更多",
     'position_sent': "位置已发送",
     'tnc_section': "TNC 连接",
     'connection': "连接",

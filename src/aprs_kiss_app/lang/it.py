@@ -37,7 +37,7 @@ TEXTS = {
     "chat_hint": "Chat packet: testo semplice a CQ, ascoltato da tutti sulla frequenza.", "chat_export": "Salva la conversazione (.txt)", "chat_clear": "Cancella la chat…", "chat_clear_title": "Cancellare tutta la chat?", "chat_clear_ask": "Tutte le {n} righe della chat packet verranno cancellate per sempre: non si può annullare. Salvala prima come .txt se vuoi tenerla.", "chat_clear_go": "Cancella per sempre", "chat_cleared": "Chat cancellata", "chat_empty": "La chat è vuota: niente da salvare", "chat_parts": "{chars} caratteri · parte in {n} trame", "chat_saved": "Conversazione salvata",
     "monitor_hint": "Ogni frame ricevuto e inviato, come su un TNC.", "clear": "Pulisci",
     "pause": "Pausa", "resume": "Riprendi",
-    "beacon_now": "Invia la posizione ora", "position_sent": "Posizione inviata",
+    "beacon_now": "Invia la posizione ora", "beacon_tip": "Tocco: invia ora la mia posizione · tieni premuto (o clic destro): tracker e altro", "position_sent": "Posizione inviata",
     "tnc_section": "Connessione al TNC", "connection": "Connessione", "conn_tcp": "KISS su TCP (rete)",
     "conn_serial": "Porta seriale (USB)", "conn_usb": "TNC su USB (cavo OTG)", "host": "Indirizzo", "port": "Porta", "device": "Porta seriale",
     "th_starts_in": "Il prossimo tra {t}",
