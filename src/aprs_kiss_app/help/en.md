@@ -154,7 +154,7 @@ aprs.fi show it on its own, not as your station.
   affected.
 - **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Messaging › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
-- **Message groups**: messages to ALL, QST and CQ (and other groups set in *Settings › Messaging*) are read too, each
+- **Message groups**: once set in *Settings › Messaging* (e.g. ALL, QST, CQ; none by default), messages to them are read too, each
   group in its own conversation under the group's name, marked with a group icon; the sender stands over every
   message – a tap on it opens its station panel. Whatever you write in a group's conversation goes to the group. To
   start one: **+** and a group under *Or to a group*. Group messages are never acknowledged; one you send to a group
@@ -429,15 +429,18 @@ a square). **Send speed and course**, **Send altitude**. An EMERGENCY always goe
 
 ## Settings › Messaging
 
-- **Accept incoming packet connections**: others may connect to you (the terminal, files); off = refused.
+- **Accept incoming packet connections**: another station may connect to your callsign over packet (an AX.25
+  connection, as to a BBS or a node) – from its terminal, say – and the session shows in the *Terminal*, where you
+  write to each other; over VARA FM too. Only while transmitting. Off: the connection is refused. APRS messages are not
+  affected, they always come. Receiving files has its own switch on the *Files* screen (it allows connections too).
 - **Answer APRS queries** (?APRS?, ?APRSP, ?APRSS …): the app answers by itself; by radio only while transmitting.
 - **Send messages without accents**: for radios that show only plain letters – "Děkuji" goes out as "Dekuji".
 - **Message retries**: the gaps in seconds between tries until a message is acknowledged, e.g. 30, 60, 120, 240 (1–10
   waits of 10 s to 1 h).
 - **Winlink password** for the WLNK-1 gateway: only three of its characters go on air at each login.
 
-**Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas – *ALL, QST,
-CQ* unless changed. Each group has its own conversation in Messages, with the sender over every message. A message to a
+**Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas, e.g. *ALL, QST,
+CQ*. None by default: over the internet they come from the whole world. Each group has its own conversation in Messages, with the sender over every message. A message to a
 group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
 message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
 filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have

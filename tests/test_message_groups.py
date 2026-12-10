@@ -14,17 +14,26 @@ from aprs_kiss_core.parser import parse
 
 class GroupsConfigTest(unittest.TestCase):
     def test_default_and_parsing(self):
-        self.assertEqual(Config().groups(), ["ALL", "QST", "CQ"])
+        self.assertEqual(Config().groups(), [])  # none unless chosen
         c = Config(callsign="OK1SIM-7", message_groups="cq; club,  ok1sim-7 BLN1 nws-warn CQ toolongname1 a/b, WX-2")
         self.assertEqual(c.groups(), ["CQ", "CLUB", "WX-2"])  # own callsign, bulletins, alerts, junk, twice: out
         self.assertEqual(c.validate().message_groups, "CQ, CLUB, WX-2")
         self.assertEqual(Config(message_groups="").groups(), [])
 
+    def test_the_old_default_is_switched_off(self):
+        """2.10.0 saved "ALL, QST, CQ" as its default: read back without groups_opt_in it is cleared once; saved
+        again (or chosen later) it stays."""
+        self.assertEqual(Config.from_dict({"message_groups": "ALL, QST, CQ"}).groups(), [])
+        self.assertEqual(Config.from_dict({"message_groups": "ALL, QST, CQ", "groups_opt_in": True}).groups(),
+                         ["ALL", "QST", "CQ"])
+        self.assertEqual(Config.from_dict({"message_groups": "CQ, CLUB"}).groups(), ["CQ", "CLUB"])
+        self.assertIn("groups_opt_in", Config().to_dict())
+
 
 class GroupMessagesTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.engine = Engine(Config(callsign="OK1SIM-7").validate(), pathlib.Path(self.tmp.name))
+        self.engine = Engine(Config(callsign="OK1SIM-7", message_groups="ALL, QST, CQ").validate(), pathlib.Path(self.tmp.name))
         self.infos = []
 
         async def send_info(info, rf=True, to_is=True, dest=None, path=None):
@@ -119,7 +128,7 @@ class GroupScreenTest(unittest.TestCase):
             self.skipTest("flet is not installed")
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        engine = Engine(Config(callsign="OK1SIM-7").validate(), pathlib.Path(self.tmp.name))
+        engine = Engine(Config(callsign="OK1SIM-7", message_groups="ALL, QST, CQ").validate(), pathlib.Path(self.tmp.name))
         self.shown, self.toasts = [], []
         app = types.SimpleNamespace(t=lambda key, **kw: f"{key}{kw or ''}", engine=engine, folder=pathlib.Path(self.tmp.name),
                                     show_station=self.shown.append, toast=lambda text, **_kw: self.toasts.append(text))

@@ -208,8 +208,10 @@ class Config:
     sound_acked: bool = True  # … when our message is acknowledged
     msg_retries: str = "30, 60, 120, 240"  # seconds between a message's tries until it is acknowledged
     message_ascii: bool = False  # send messages without accents (radios that show only ASCII)
-    # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged
-    message_groups: str = "ALL, QST, CQ"
+    # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged. None unless
+    # chosen: over APRS-IS they come from the whole world
+    message_groups: str = ""
+    groups_opt_in: bool = True  # saved from 2.10.1 on; missing = 2.10.0 saved its "ALL, QST, CQ" default (cleared)
     backup_auto: bool = False  # a computer: a backup of all the app's data once a day, into backup_folder
     backup_folder: str = ""  # empty: aprs-kiss-backups in the home folder
     backup_keep: int = 14  # the newest N daily backups stay (0 = all of them)
@@ -443,6 +445,9 @@ class Config:
             # saved before the shared filter: "show only these kinds" becomes "hide the other types"
             out.hidden_types = mapfilter.join_types(mapfilter.from_kinds(mapfilter.parse(out.map_filters)))
         out.map_filters = ""
+        if "groups_opt_in" not in data and out.groups() == ["ALL", "QST", "CQ"]:
+            # 2.10.0 read ALL, QST and CQ by default (and saved them): off now, as for a new install
+            out.message_groups = ""
         return out
 
 

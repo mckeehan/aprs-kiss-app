@@ -149,7 +149,7 @@ samostatně, ne jako tvoje stanice.
   jak přišly (`ack3F}0A`). Stanic, které formát neznají, se to nijak nedotkne.
 - **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Zprávy › Posílat zprávy
   bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
-- **Skupiny zpráv**: čtou se i zprávy pro ALL, QST a CQ (a další skupiny nastavené v *Nastavení › Zprávy*), každá
+- **Skupiny zpráv**: když si je zapneš v *Nastavení › Zprávy* (např. ALL, QST, CQ; ve výchozím stavu žádné), čtou se i zprávy pro ně, každá
   skupina ve vlastní konverzaci pod svým jménem, označená ikonou skupiny; nad každou zprávou stojí její odesílatel –
   klepnutím se otevře panel jeho stanice. Co napíšeš v konverzaci skupiny, jde celé skupině. Začít novou: **+** a
   skupina pod *Nebo skupině*. Zprávy skupinám se nikdy nepotvrzují; zpráva, kterou skupině pošleš, jde jednou, bez
@@ -416,7 +416,10 @@ Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou
 
 ## Nastavení › Zprávy
 
-- **Přijímat příchozí packet spojení**: ostatní se k tobě mohou připojit (terminál, soubory); vypnuto = odmítnuto.
+- **Přijímat příchozí packet spojení**: jiná stanice se k tvé značce může připojit packetem (spojení AX.25, jako
+  k BBS nebo k uzlu) – třeba ze svého terminálu – a spojení se objeví v *Terminálu*, kde si spolu píšete; přes VARA FM
+  také. Jen se zapnutým vysíláním. Vypnuto: spojení se odmítne. APRS zprávy se to netýká, ty chodí vždy. Příjem
+  souborů má vlastní volbu na obrazovce *Soubory* (a zapne příchozí spojení sám).
 - **Odpovídat na dotazy APRS** (?APRS?, ?APRSP, ?APRSS …): aplikace odpoví sama; rádiem jen se zapnutým vysíláním.
 - **Posílat zprávy bez diakritiky**: pro rádia, která ukážou jen obyčejná písmena – „Děkuji“ odejde jako „Dekuji“.
 - **Opakování zpráv**: rozestupy v sekundách mezi pokusy, dokud zprávu nikdo nepotvrdí, např. 30, 60, 120, 240 (1–10
@@ -424,7 +427,7 @@ Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou
 - **Heslo Winlink** pro bránu WLNK-1: při každém přihlášení jdou do éteru jen tři jeho znaky.
 
 **Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené
-čárkami – *ALL, QST, CQ*, pokud je nezměníš. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
+čárkami, např. *ALL, QST, CQ*. Ve výchozím stavu žádné: přes internet by chodily z celého světa. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
 odesílatel. Zpráva pro skupinu se nikdy nepotvrzuje – potvrzuje se jen zpráva pro tvou vlastní značku – a zpráva, kterou
 skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší; přes internet odkudkoli,
 protože si o ně řekne filtr APRS-IS (přidají se i k filtru, který sis napsal sám). Bulletiny (BLN…) a výstrahy počasí
