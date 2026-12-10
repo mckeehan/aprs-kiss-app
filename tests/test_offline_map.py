@@ -87,5 +87,17 @@ class OfflineMapTest(unittest.TestCase):
         self.assertEqual(pieces, [[[5, -5], [5, 5], [5, 15]]])
 
 
+class MapKeysTest(unittest.TestCase):
+    @unittest.skipIf(offline_map is None, "flet is not installed")
+    def test_only_arrow_keys_move_the_map(self):
+        """⌘Q quits on a Mac: no letter key is taken by the map (Q/E turned it, R/F zoomed, WASD panned)."""
+        keys = offline_map.gestures().keyboard_configuration
+        self.assertTrue(keys.enable_arrow_keys_panning)
+        self.assertFalse(keys.enable_qe_rotating)
+        self.assertFalse(keys.enable_rf_zooming)
+        self.assertFalse(keys.enable_wasd_panning)
+
+
 if __name__ == "__main__":
     unittest.main()
+

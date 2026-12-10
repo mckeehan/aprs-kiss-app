@@ -349,8 +349,15 @@ OSM_CREDIT = "© OpenStreetMap"
 
 def gestures() -> fm.InteractionConfiguration:
     """Two fingers either zoom or turn the map, not both at once, and turning needs a clear twist
-    (60° instead of 20°): zooming and panning no longer turn the map by accident."""
-    return fm.InteractionConfiguration(enable_multi_finger_gesture_race=True, rotation_threshold=60)
+    (60° instead of 20°): zooming and panning no longer turn the map by accident.
+
+    Keyboard: only the arrow keys pan. flet_map also turns the map with Q/E, zooms with R/F and pans with
+    WASD, ignoring ⌘ and Ctrl, and keeps those keys: on a Mac ⌘Q turned the map instead of quitting the app
+    (and ⌘W, ⌘A, ⌘S… never reached the menu)."""
+    return fm.InteractionConfiguration(
+        enable_multi_finger_gesture_race=True, rotation_threshold=60,
+        keyboard_configuration=fm.KeyboardConfiguration(
+            enable_qe_rotating=False, enable_rf_zooming=False, enable_wasd_panning=False))
 
 
 class BaseMap:
