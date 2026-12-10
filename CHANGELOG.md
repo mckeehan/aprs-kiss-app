@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.2 – 2026-12-10 (beta)
+
+- **Position button: a tap sends your position**: the button in the top bar now sends your position right away
+  (by radio when transmitting is on, over the internet when chosen there). Hold it (or right-click it) for its menu
+  with the tracker and the rest; a tap anywhere outside closes the menu.
+- **E-paper status on a Raspberry Pi**: the app's name in two lines in the middle of the header, and the display
+  follows the app's language (Settings › App).
+- **Station server**: a browser that dropped its connection no longer fills the log with errors on every packet
+  heard over digipeaters.
+
 ## 2.11.1 – 2026-12-10 (beta)
 
 - **Your weather station on the map** (#84, computers): an APRS object can take the **WXNOW.TXT** file your weather

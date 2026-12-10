@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.2" date="2026-12-10" type="development">
+      <description>
+        <p>A tap on the position button sends your position, a long press opens its menu; the e-paper status on a Raspberry Pi shows the app's name and follows the app's language.</p>
+      </description>
+    </release>
     <release version="2.11.1" date="2026-12-10" type="development">
       <description>
         <p>Your weather station from a WXNOW.TXT file as a weather object; full trails over APRS-IS; no message groups in the automatic APRS-IS filter; a Quit button on computers; quiet stations can fade on the map; Cmd+Q quits on a Mac from the map.</p>

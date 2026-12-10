@@ -1349,6 +1349,9 @@ class MapView(View):
         points = rfpaths.route((float(lat), float(lon)), packet.get("path"), heard, self.engine.my_position())
         if len(points) < 2:
             return
+        session = getattr(self.app.page, "session", None)
+        if session is not None and getattr(session, "connection", None) is None:
+            return  # a browser gone for a while (the station server keeps its session): no one to animate it for
         self.app.page.run_task(self._animate_way, points)
 
     async def _animate_way(self, points) -> None:
