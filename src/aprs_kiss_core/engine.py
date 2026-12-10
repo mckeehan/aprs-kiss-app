@@ -34,7 +34,7 @@ from typing import Any
 from . import aprs as aprs_build
 from . import aprsfi
 from . import direwolf
-from . import locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
+from . import lastheard, locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
 from . import bulletins as bln
 from . import nwsalert, nwsareas
 from . import objects as objects_mod
@@ -1489,6 +1489,10 @@ class Engine:
         """A packet of a tracked callsign: an alert when it came on the air, came near or is heard directly.
         Any station: a Mic-E EMERGENCY begun or ended."""
         self._heard_dirty = True
+        mine = str(self.me)
+        if (lastheard.counts(self.config.last_heard_box, via) and entry["call"].upper() != mine
+                and (entry.get("object_of") or "").upper() != mine):  # not ours, heard back
+            self._emit("heard", dict(self.station.heard_now))
         if self.takgate:
             self.takgate.notify()
         conf = self.config

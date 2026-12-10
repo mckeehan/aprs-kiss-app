@@ -530,6 +530,8 @@ class SettingsView(View):
                                             ft.UrlLauncher().launch_url, f"https://aprs.fi/telemetry/a/{c.callsign}"))
         # running in the background (Android) and keeping the screen on
         self.run_bg = ft.Checkbox(label=t("run_background"), value=c.run_background)
+        self.last_heard_box = ft.Dropdown(label=t("lh_box"), value=c.last_heard_box, width=320,
+                                          options=[ft.DropdownOption(key=k, text=t(f"lh_{k}")) for k in ("off", "rf", "all")])
         self.keep_screen = ft.Dropdown(label=t("keep_screen"), value=c.keep_screen_on if c.keep_screen_on in (
             "never", "tak", "always") else "never", width=320,
             options=[ft.DropdownOption(key=k, text=t(f"keep_{k}")) for k in ("never", "tak", "always")])
@@ -733,6 +735,7 @@ class SettingsView(View):
                 _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme, self.scheme], wrap=True), self.menu_hidden,
                          ft.Row([self.units_distance, self.units_temperature, self.units_pressure], wrap=True),
                          ft.Row([self.date_format, self.clock_format], wrap=True),
+                         self.last_heard_box, ft.Text(t("lh_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.start_mode, self.start_hint,
                          self.check_updates, self.update_beta,
                          # running in the background (a phone) and keeping the screen on
@@ -1479,6 +1482,7 @@ class SettingsView(View):
             "run_background": bool(self.run_bg.value), "keep_screen_on": self.keep_screen.value or "never",
             "start_mode": self.start_mode.value or "last",
             "theme": self.theme.value or "auto", "color_scheme": theme.scheme_name(self.scheme.value), "menu_hidden": bool(self.menu_hidden.value),
+            "last_heard_box": self.last_heard_box.value or "off",
         }
         return call, data
 

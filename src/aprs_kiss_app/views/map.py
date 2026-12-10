@@ -16,6 +16,7 @@ from aprs_kiss_core import nwsalert
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from .. import iss_ui, theme
+from ..lastheard_box import BOTTOM as LH_BOTTOM, HEIGHT as LH_HEIGHT, LastHeardBox
 from aprs_kiss_core import routes as routes_mod
 
 from .. import nav_ui
@@ -250,6 +251,7 @@ class MapView(View):
         self._wx: dict | None = None
         self._wx_news: tuple | None = None
         self.wx_corner = ft.Container(right=8, top=8)
+        self.last_box = LastHeardBox(self.app, self._last_box_toggled)  # the last station heard (Settings › App)
         self.count_box = ft.Container(self.count_text, bgcolor=ft.Colors.with_opacity(0.75, ft.Colors.SURFACE),
                                       border_radius=6, padding=ft.Padding.symmetric(horizontal=6, vertical=1),
                                       visible=conf.map_count, on_click=self._count_details)  # a tap: more
@@ -367,7 +369,7 @@ class MapView(View):
         )
         self.routes_changed()
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
-                         self.measure_box, self.path_box, self.back_btn, self.nav_box], expand=True,
+                         self.measure_box, self.path_box, self.back_btn, self.nav_box, self.last_box.control], expand=True,
                         on_size_change=self._sized)
 
     # ─── the locator grid ─────
@@ -1191,10 +1193,18 @@ class MapView(View):
             self._gps_centred = True
             self.app.page.run_task(self.centre, here.latitude, here.longitude, 11)
 
+    def _last_box_toggled(self, shown: bool) -> None:
+        """The last-heard box takes the bottom left: "back to me" goes up over it, and down again."""
+        self.back_btn.bottom = LH_BOTTOM + (LH_HEIGHT + 8 if shown else 0)
+        with contextlib.suppress(Exception):
+            self.back_btn.update()
+
     def on_event(self, kind, data) -> None:
         hidden = self.app.screen_hidden()
         if kind == "packet" and self.engine.config.map_packet_ways and self.built and not hidden:
             self._packet_way(data)
+        if kind == "heard" and self.built:
+            self.last_box.show(data)
         if kind == "bulletin":  # a weather alert came, ended or was cancelled: its areas with the next refresh
             self._signature = None
         if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
