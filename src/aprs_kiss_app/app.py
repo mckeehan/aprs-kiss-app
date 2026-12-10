@@ -2253,20 +2253,20 @@ class App:
         if not total:
             android_notify.cancel(android_notify.MESSAGE_ID)
             return
-        sender, text = getattr(self, "_last_unread", ("", ""))
+        sender, text, conversation = getattr(self, "_last_unread", ("", "", ""))
         if not sender:
             unread = self.view("messages").unread
-            sender = next(iter(unread), "") if unread else ""
+            sender = conversation = next(iter(unread), "") if unread else ""
             text = ""
         title = self.t("message_from", call=sender) if sender else self.t("unread_total", n=total)
         if self._system_notify(title, text or self.t("unread_total", n=total), android_notify.MESSAGE_ID, total):
-            self._open_pending = ("messages", sender) if sender else None
+            self._open_pending = ("messages", conversation) if conversation else None
 
     def unread_changed(self) -> None:
         """Messages read (or some new): the notification follows – gone once nothing is unread."""
         if self.android and self.has_view("messages") and not self.view("messages").unread_total:
             android_notify.cancel(android_notify.MESSAGE_ID)
-            self._last_unread = ("", "")
+            self._last_unread = ("", "", "")
 
     def _open_notified(self) -> None:
         """Back on screen after a message or chat notification: that conversation, the notification gone."""
@@ -2359,20 +2359,24 @@ class App:
     def _notify_message(self, message: dict[str, Any]) -> None:
         if not self.has_view("messages"):
             return
+        # a message to a group (CQ, ALL…) belongs to the group's conversation, not to its sender's: the tap opens
+        # the group, the title says both ("N0CALL → CQ")
+        group = message.get("group") or ""
+        conversation = (group or message["from"]).upper()
+        sender = f"{message['from']} → {group}" if group else message["from"]
         if self._away():  # the system's notification; on a phone a tap on it opens the conversation
-            if self._system_notify(self.t("message_from", call=message["from"]), message["text"],
+            if self._system_notify(self.t("message_from", call=sender), message["text"],
                                    android_notify.MESSAGE_ID, self.view("messages").unread_total) and self.android:
-                self._open_pending = ("messages", message["from"])
+                self._open_pending = ("messages", conversation)
                 return  # a computer: the bar below waits in the window too
-        if self.current_key == "messages" and self.view("messages").selected == message["from"].upper():
+        if self.current_key == "messages" and self.view("messages").selected == conversation:
             return
-        sender = message["from"]
-        self._last_unread = (sender, message.get("text", ""))
+        self._last_unread = (sender, message.get("text", ""), conversation)
         self._unread_notice()  # on a phone also in the notifications, where it stays until read
 
         def open_it(_e) -> None:
             self.pop_dialog()
-            self.view("messages").open_conversation(sender)
+            self.view("messages").open_conversation(conversation)
             self.select("messages")
 
         # persist=False: with an action button Flutter would keep the bar until it is closed by hand
@@ -2382,7 +2386,7 @@ class App:
             duration=5000, persist=False,
             behavior=ft.SnackBarBehavior.FLOATING, width=520,
         )
-        self._message_notice = (sender.upper(), bar)
+        self._message_notice = (conversation, bar)
         self.show_dialog(bar)
 
     _message_notice: tuple[str, ft.SnackBar] | None = None
