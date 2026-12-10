@@ -394,6 +394,24 @@ class StationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(st.heard["OK1KLM-20"]["weather"], {"temperature": 6.1})
         await st.close()
 
+    async def test_a_tracker_beaconing_often_over_the_internet_keeps_its_whole_trail(self):
+        st = station.Station(station.StationConfig("OK1SIM-7"), None, lambda t: {}, lambda p: None,
+                             lambda m: None, lambda: None, lambda: 1)
+        for i in range(10):  # a new position every 20 s, 0.005° (≈ 500 m) further each time
+            if i:
+                st.heard["OK1XYZ-10"]["last_is"] -= 20
+                st.heard["OK1XYZ-10"]["track"][-1][0] -= 20
+            st.handle_is_packet({"from": "OK1XYZ-10", "format": "uncompressed", "latitude": 49.7 + i * 0.005,
+                                 "longitude": 13.3, "comment": f"#{i}", "raw": f"r{i}", "path": ["TCPIP*", "qAC"]})
+            # and another iGate's copy of it a few seconds later: still left out
+            st.handle_is_packet({"from": "OK1XYZ-10", "format": "uncompressed", "latitude": 49.7 + i * 0.005,
+                                 "longitude": 13.3, "comment": f"#{i} RSSI -90", "raw": f"c{i}",
+                                 "path": ["TCPIP*", "qAS"]})
+        entry = st.heard["OK1XYZ-10"]
+        self.assertEqual(len(entry["track"]), 10)
+        self.assertEqual(entry["comment"], "#9")
+        await st.close()
+
     async def test_transmit_switched_off(self):
         async def send(raw):
             raise AssertionError("must not send")
