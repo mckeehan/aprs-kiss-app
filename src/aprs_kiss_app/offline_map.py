@@ -323,17 +323,17 @@ def _custom_layer(url: str, source: tilemaps.TileSource) -> fm.TileLayer:
                         min_zoom=max(0, source.min_zoom - 1), keep_buffer=1, pan_buffer=0)
 
 
-RADAR_OPACITY = 0.6  # the map still shows through the rain
+RADAR_OPACITY = 0.35  # the map still shows through the rain (config.radar_opacity, the map menu's slider)
 
 
-def radar_layer(frame: radar.Frame) -> fm.TileLayer:
+def radar_layer(frame: radar.Frame, opacity: float = RADAR_OPACITY) -> fm.TileLayer:
     """One radar picture as a see-through layer. A new layer for each picture: its own address, so the map
     loads it and does not keep the tiles of the one before."""
     bounds = None
     if frame.bounds:
         w, s, e, n = frame.bounds
         bounds = fm.MapLatitudeLongitudeBounds(fm.MapLatitudeLongitude(n, w), fm.MapLatitudeLongitude(s, e))
-    return fm.TileLayer(url_template=frame.url, user_agent_package_name=USER_AGENT, opacity=RADAR_OPACITY,
+    return fm.TileLayer(url_template=frame.url, user_agent_package_name=USER_AGENT, opacity=opacity,
                         tile_bounds=bounds, max_native_zoom=frame.max_native_zoom, max_zoom=20,
                         keep_buffer=1, pan_buffer=0)
 

@@ -12,6 +12,8 @@ import flet as ft
 from aprs_kiss_core import iss, units
 from aprs_kiss_core.config import VERSION
 
+from .views.thursday import duration
+
 if TYPE_CHECKING:
     from .app import App
 
@@ -20,6 +22,7 @@ AGENT = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
 
 def _when(ts: float) -> str:
     return units.current.date_time_text(ts)
+
 
 
 async def show(app: App) -> None:
@@ -47,19 +50,21 @@ async def show(app: App) -> None:
         state = ft.Text(t("iss_now", el=f"{elevation:.0f}", dir=iss.compass(azimuth)), weight=ft.FontWeight.BOLD,
                         color=ft.Colors.GREEN)
     elif found:
-        state = ft.Text(t("iss_next", minutes=max(0, round((found[0].aos - now) / 60))), weight=ft.FontWeight.BOLD)
+        state = ft.Text(t("iss_next", t=duration(found[0].aos - now)), weight=ft.FontWeight.BOLD)  # "14 h 5 min"
     else:
         state = ft.Text(t("iss_none"))
+    start_w = 110 if app.compact else 150  # a phone: "11.12. 07:25" fits in 110, so the last column does too
     rows = [ft.Row([
-        ft.Text(_when(p.aos), width=150, size=13),
+        ft.Text(_when(p.aos), width=start_w, size=13),
         ft.Text(f"{p.minutes:.0f} min", width=55, size=13),
         ft.Text(f"{p.max_elevation:.0f}°", width=40, size=13,
                 weight=ft.FontWeight.BOLD if p.max_elevation >= 40 else None,
                 color=ft.Colors.GREEN if p.max_elevation >= 40 else None),
-        ft.Text(f"{iss.compass(p.aos_azimuth)} → {iss.compass(p.los_azimuth)}", size=13),
+        ft.Text(f"{iss.compass(p.aos_azimuth)} → {iss.compass(p.los_azimuth)}", size=13, no_wrap=True),
     ]) for p in found]
-    header = ft.Row([ft.Text(t("iss_col_start"), width=150, size=12), ft.Text(t("iss_col_long"), width=55, size=12),
-                     ft.Text(t("iss_col_high"), width=40, size=12), ft.Text(t("iss_col_way"), size=12)])
+    header = ft.Row([ft.Text(t("iss_col_start"), width=start_w, size=12), ft.Text(t("iss_col_long"), width=55, size=12),
+                     ft.Text(t("iss_col_high"), width=40, size=12),
+                     ft.Text(t("iss_col_way"), size=12, expand=True, max_lines=2)])
 
     async def send(_e) -> None:
         if await app.guard(app.engine.send_via_iss()):

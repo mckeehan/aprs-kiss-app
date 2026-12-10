@@ -49,10 +49,24 @@ class ManualTest(unittest.TestCase):
 
     def test_every_settings_block_has_a_chapter(self):
         titles = [t for t, _b in manual.chapters("cs")]
-        for key in ("tnc_section", "station", "loc_section", "messaging_section", "notif_section", "trk_section", "digi",
-                    "aprsis", "tak", "bbs", "maps_section", "app_section", "api_section"):
+        for key in manual.SECTION_KEYS:
             name = TEXTS["cs"][key]
             self.assertTrue(any(name.split(" (")[0] in t for t in titles), name)
+
+    def test_every_block_in_settings_has_its_question_mark(self):
+        """Each block Settings builds (_section(t("…"), …)) is in SECTION_KEYS, so its ? opens its chapter in
+        every language – a new block without one fails here."""
+        import re  # noqa: PLC0415
+        from pathlib import Path  # noqa: PLC0415
+
+        source = (Path(manual.__file__).parent / "views" / "settings.py").read_text(encoding="utf-8")
+        keys = set(re.findall(r'_section\(t\("(\w+)"\)', source))
+        self.assertGreater(len(keys), 10)
+        self.assertEqual(keys - set(manual.SECTION_KEYS), set())
+        for lang in TEXTS:
+            for key in keys:
+                with self.subTest(lang=lang, key=key):
+                    self.assertIsNotNone(manual.section_chapter(lang, TEXTS[lang].get(key, TEXTS["en"][key])))
 
 
 if __name__ == "__main__":

@@ -163,6 +163,7 @@ class Config:
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
     map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, LibreWXR elsewhere)
+    radar_opacity: int = 35  # how strongly the radar covers the map (per cent, 10–90): the roads still show
     map_max_age_min: int = 120  # the map and the station list show stations heard in the last … minutes (0 = all)
     map_objects: bool = True  # APRS objects on the map (the filter's "Show objects"); off hides them all
     map_filters: str = ""  # before 2.5: the map showed only these kinds ("weather,road"); read once into hidden_types
@@ -306,6 +307,7 @@ class Config:
         self.position_ambiguity = min(4, max(0, int(self.position_ambiguity or 0)))
         self.bulletin_km = max(0, int(self.bulletin_km or 0))
         self.alert_opacity = min(60, max(0, int(self.alert_opacity if self.alert_opacity is not None else 15)))
+        self.radar_opacity = min(90, max(10, int(self.radar_opacity if self.radar_opacity is not None else 35)))
         if self.telemetry_via not in ("", "internet", "radio", "both"):
             self.telemetry_via = ""
         minutes = int(self.telemetry_minutes or 20)

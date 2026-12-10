@@ -63,7 +63,7 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
   1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too), *Trails* (where stations went: off, or the last 15 or 30 min, 1, 3, 6, 9, 12 or 24 h; 30 min at first). The
   map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Weather radar* (live rain
-  over the online map: NEXRAD in the US, LibreWXR elsewhere (OPERA radars in Europe), its time in the corner), *Points on the map* and
+  over the online map: NEXRAD in the US, LibreWXR elsewhere (OPERA radars in Europe), its time in the corner; *Radar strength* below it, 10–90 %, so the roads still show through), *Points on the map* and
   *Legend*.
 - Menus stay open while you choose; a tap outside or back closes them.
 
@@ -379,10 +379,16 @@ notification.
 - **Use a TNC**: off = no TNC (APRS-IS only, say), its settings kept. Under it the **state** (connected,
   connecting… with the reason, off) and **Save and connect** (saves the settings and connects at once) and
   **Disconnect**. *Tune* works only with the TNC connected.
-- **KISS over TCP**: Direwolf, a network bridge, a Wi-Fi TNC – address and port. The **Data2G (HF)** button fills in
-  127.0.0.1:8100.
+- **KISS over TCP**: Direwolf, a network bridge, a Wi-Fi TNC – address and port. On a computer the **Data2G (HF)**
+  button fills in 127.0.0.1:8100 and **VARA FM (KISS)** fills in VARA FM's KISS port (APRS and the packet chat over
+  VARA FM).
 - **Serial port (USB)**: pick the port and the speed; *Look for serial ports* refreshes the list. On Windows only one
-  program at a time can have a port open – close others that use it.
+  program at a time can have a port open – close others that use it. For a port that looks like an Icom radio the
+  speed is filled in as 38400 Bd (a note says so) – try another one when nothing comes in.
+- **Raspberry Pi** (a serial or USB TNC): **Recover the TNC after a USB dropout** – 30 s after the TNC is gone from USB
+  (RF in the cable, often after transmitting) the USB controllers are reset; still gone a minute later, the Pi
+  restarts (at most once in 30 minutes, only after the TNC has worked since the start). **Restart the Raspberry Pi
+  now** restarts it from anywhere over the web, asked first.
 - **USB TNC (OTG cable)** on a phone, **Bluetooth** (a paired TNC, serial profile) and **Bluetooth LE** (KISS over BLE,
   found by a scan). Also **LoRa APRS trackers** with the CA2RXU firmware and other Nordic UART (BLE) devices – in KISS
   or text (TNC2) mode, the app tells by itself.
@@ -391,63 +397,106 @@ notification.
 - **Older TNC** (serial): an MFJ, AEA or Kantronics TNC that wakes up in its command mode is typed into KISS on every connect – pick it, or type its commands; *Leave KISS mode when disconnecting* gives it back to its command mode.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
 - The **path via digipeaters** your packets go out with (e.g. WIDE1-1,WIDE2-1): pick a usual one from the list in the
-  field, or type your own.
+  field (the button at its end; paths you typed before are there too), or type your own.
 - **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*). Other radios (Kenwood TH-D74/D75, Yaesu…) ignore the command in KISS mode, even though the app says it was sent.
 
 ## Settings › Station
 
-Callsign and **profiles** (up to three SSIDs, each with an icon, a comment and how the position goes).
+The **callsign** (without the SSID) and up to three **profiles**. Each profile has:
+
+- **SSID** (with what it usually means: -7 handheld, -9 car, -10 internet…); the 2nd and 3rd can be *— unused*.
+- **Icon (APRS symbol)** shown on the maps of others.
+- **Comment** sent with the position (up to 43 characters).
+- **When to send the position** for the tracker: *Fixed interval* (**Every** N minutes) or *Smart (SmartBeaconing)*
+  by how you travel (**I travel**: on foot, by bike, by car) – more often when moving fast or turning.
+
+The active profile is marked; switch it by tapping your callsign in the top bar. From then on everything (position,
+messages, terminal, chat) goes out under its SSID.
 
 ## Settings › My Location
 
-Where your position comes from: typed in, the **phone's GPS**, or a **USB GPS module** (NMEA, the speed is found by
-itself). With a fix the map and the beacon use the GPS position. Without a GPS, your position in degrees (e.g. 49.7458
-and 13.3772), or *Pick on the map*.
+Where your position comes from: **typed in**, the **phone's GPS**, or a **USB GPS module** (NMEA; its port, and the
+speed – *Automatic* finds it by itself; the refresh button looks for ports again). With a fix the map and the beacon use
+the GPS position (and its altitude), shown in bold under the fields. Without a GPS, your **latitude and longitude** in
+degrees (e.g. 49.7458 and 13.3772), or *Pick on the map* (also: right-click the map › Set as my position).
 
-The **beacon** (every N minutes, at least 10) and **Mic-E** (a shorter packet with a status).
+The **beacon**: send the position every N minutes (0 = off, at least 10). **Mic-E**: the position in a shorter packet
+(less time on air) with a **Mic-E status** (Off duty, En route, In service, Returning, Committed, Special, Priority
+and EMERGENCY, which asks first and then goes with every position, always exact).
 
 **Position privacy**: how exactly your position goes out: exact, or about 200 m, 2 km, 20 km, 110 km (others see only
-a square). Whether to send speed and course and altitude. An EMERGENCY always goes exact.
+a square). **Send speed and course**, **Send altitude**. An EMERGENCY always goes exact.
 
 ## Settings › Messaging
 
-**Incoming packet connections** allowed or not. **Answer APRS queries** (?APRS?, ?APRSP …): on; by radio only while
-transmitting. **Send messages without accents** (for radios that garble them), the **message retries** (the gaps between
-tries), the Winlink password for WLNK-1.
+- **Accept incoming packet connections**: others may connect to you (the terminal, files); off = refused.
+- **Answer APRS queries** (?APRS?, ?APRSP, ?APRSS …): the app answers by itself; by radio only while transmitting.
+- **Send messages without accents**: for radios that show only plain letters – "Děkuji" goes out as "Dekuji".
+- **Message retries**: the gaps in seconds between tries until a message is acknowledged, e.g. 30, 60, 120, 240 (1–10
+  waits of 10 s to 1 h).
+- **Winlink password** for the WLNK-1 gateway: only three of its characters go on air at each login.
 
 **Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas – *ALL, QST,
 CQ* unless changed. Each group has its own conversation in Messages, with the sender over every message. A message to a
 group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
 message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
 filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have
-their own board and are not groups here. **Message templates**: your own ready texts for every message field,
-*Manage templates…*.
+their own board and are not groups here.
+
+**Message templates**: your own ready texts for every field where a message is written (messages, chat, terminal,
+bulletins, APRS OTA, GeoChat, Winlink, objects), *Manage templates…*. The text button next to a field puts one in;
+nothing is sent by itself.
 
 ## Settings › Tracker
 
-A fixed interval or smart (SmartBeaconing), how often when standing, offering the tracker when it looks like you are
-driving, and offering to switch it off after standing still for an hour and a half.
+The tracker's own settings (how often and how it sends is per profile, in Settings › Station):
+
+- **Standing still, once in**: how often the position goes while you do not move.
+- **Offer the tracker when I seem to be driving** (a phone; needs running in the background).
+- **Offer to switch the tracker off when I have stood still for 1.5 hours**.
+
+Alerts for warnings and stations ahead are in Settings › Notifications.
 
 ## Settings › Digipeater
 
-Off, **fill-in** (WIDE1-1 – the right choice for a home station) or **full** (WIDEn-N up to the chosen hops – only as
-agreed with the local network). Aliases (e.g. RELAY). It repeats only while transmitting is on; the same packet at
-most once in 30 s. The **viscous delay** for fill-in (on by default): the digipeater waits 5 s, and when a wide
-digipeater repeats the packet meanwhile, it stays quiet – a calmer network.
+**Digipeater**: *Off*, **fill-in** (WIDE1-1 – the right choice for a home station) or **full** (WIDEn-N up to the
+**Max hops** chosen – only as agreed with the local network). **Aliases** it answers to too (e.g. RELAY). It repeats only
+while transmitting is on; frames addressed to your callsign too; the same packet at most once in 30 s. The **viscous
+delay** for fill-in (on by default): the digipeater waits 5 s, and when a wide digipeater repeats the packet meanwhile,
+it stays quiet – a calmer network.
 
-**Station telemetry**: for a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the
-radio, the farthest station) as APRS telemetry; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
+**Station telemetry**: for a digipeater or an iGate. **Send telemetry** *Off*, *Over the internet* (nothing on the air),
+*By radio* or *Both*, **Every** 10–60 minutes: five numbers (heard by radio, digipeated, radio → internet, internet →
+radio, the farthest station heard directly in km) as APRS telemetry; by radio also their names every few hours. Under
+it the line sent last; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
 
 ## Settings › APRS-IS
 
-The internet APRS network: switching it on asks for the licence sentence. Server, passcode (empty = worked out from
-your callsign), the area around you, **iGate** from the radio to the internet and messages from the internet to the
-radio. The *IS* lamp lights when the login is verified.
+The internet APRS network. **Connect to APRS-IS**: switching it on asks for the licence sentence, typed once.
+
+- **Send over the internet too**: your position (now, regular, tracker) and your messages go to APRS-IS as well as by
+  radio.
+- **Server** and **port** (e.g. euro.aprs2.net 14580), **passcode** (empty = worked out from your callsign).
+- **Receive packets within** (km or mi of your position, 0 = none).
+- **iGate: send packets heard on the radio to APRS-IS** and **iGate: send internet messages to local stations by
+  radio** (only while transmitting).
+
+Under it the state; the *IS* lamp lights when the login is verified.
 
 **Own APRS-IS filter** (advanced): instead of the area around you, the server gets the whole filter as you type it,
 e.g. `m/100 p/OK t/n -p/CW` (100 km around your position, callsigns starting OK, NWS objects, without the prefix
 CW). Useful with special servers (e.g. firenet.aprs2.net). Each server remembers its own filter: change the server
 and the filter you typed for it before comes back. Empty = the area as before. The filters: aprs-is.net › Filters.
+
+## Settings › Online logbooks
+
+For the **Upload** buttons in the APRS OTA log: your contacts go to the online logbooks.
+
+- **QRZ logbook API key**: from your QRZ logbook's settings (the API needs a QRZ subscription).
+- **eQSL user** (empty = your callsign), **eQSL password**, and the **eQSL QTH nickname** only if your eQSL account has
+  more than one QTH.
+
+The key and the password stay on this device (and in its backups).
 
 ## Settings › Message history
 
@@ -460,14 +509,31 @@ acknowledged or transmitted. Limits: aprs.fi only has what reached the internet;
 messages, so a long absence may not be filled completely; messages you wrote on another device are found only for the
 stations you have lately talked with; they show no delivery state.
 
+*Get a key: your aprs.fi account* opens the page where the key is.
+
 ## Settings › TAK
 
-Your TAK callsign (empty = yours), team (colour), role and how often your position goes.
+For TAK mode (the TAK screen, TAK over the radio):
+
+- **TAK callsign** (empty = yours), **team** (the colour) and **role**.
+- **Send my position every** N minutes (0 = only with the button).
+- **Also ATAK with the UV-CORE plugin** (BTECH UV-PRO): its positions and chat are read and shown too.
+
+**TAK on the network (ATAK, WinTAK, iTAK)** – works without TAK mode, nothing goes over the radio:
+
+- **Send the heard APRS stations to TAK**: as CoT to TAK clients in the local network (multicast 239.2.3.1:6969 – they
+  hear it without setting anything up); **Only those heard by radio**; **Where to** (host:port, empty = the usual
+  place).
+- **Show TAK users from the network on the map**.
+- **Draw the stations with our APRS icons**: first *Save the icon set for TAK* and import the ZIP into ATAK (Import ›
+  Local SD) or drag it onto WinTAK's map.
 
 ## Settings › VARA · Data2G
 
-The address and port of the VARA FM or Data2G modem for Terminal sessions (an empty address = off). *Fill in Data2G*
-sets 127.0.0.1:8300. Details in the DATA2G.md guide.
+Computers only. The **address** and **port** of the VARA FM or Data2G modem for Terminal sessions and files (an empty
+address = off). VARA FM runs on its own (Windows, or Wine on Linux) with the radio on a sound card. *Fill in Data2G*
+sets 127.0.0.1:8300; *Data2G guide* opens DATA2G.md. Packet chat and APRS over VARA FM go through its KISS port instead:
+Settings › TNC connection › *VARA FM (KISS)*.
 
 ## Settings › BBS SERVER
 
@@ -475,9 +541,25 @@ The BBS's SSID and the button *BBS settings*, which opens the tabs on the BBS SE
 
 ## Settings › Offline maps
 
-Import your own maps for use without the internet: raster **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), a ZIP of
-z/x/y tiles or a ZIP/7z of such files, and **APRSdos** maps (*.MAP) – also with the APRSdos look (black background).
-They are chosen with the map button.
+Import your own maps for use without the internet (*Import map…*): raster **MBTiles, PMTiles, SQLiteDB** (OsmAnd,
+Locus), a ZIP of z/x/y tiles or a ZIP/7z of such files (7z on a computer with 7-Zip), and **APRSdos** maps (*.MAP).
+Vector maps are not supported. They are chosen with the map button; where an imported map has no tiles the basic map
+shows.
+
+The list shows each map with what it covers; the arrows move it up or down, the bin removes it. **The most detailed
+map on top**: where maps overlap, the one with most detail shows (off: the first in the list is on top). **APRSdos
+look**: black background and nothing else under APRSdos maps.
+
+## Settings › Weather alerts
+
+**Use the US weather service's alerts (NWS)**: the NWS alerts (NWS-WARN, NWS-WATCH, NWS-ADVIS…) name the counties and
+zones they cover. On: the Bulletins screen judges them by how far those areas are, the map draws them (*Weather
+warnings (areas)* in the map's menu), and a cancel ends them. Off: they are ordinary bulletins. The area outlines come
+with the app; a fresh copy is downloaded once a month while alerts arrive (the line under it says how many areas are
+known).
+
+**Fill of the warning areas on the map** (0–60 %), shown at once. **Clear all weather alerts** removes them from the
+board and the map, asked first.
 
 ## Settings › Notifications
 
@@ -496,17 +578,20 @@ net where everybody beacons.
 red on the map while it is in EMERGENCY. On a Raspberry Pi the API has it too (`GET /status`, `emergencies`), for a
 display next to the radio.
 
-**Alerts for warnings and moving stations ahead** (how far ahead), while the tracker runs.
+**Alert me to warnings ahead** (crashes, road works, fires, floods… in a lobe ahead of you) and **Warn about other
+moving stations ahead** (you catch one up, or it comes towards you), while the tracker runs; **Look ahead**: how far.
 
-**Sounds**: a beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead –
-each on its own, with *Play*.
+**Sounds**: a beep when the radio transmits, a new APRS message, my message acknowledged, the packet chat, TAK
+GeoChat, a warning ahead and a moving station ahead – each on its own, *Play them* to hear them. The EMERGENCY siren
+goes with *A station sending EMERGENCY* above.
 
 ## Settings › Backup and restore
 
 One zip with everything the app keeps (settings and profiles, messages and history, routes, Winlink, the BBS; offline
 maps are left out). It holds the passcode and passwords too, so keep it safe. **On a computer**: *Save a backup…* into a
-file you pick, and with *A backup once a day* ticked the app saves one into the folder you choose (a cloud or NAS folder
-is best) and keeps only the newest (how many is up to you). **On a phone**: *Download a backup* offers the zip to save
+file you pick, and with *A backup once a day while the app runs* ticked the app saves one into the folder you choose (a
+cloud or NAS folder is best) and keeps the newest (*Keep the newest*, 0 = all); *Back up now* and *Open the folder*
+beside it, and when the last one was made under it. **On a phone**: *Download a backup* offers the zip to save
 (Downloads, a cloud drive). *Restore from a backup…* checks it, asks, and starts the app again with the backup's data;
 what it replaced stays in before-restore.zip in the data folder. A computer's backup restores on a phone and back.
 
@@ -530,10 +615,15 @@ tracker` (or `digi`, `igate`, `digigate`, `bbs`, `last`), the same for `aprs-kis
 **Background and screen**: **Run in the background** (Android): receiving, beacons and messages go on with the phone
 locked (with a notification; more battery). **Keep the screen on**: never, while TAK runs, or always.
 
+*About* shows the version, the licence and the credits.
+
 ## Settings › API for other programs
 
-Computers only. A REST API (JSON) through which another program makes, changes, switches and deletes your APRS objects. It needs the
-**key** (Copy key, New key); from this computer only by default, from the network if allowed. See API.md.
+Computers and the Raspberry Pi. A REST API (JSON) for other programs: make, change, switch and delete your APRS objects;
+read the state, the stations heard, the frames on the air and stations sending EMERGENCY (and acknowledge them).
+**Allow the API**; **Also from other computers in the network** (otherwise this computer only) and its **port**
+(8765); **Also send messages and queries** (POST /send, at most 10 in 10 minutes). It needs the **key** (*Copy key*,
+*New key* – the old one stops working). Under it the address and whether it runs. *How to use it (API.md)*.
 
 ## Disk space
 

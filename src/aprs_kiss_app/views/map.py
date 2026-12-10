@@ -810,6 +810,18 @@ class MapView(View):
             self._show_radar(None)
         self.app.update_shown()
 
+    def _radar_strength_moving(self, e) -> None:
+        self.radar_strength_text.value = self.t("map_radar_opacity", pct=int(round(float(e.control.value or 0))))
+        self.radar_strength_text.update()
+
+    def _radar_strength_set(self, e) -> None:
+        """The radar redrawn at the strength chosen (once the slider is let go: a new layer each time), kept."""
+        self.engine.config.radar_opacity = int(round(float(e.control.value or 35)))
+        self.app.save_config_soon()
+        if self._radar is not None:
+            self._show_radar(self._radar)
+            self.app.update_shown()
+
     def _remember_view(self, lat: float, lon: float, zoom: float) -> None:
         """Where the map looks, kept for the next start; saved once it has been still for a moment."""
         text = f"{lat:.5f},{lon:.5f},{zoom:.2f}"
@@ -837,7 +849,7 @@ class MapView(View):
 
     def _show_radar(self, frame: radar.Frame | None) -> None:
         self._radar = frame
-        self.base.radar = radar_layer(frame) if frame else None
+        self.base.radar = radar_layer(frame, self.engine.config.radar_opacity / 100) if frame else None
         self.base.radar_credit = (self.t("map_radar_credit", source=frame.credit,
                                          time=time.strftime("%H:%M", time.localtime(frame.time))) if frame else "")
         self.base_map_changed()
@@ -1017,6 +1029,7 @@ class MapView(View):
             self.map.bgcolor = "#000000" if self.base.retro else LAND  # the APRSdos look: black like the DOS screen
             self.muted.disabled = self.app.offline_map()
             self.radar_item.disabled = self.app.offline_map()
+            self.radar_strength_item.disabled = self.app.offline_map()
             self.source_btn.refresh()
 
     def _offline_btn(self) -> ft.Control:
@@ -1028,6 +1041,16 @@ class MapView(View):
         self.radar_item, self.radar_check = check_item(self.t("map_radar"), ft.Icons.THUNDERSTORM,
                                                        self.engine.config.map_radar, self._toggle_radar)
         self.radar_item.disabled = self.app.offline_map()
+        # how strongly the radar covers the map: rain over the whole country hid the roads at 60 %
+        pct = self.engine.config.radar_opacity
+        self.radar_strength_text = ft.Text(self.t("map_radar_opacity", pct=pct), size=13)
+        self.radar_strength = ft.Slider(min=10, max=90, divisions=16, value=pct, label="{value} %",
+                                        on_change=self._radar_strength_moving,
+                                        on_change_end=self._radar_strength_set)
+        self.radar_strength_item = ft.PopupMenuItem(
+            content=ft.Column([ft.Row([ft.Icon(ft.Icons.OPACITY), self.radar_strength_text], spacing=12),
+                               self.radar_strength], spacing=0, tight=True),
+            disabled=self.app.offline_map())
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
         wx_shapes, self.wx_shapes_check = check_item(self.t("map_wx_shapes"), ft.Icons.WARNING_AMBER,
@@ -1057,7 +1080,7 @@ class MapView(View):
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, rf_direct, digi_cover, ways, iss_item, routes_item, locators, symbols, weather,
-                                                     self.radar_item, wx_shapes, count, legend])
+                                                     self.radar_item, self.radar_strength_item, wx_shapes, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
