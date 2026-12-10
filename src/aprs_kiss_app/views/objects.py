@@ -3,12 +3,13 @@ ours, deleting one. The sending and the repeats are the engine's (aprs_kiss_core
 
 from __future__ import annotations
 
+import os
 import time
 
 import flet as ft
 
 from aprs_kiss_core import objects as obj
-from aprs_kiss_core import units
+from aprs_kiss_core import units, wxnow
 
 from ..symbols import SYMBOLS, emoji
 from .base import ViaPicker, field_label, insert_text, template_menu
@@ -52,6 +53,10 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
     offset = ft.TextField(label=t("obj_offset"), value=_plain(e.get("offset_khz")), width=150, hint_text="-600",
                           keyboard_type=ft.KeyboardType.NUMBER)
     comment = ft.TextField(label=t("obj_comment"), value=e.get("comment", ""), max_length=obj.COMMENT_MAX, width=520)
+    wx_file = ft.TextField(label=t("obj_wx_file"), value=e.get("wx_file") or "", width=520,
+                           hint_text="C:\\Cumulus\\wxnow.txt" if os.name == "nt" else "~/weewx/wxnow.txt",
+                           visible=not app.mobile or bool(e.get("wx_file")))
+    wx_hint = ft.Text(t("obj_wx_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT, visible=wx_file.visible)
     lat_f = ft.TextField(label=t("obj_lat"), value=f"{e.get('lat', lat):.5f}", width=150,
                          keyboard_type=ft.KeyboardType.NUMBER)
     lon_f = ft.TextField(label=t("obj_lon"), value=f"{e.get('lon', lon):.5f}", width=150,
@@ -118,19 +123,32 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             raise ValueError(t("obj_until_before"))
         return {"name": clean, "lat": la, "lon": lo, "symbol": symbol.value or DEFAULT_SYMBOL,
                 "comment": comment.value or "", "mhz": f, "tone": tn, "offset_khz": off,
-                "minutes": int(every.value or obj.DEFAULT_MINUTES), "start": start, "until": until}
+                "minutes": int(every.value or obj.DEFAULT_MINUTES), "start": start, "until": until,
+                "wx_file": (wx_file.value or "").strip() or None}
 
     def update_preview(_e=None) -> None:
         try:
             v = values()
-            preview.value = obj.entry_info(v)
+            wx = None
+            if v["wx_file"]:
+                v["symbol"] = obj.WX_SYMBOL
+                try:
+                    wx = wxnow.read(v["wx_file"])
+                except ValueError as err:  # shown, not refused: the station program may start writing it later
+                    wx_hint.value = f"{t('obj_wx_hint')}\n⚠ {err}"
+                else:
+                    wx_hint.value = f"{t('obj_wx_hint')}\n{t('obj_wx_now', line=wx)}"
+            else:
+                wx_hint.value = t("obj_wx_hint")
+            symbol.disabled = bool(v["wx_file"])
+            preview.value = obj.entry_info(v, wx=wx)
             error.visible = False
         except ValueError as err:
             preview.value = ""
             error.value, error.visible = str(err), bool((name.value or "").strip())
         app.page.update()
 
-    for c in (name, mhz, tone, offset, comment, lat_f, lon_f, start_f, until_f):
+    for c in (name, mhz, tone, offset, comment, wx_file, lat_f, lon_f, start_f, until_f):
         c.on_change = update_preview
     for c in (symbol, every):
         c.on_select = update_preview
@@ -154,7 +172,7 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
         ok = await app.guard(engine.send_object(
             v["name"], v["lat"], v["lon"], v["symbol"], v["comment"], mhz=v["mhz"], tone=v["tone"],
             offset_khz=v["offset_khz"], via=via.value(), minutes=v["minutes"],
-            replaces=entry["name"] if renamed else None, start=v["start"], until=v["until"]))
+            replaces=entry["name"] if renamed else None, start=v["start"], until=v["until"], wx_file=v["wx_file"]))
         if ok:
             app.pop_dialog()
             later = v["start"] and v["start"] > time.time()
@@ -177,6 +195,7 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             ft.Row([mhz, tone, offset], wrap=True),
             ft.Row([comment, template_menu(app, lambda s: (insert_text(app, comment, s), update_preview()))],
                    spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
+            wx_file, wx_hint,
             ft.Row([lat_f, lon_f], wrap=True),
             ft.Row([ft.Row([start_f, calendar(start_f, False)], spacing=0, tight=True),
                     ft.Row([until_f, calendar(until_f, True)], spacing=0, tight=True)], wrap=True),

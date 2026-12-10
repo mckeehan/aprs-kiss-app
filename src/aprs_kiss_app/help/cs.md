@@ -122,6 +122,12 @@ samostatně, ne jako tvoje stanice.
   s **přepínačem** – připrav si jich víc a vysílej jen ty, které právě potřebuješ.
 - **Změnit / přesunout / smazat**: klepni na objekt na mapě. Smazaný objekt se několikrát vyšle jako zrušený, takže
   zmizí i z ostatních map.
+- **Vlastní meteostanice** (počítače): dej objektu soubor **WXNOW.TXT**, který pro APRS zapisuje program tvé
+  meteostanice (Cumulus, Weather Display, WeeWX, Meteobridge…), a pojmenuj ho třeba `ZNACKA-WX`. Při každém odeslání
+  se počasí načte čerstvě ze souboru a pošle se se symbolem počasí – na ostatních mapách i na aprs.fi se ukáže jako
+  meteostanice s větrem, teplotou, srážkami, vlhkostí a tlakem. Soubor neaktualizovaný 30 minut se neposílá
+  (program stanice přestal běžet); dialog ukazuje, co v souboru právě je. Rádiem stačí jednou za 10 minut i méně
+  často.
 - Jiné programy mohou objekty spravovat přes **API** (*Nastavení › API pro jiné programy*).
 
 ## Zprávy

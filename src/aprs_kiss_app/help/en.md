@@ -126,6 +126,12 @@ aprs.fi show it on its own, not as your station.
   **switch** – prepare several and send only those needed now.
 - **Change / move / delete**: tap the object on the map. A deleted one is sent as killed a few times, so it leaves
   other maps too.
+- **Your weather station** (computers): give the object the **WXNOW.TXT** file your weather station program writes
+  for APRS (Cumulus, Weather Display, WeeWX, Meteobridge…) and name it e.g. `CALL-WX`. Each time it goes out, the
+  weather is read fresh from the file and sent with the weather symbol – on other maps and aprs.fi it shows as a
+  weather station with its wind, temperature, rain, humidity and pressure. A file not updated for 30 minutes is not
+  sent (the station program has stopped); the dialog shows what the file says now. Every 10 minutes or more by
+  radio is plenty.
 - Other programs can manage the objects through the **API** (*Settings › API for other programs*).
 
 ## Messages

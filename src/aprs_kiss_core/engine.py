@@ -34,7 +34,7 @@ from typing import Any
 from . import aprs as aprs_build
 from . import aprsfi
 from . import direwolf
-from . import locgrid, logupload, mesnet, ota, queries, thursday, watch
+from . import locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
 from . import bulletins as bln
 from . import nwsalert, nwsareas
 from . import objects as objects_mod
@@ -1759,21 +1759,31 @@ class Engine:
         if not self.config.configured:
             return
         self._heard_dirty = True
-        line = f"{self.me}>{aprs_build.TOCALL}:{objects_mod.entry_info(entry)}"
+        line = f"{self.me}>{aprs_build.TOCALL}:{objects_mod.entry_info(entry, wx=entry.get('wx_last'))}"
         packet = parse(line)
         packet.update(raw=line, path=[] if via == "rf" else ["TCPIP"])
         self.station.remember_own(packet, via)
 
     async def _send_object(self, entry: dict[str, Any]) -> None:
         via = entry.get("via") if entry.get("via") in STATION_VIA else "both"
-        await self.station.send_info(objects_mod.entry_info(entry), **STATION_VIA[via])
+        wx = None
+        if entry.get("wx_file") and not (entry.get("killed") or entry.get("off") or entry.get("retract")):
+            try:
+                wx = wxnow.read(entry["wx_file"])
+            except ValueError as err:  # nothing fresh to say: not sent, tried again in a minute
+                entry["wx_error"] = str(err)
+                raise ConnectionError(str(err)) from err
+            entry.pop("wx_error", None)
+            entry["wx_last"] = wx
+        await self.station.send_info(objects_mod.entry_info(entry, wx=wx), **STATION_VIA[via])
         self._note_object(entry, "rf" if via != "internet" and self.station.tx_enabled else "is")
 
     async def send_object(self, name: str, lat: float, lon: float, symbol: str = "/r", comment: str = "", *,
                           mhz: float | None = None, tone: float | None = None, offset_khz: float | None = None,
                           via: str = "both", minutes: int = objects_mod.DEFAULT_MINUTES,
                           replaces: str | None = None, start: float | None = None,
-                          until: float | None = None, enabled: bool = True) -> dict[str, Any]:
+                          until: float | None = None, enabled: bool = True,
+                          wx_file: str | None = None) -> dict[str, Any]:
         """Our object (new, changed or moved): sent now – or from `start` – then repeated until it is deleted,
         switched off or `until` comes. Not sent (transmitting off and no internet): nothing changes and the error
         goes up."""
@@ -1784,7 +1794,7 @@ class Engine:
         now = time.time()
         entry = self.objects.put(name, lat, lon, symbol, comment, mhz=mhz, tone=tone, offset_khz=offset_khz,
                                  via=via, minutes=minutes, now=now, replaces=replaces, start=start, until=until,
-                                 off=not enabled)
+                                 off=not enabled, wx_file=wx_file)
         if entry["next"] is None or entry["next"] > now:  # it starts later (or is kept off): nothing on the air now
             if replaces and replaces.strip() != entry["name"]:
                 await self.object_tick(now)
