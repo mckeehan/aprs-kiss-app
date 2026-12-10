@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.10.1 – 2026-12-10 (beta)
+
+- **Message groups are off by default**: over APRS-IS, messages to ALL, QST and CQ came from the whole world. A new
+  install reads none; an update from 2.10.0 clears the ALL, QST, CQ it set by itself. Add groups in Settings ›
+  Messaging when you want them.
+- **A message to a group opens the group**: its notification says "N0CALL → CQ", and a tap on it (or on the bar in
+  the window) opens the group's conversation instead of a private one with the sender.
+- **Radar strength** in the map menu under *Weather radar* (10–90 %, 35 % by default instead of a fixed 60 %): rain
+  over the whole country no longer hides the roads.
+- **ISS passes**: the next one "in 14 h 5 min" instead of "in 845 min"; on a phone the last column is no longer cut
+  off.
+- **Help in Settings**: every block has its ? in every language (Online logbooks and Weather alerts got chapters,
+  Backup and restore is found in all 20 languages), and every chapter describes all of its block's fields.
+
 ## 2.10.0 – 2026-12-10
 
 Stable version:

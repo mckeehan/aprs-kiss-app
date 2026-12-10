@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.10.1" date="2026-12-10" type="development">
+      <description>
+        <p>Message groups off by default; a group message opens its group from the notification; radar strength in the map menu; ISS passes in hours; help for every Settings field.</p>
+      </description>
+    </release>
     <release version="2.10.0" date="2026-12-10" type="stable">
       <description>
         <p>A station sending EMERGENCY: siren, notification and a red bar until acknowledged; alerts when a highlighted station goes silent; dead reckoning on the map; message groups ALL/QST/CQ; message Re-TX, cancel and the new number format; queries per APRS 1.2; Raspberry Pi hotspot and an e-paper status display.</p>
