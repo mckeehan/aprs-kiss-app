@@ -75,12 +75,14 @@ class LastHeardBox:
         dim = ft.Colors.ON_SURFACE_VARIANT
         rows: list[ft.Control] = []
 
+        # under the callsign: whose object it is, or the device it sends with ("Kenwood TH-D72")
+        under = t("object_of", call=entry["object_of"]) if entry.get("object_of") else str(entry.get("device") or "")
         head = [symbol_icon(app, entry.get("symbol_table"), entry.get("symbol"),
                             emoji(entry.get("symbol_table"), entry.get("symbol")), size=28),
                 ft.Column([ft.Text(call, size=17, weight=ft.FontWeight.BOLD, selectable=True,
                                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
-                          + ([ft.Text(t("object_of", call=entry["object_of"]), size=11, color=dim)]
-                             if entry.get("object_of") else []), spacing=0, tight=True, expand=True),
+                          + ([ft.Text(under, size=11, color=dim, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
+                             if under else []), spacing=0, tight=True, expand=True),
                 ft.Text(clock(self.heard.get("at")).rsplit(":", 1)[0] if self.heard.get("at") else "", color=dim),
                 ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("lh_close"), on_click=self._close)]
         rows.append(ft.Row(head, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER))
@@ -103,6 +105,9 @@ class LastHeardBox:
             rows.append(ft.Row(where, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER))
 
         middle: list[ft.Control] = []
+        weather = entry.get("weather")
+        if isinstance(weather, dict) and weather:  # a weather station: its readings, as the radio shows them
+            middle.append(self._weather(weather))
         status = {bits: key for key, bits in MIC_E_STATUS.items()}.get(entry.get("mic_e") or "")
         if status:  # a Mic-E position: its status (EMERGENCY in red)
             sos = status == "emergency"
@@ -110,7 +115,7 @@ class LastHeardBox:
                                 color=ft.Colors.ERROR if sos else None))
         text = entry.get("comment") or entry.get("status") or ""
         if text:
-            middle.append(ft.Text(str(text), max_lines=3 if not status else 2,  # selectable: as tall as 3 lines
+            middle.append(ft.Text(str(text), max_lines=1 if weather else 3 if not status else 2,  # selectable: 3 lines tall
                                   overflow=ft.TextOverflow.ELLIPSIS))
         rows.append(ft.Container(ft.Column(middle, spacing=2, tight=True), expand=True,
                                  clip_behavior=ft.ClipBehavior.HARD_EDGE))
@@ -123,6 +128,39 @@ class LastHeardBox:
                                          on_click=lambda _e, c=call: self._message(c)))
         rows.append(ft.Row(buttons, spacing=0, alignment=ft.MainAxisAlignment.END))
         return rows
+
+    def _weather(self, wx: dict[str, Any]) -> ft.Control:
+        """Rain, temperature and wind direction over wind speed, pressure and humidity; "---" for what the station
+        does not send."""
+        t, u = self.app.t, units.current
+
+        def num(key):
+            value = wx.get(key)
+            return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+        def cell(icon, color, key, label, fmt, rotate=None):
+            value = num(key)
+            return ft.Container(
+                ft.Row([ft.Icon(icon, size=16, color=color, rotate=rotate),
+                        ft.Text("---" if value is None else fmt(value), size=13, weight=ft.FontWeight.W_500,
+                                max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)],
+                       spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                expand=True, tooltip=t(label))
+
+        rain = next((k for k in ("rain_1h", "rain_since_midnight", "rain_24h") if num(k) is not None), "rain_1h")
+        direction = num("wind_direction")
+        # the arrow goes the way the wind blows: from the direction it comes from
+        arrow = None if direction is None else ft.Rotate((direction + 180) % 360 / 180 * 3.14159265)
+        return ft.Column([
+            ft.Row([cell(ft.Icons.UMBRELLA, ft.Colors.LIGHT_BLUE_400, rain, "ch_rain", u.rain),
+                    cell(ft.Icons.THERMOSTAT, ft.Colors.RED_400, "temperature", "ch_temp", u.temperature_text),
+                    cell(ft.Icons.NAVIGATION, ft.Colors.TEAL_400, "wind_direction", "ch_wind",
+                         lambda v: f"{v:.0f}°", arrow)], spacing=4),
+            ft.Row([cell(ft.Icons.AIR, ft.Colors.TEAL_400, "wind_speed", "ch_wind", u.wind),
+                    cell(ft.Icons.COMPRESS, ft.Colors.PURPLE_300, "pressure", "ch_pres", u.pressure_text),
+                    cell(ft.Icons.WATER_DROP, ft.Colors.BLUE_400, "humidity", "ch_hum", lambda v: f"{v:.0f} %")],
+                   spacing=4),
+        ], spacing=4, tight=True)
 
     def _way(self) -> str:
         """"via N4DRO-1, KJ6HI-1", "direct", "… › iGate W4XYZ-10" or "APRS-IS"."""

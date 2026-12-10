@@ -30,6 +30,11 @@ class UnitsTest(unittest.TestCase):
         self.assertEqual(u.reach_choices(), ((16, "10"), (48, "30"), (97, "60")))
         self.assertAlmostEqual(u.to_km(u.from_km(50)), 50)
 
+    def test_rain(self):
+        self.assertEqual(Units("km").rain(2.54), "2.5 mm")
+        self.assertEqual(Units("km", comma=True).rain(2.54), "2,5 mm")
+        self.assertEqual(Units("mi").rain(2.54), "0.10 in")
+
     def test_pressure(self):
         self.assertEqual(Units().pressure_text(1013.25), "1013 hPa")
         self.assertEqual(Units(pressure="inHg").pressure_text(1013.25), "29.92 inHg")
