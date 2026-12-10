@@ -105,17 +105,15 @@ class GroupMessagesTest(unittest.IsolatedAsyncioTestCase):
         await self.settle()
         self.assertEqual([m["text"] for m in self.engine.messages], ["meeting moved"])
 
-    def test_is_filter_asks_for_the_groups(self):
+    def test_is_filter_does_not_ask_for_the_groups(self):
+        """g/ALL would bring every ALL message in the world: not asked for; a filter typed in may ask itself."""
         self.engine.config.latitude, self.engine.config.longitude = 50.0, 14.0
         self.engine.config.aprsis_radius_km = 50
-        self.assertTrue(self.engine._is_area().endswith(" g/BLN*/ALL/QST/CQ"))
+        self.assertEqual(self.engine._is_area(), "r/50.000/14.000/50 g/BLN*")
         self.engine.config.aprsis_filter = "r/50/14/100"
+        self.assertEqual(self.engine._is_area(), "r/50/14/100")
+        self.engine.config.aprsis_filter = "r/50/14/100 g/ALL/QST/CQ"  # asked for by hand: kept as typed
         self.assertEqual(self.engine._is_area(), "r/50/14/100 g/ALL/QST/CQ")
-        self.engine.config.aprsis_filter = "r/50/14/100 g/ALL/QST/CQ"  # asked already: not twice
-        self.assertEqual(self.engine._is_area(), "r/50/14/100 g/ALL/QST/CQ")
-        self.engine.config.message_groups = ""
-        self.assertEqual(self.engine._is_area(), "r/50/14/100 g/ALL/QST/CQ")
-
 
 class GroupScreenTest(unittest.TestCase):
     """The Messages screen: start a message to a group, a group marked as one, its sender opens its panel."""

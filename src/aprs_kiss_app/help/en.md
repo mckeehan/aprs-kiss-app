@@ -443,8 +443,9 @@ a square). **Send speed and course**, **Send altitude**. An EMERGENCY always goe
 **Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas, e.g. *ALL, QST,
 CQ*. None by default: over the internet they come from the whole world. Each group has its own conversation in Messages, with the sender over every message. A message to a
 group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
-message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
-filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have
+message number. By radio they come from what your radio hears. Over the internet the app does not ask for them:
+`g/ALL` would bring every ALL message in the world, with no way to keep it to your region. To get them anyway, type a
+filter in *Settings › APRS-IS* that asks for them, e.g. your area plus `g/ALL/QST/CQ`. Bulletins (BLN…) and weather alerts (NWS…) have
 their own board and are not groups here.
 
 **Message templates**: your own ready texts for every field where a message is written (messages, chat, terminal,
