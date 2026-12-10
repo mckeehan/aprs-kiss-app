@@ -1637,13 +1637,16 @@ class Engine:
         return bool(areas and self.config.nws_alerts and self.nws_areas.loaded and len(self.nws_areas)
                     and not any(code in self.nws_areas for code in areas))
 
-    def bulletins_shown(self) -> list[dict[str, Any]]:
+    def bulletins_shown(self, nws: bool | None = None) -> list[dict[str, Any]]:
         """The bulletins within the board's distance (Settings: bulletin_km), newest first; the distance
         looked up again (the sender's position may have come after its bulletin). A weather alert: how far
-        its areas are, when they are known."""
+        its areas are, when they are known. nws True: only the weather service's alerts (their own screen),
+        False: only the rest (the Bulletins screen), None: all."""
         limit = int(self.config.bulletin_km or 0)
         out = []
         for e in sorted(self.board.heard, key=lambda e: e.get("time", 0), reverse=True):
+            if nws is not None and self.is_alert_entry(e) != nws:
+                continue
             km = self._alert_km(e)
             if km is None:
                 if limit and e.get("via") != "radio" and self._alert_nowhere(e):
@@ -1663,7 +1666,7 @@ class Engine:
             return []
         now = time.time() if now is None else now
         out = []
-        for e in self.bulletins_shown():
+        for e in self.bulletins_shown(nws=True):
             alert = e.get("alert") or {}
             if (alert.get("level") in ("warn", "watch", "advisory") and not bln.ended(e, now)
                     and any(self.nws_areas.rings(code) for code in alert.get("areas", ()))):
@@ -1686,11 +1689,16 @@ class Engine:
             self._emit("bulletin", {})
         return n
 
-    def bulletins_unread(self) -> int:
-        return sum(1 for e in self.bulletins_shown() if not e.get("read"))
+    def is_alert_entry(self, entry: dict[str, Any]) -> bool:
+        """A weather service alert, for the Weather alerts screen: with the alerts off (Settings) it is an
+        ordinary bulletin, on the Bulletins screen."""
+        return entry.get("kind") == "nws" and bool(self.config.nws_alerts)
 
-    def bulletins_read(self) -> None:
-        if self.board.mark_read():
+    def bulletins_unread(self, nws: bool | None = None) -> int:
+        return sum(1 for e in self.bulletins_shown(nws) if not e.get("read"))
+
+    def bulletins_read(self, nws: bool | None = None) -> None:
+        if self.board.mark_read(None if nws is None else lambda e: self.is_alert_entry(e) == nws):
             self._schedule_save()
 
     async def send_bulletin(self, line: str, group: str, text: str, via: str = "both",

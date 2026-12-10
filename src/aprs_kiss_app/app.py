@@ -43,7 +43,7 @@ from .views.base import View, adapt, bearing, clock, distance_km, distance_short
 from .views.bbs import BbsView
 from .views.tak import TakView
 from . import shared
-from .views.bulletins import BulletinsView
+from .views.bulletins import BulletinsView, WeatherAlertsView
 from .views.chat import ChatView
 from .views.mesnet import MesnetView
 from .views.files import FilesView, size_text
@@ -59,17 +59,17 @@ from .views.winlink import WinlinkView
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, MesnetView, FilesView, WinlinkView, MonitorView, BbsView,
+VIEWS = [MapView, MessagesView, BulletinsView, WeatherAlertsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, MesnetView, FilesView, WinlinkView, MonitorView, BbsView,
          TakView, SettingsView]
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
-SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
+SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "wxalerts": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
             "terminal": "packet", "chat": "packet", "mesnet": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "settings": "app"}
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
-MORE_KEYS = ("bulletins", "thursday", "ota")
+MORE_KEYS = ("bulletins", "wxalerts", "thursday", "ota")
 FLUSH_DELAY = 0.25
 OTA_WATCH_SECONDS = 30 * 60  # APRS OTA watch: who is on the air, asked this often (gentle on the bot)
 OTA_WATCH_HOURS = 12  # …and for this long after it was switched on, then it ends by itself
@@ -1573,12 +1573,15 @@ class App:
             self.rail_items["mesnet"].set_badge(str(n) if n else None)
             self.drawer_rows["mesnet"].set_badge(str(n) if n else None)
         more_new = ota_new
-        for key, new in (("bulletins", 0 if self.current_key == "bulletins" or not self.has_view("bulletins")
-                          else self.engine.bulletins_unread()), ("ota", ota_new)):
+        def unread(key: str, nws: bool) -> int:
+            return 0 if self.current_key == key or not self.has_view(key) else self.engine.bulletins_unread(nws)
+
+        for key, new in (("bulletins", unread("bulletins", False)), ("wxalerts", unread("wxalerts", True)),
+                         ("ota", ota_new)):
             if not self.has_view(key):
                 continue
             badge = str(new) if new else None
-            if key == "bulletins":
+            if key in ("bulletins", "wxalerts"):
                 more_new += new
             if key in self.rail_items:
                 self.rail_items[key].set_badge(badge)
@@ -1586,7 +1589,7 @@ class App:
                 self.drawer_rows[key].set_badge(badge)
             if key in getattr(self, "more_menu_texts", {}):
                 self.more_menu_texts[key].value = self.t(key) + (f" ({badge})" if badge else "")
-        more_badge = str(more_new) if more_new else None  # Bulletins and APRS OTA are under More
+        more_badge = str(more_new) if more_new else None  # Bulletins, Weather alerts and APRS OTA are under More
         if "more" in self.rail_items:
             self.rail_items["more"].set_badge(more_badge)
         if hasattr(self, "more_row"):

@@ -42,7 +42,7 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 
 ## Menu
 
-Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday, APRS OTA,
+Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, Výstrahy, APRS Thursday, APRS OTA,
 *Kdo mě slyší*, *Analýza sítě* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, MesNet, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
 vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači). Na počítači
@@ -185,9 +185,17 @@ samostatně, ne jako tvoje stanice.
 
 ## Nástěnka
 
-APRS zprávy pro všechny: bulletiny BLN0–9 (novinky na pár hodin), oznámení BLNA–Z (akce na dny), skupinové
-bulletiny a meteovýstrahy. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti. **Vlastní bulletin**:
-číslo, text a jak dlouho (1–48 h) – aplikace ukáže, kolikrát půjde do éteru, a opakuje ho sama.
+APRS zprávy pro všechny: bulletiny BLN0–9 (novinky na pár hodin), oznámení BLNA–Z (akce na dny) a skupinové
+bulletiny. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti. **Vlastní bulletin**: číslo, text a jak dlouho
+(1–48 h) – aplikace ukáže, kolikrát půjde do éteru, a opakuje ho sama.
+
+## Výstrahy
+
+Výstrahy americké meteorologické služby (NWS) na vlastní obrazovce, aby nezahltily bulletiny: varování (červeně),
+hlídky (žlutě) a upozornění (modře) pro NWS-WARN, NWS-WATCH, NWS-ADVIS…, jejich zrušení a plné texty pro SKY a kód
+úřadu (SKYFWD). U každé je vidět, kdy končí; mapa vykreslí její okresy a zóny. Vzdálenost (tlačítko filtru) je stejná
+jako na Nástěnce, měřená k nejbližší oblasti výstrahy. Když je *Nastavení › Výstrahy počasí (NWS)* vypnuté, jsou to
+obyčejné bulletiny na Nástěnce.
 
 ## APRS Thursday
 

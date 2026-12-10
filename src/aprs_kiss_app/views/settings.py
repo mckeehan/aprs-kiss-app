@@ -1193,10 +1193,11 @@ class SettingsView(View):
         self.app.save_config_soon()
         if self.app.has_view("map") and self.app.view("map").built:
             self.app.view("map").force()
-        if self.app.has_view("bulletins") and self.app.view("bulletins").built:
-            board = self.app.view("bulletins")
-            board._signature = None  # the same alerts, judged anew (by their areas, or as bulletins)
-            board.refresh()
+        for key in ("bulletins", "wxalerts"):
+            if self.app.has_view(key) and self.app.view(key).built:
+                board = self.app.view(key)
+                board._signature = None  # the same alerts, judged anew (by their areas, or as bulletins)
+                board.refresh()
         self.app.update_shown()
 
     def _alerts_changed(self, e) -> None:

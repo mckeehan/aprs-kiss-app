@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 import re
 import time
-from typing import Any
+from typing import Any, Callable
 
 from . import aprs, nwsalert
 
@@ -229,10 +229,11 @@ class Board:
     def unread(self, km_limit: int) -> int:
         return sum(1 for e in self.heard if not e.get("read") and self.shown(e, km_limit))
 
-    def mark_read(self) -> bool:
+    def mark_read(self, which: Callable[[dict[str, Any]], bool] | None = None) -> bool:
+        """All read, or those `which` picks (the weather alerts, or the rest)."""
         changed = False
         for e in self.heard:
-            if not e.get("read"):
+            if not e.get("read") and (which is None or which(e)):
                 e["read"], changed = True, True
         return changed
 

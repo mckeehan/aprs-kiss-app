@@ -199,6 +199,27 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         from aprs_kiss_core.config import load_state
         self.assertEqual(len(load_state(self.folder)["bulletins"]["heard"]), 2)
 
+    async def test_weather_alerts_apart_from_the_bulletins(self):
+        """The weather service's alerts go to their own screen (nws=True), the rest to Bulletins; each with its
+        own unread count. With the alerts off they are ordinary bulletins."""
+        now = time.time()
+        self.engine.config.nws_alerts = True
+        self.engine._bulletin_in({"from": "OK1ABC-9", "format": "bulletin", "bid": "1", "identifier": "",
+                                  "message_text": "Net tonight", "received_at": now}, "radio")
+        for to, text in (("NWS-WARN", "110400z,FLOOD,FL_C069,FL_C127{300AA"),
+                         ("SKYMLB", "FLOOD WARNING REMAINS IN EFFECT{300AB")):
+            self.engine._bulletin_in({"from": "MLBFLS", "format": "message", "addresse": to, "message_text": text,
+                                      "received_at": now}, "radio")
+        self.assertEqual([e["addressee"] for e in self.engine.bulletins_shown(nws=False)], ["BLN1"])
+        self.assertEqual(sorted(e["addressee"] for e in self.engine.bulletins_shown(nws=True)), ["NWS-WARN", "SKYMLB"])
+        self.assertEqual(len(self.engine.bulletins_shown()), 3)
+        self.assertEqual((self.engine.bulletins_unread(False), self.engine.bulletins_unread(True)), (1, 2))
+        self.engine.bulletins_read(True)  # the alerts' screen opened: the bulletin stays unread
+        self.assertEqual((self.engine.bulletins_unread(False), self.engine.bulletins_unread(True)), (1, 0))
+        self.engine.config.nws_alerts = False
+        self.assertEqual(len(self.engine.bulletins_shown(nws=False)), 3)
+        self.assertEqual(self.engine.bulletins_shown(nws=True), [])
+
     async def test_digipeated_frames_count_as_sent(self):
         from aprs_kiss_core.ax25 import Address, Frame
 

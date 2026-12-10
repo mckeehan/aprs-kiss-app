@@ -13,7 +13,7 @@ ROW_HEIGHT = 48
 # Each screen's icon in a colour of its own (one colour each, calm shades that read on light and dark),
 # in the phone's menu and on the computer's rail alike.
 COLORS = {
-    "map": ft.Colors.GREEN_600, "messages": ft.Colors.BLUE_600, "bulletins": ft.Colors.ORANGE_700,
+    "map": ft.Colors.GREEN_600, "messages": ft.Colors.BLUE_600, "bulletins": ft.Colors.ORANGE_700, "wxalerts": ft.Colors.RED_600,
     "thursday": ft.Colors.PURPLE_400, "ota": ft.Colors.GREEN_700, "stations": ft.Colors.TEAL_600, "terminal": ft.Colors.BLUE_GREY_500,
     "chat": ft.Colors.INDIGO_400, "mesnet": ft.Colors.DEEP_PURPLE_300, "files": ft.Colors.AMBER_700, "monitor": ft.Colors.CYAN_700,
     "winlink": ft.Colors.LIGHT_BLUE_700, "bbs": ft.Colors.BROWN_400, "tak": ft.Colors.RED_400, "settings": ft.Colors.GREY_600, "about": ft.Colors.GREY_500,

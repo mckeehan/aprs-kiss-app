@@ -42,7 +42,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 
 ## The menu
 
-The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday, APRS OTA,
+The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, Weather alerts, APRS Thursday, APRS OTA,
 *Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*). On a computer
@@ -190,10 +190,17 @@ aprs.fi show it on its own, not as your station.
 
 ## Bulletins
 
-APRS messages for everybody: bulletins BLN0–9 (news for a few hours), announcements BLNA–Z (events, for days), group
-bulletins and weather warnings. From the radio always, from the internet from stations within the chosen distance.
-**Your own bulletin**: a number, the text and for how long (1–48 h) – the app shows how many times it will go on air
-and repeats it by itself.
+APRS messages for everybody: bulletins BLN0–9 (news for a few hours), announcements BLNA–Z (events, for days) and group
+bulletins. From the radio always, from the internet from stations within the chosen distance. **Your own bulletin**: a
+number, the text and for how long (1–48 h) – the app shows how many times it will go on air and repeats it by itself.
+
+## Weather alerts
+
+The US National Weather Service's alerts, on a screen of their own so they do not bury the bulletins: warnings (red),
+watches (yellow) and advisories (blue) to NWS-WARN, NWS-WATCH, NWS-ADVIS…, their cancels, and the full-text statements
+to SKY plus the office (SKYFWD). Each shows when it ends; the map draws its counties and zones. The distance (the tune
+button) is the same as on Bulletins, measured to the alert's nearest area. With *Settings › Weather alerts (NWS)* off
+they are ordinary bulletins, on the Bulletins screen.
 
 ## APRS Thursday
 
