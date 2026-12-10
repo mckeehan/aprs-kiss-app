@@ -38,6 +38,36 @@ class IdentifyTest(unittest.TestCase):
         self.assertEqual(deviceid.text(None), "")
 
 
+class MicEComment(unittest.TestCase):
+    """APRS 1.2 ch. 10: the device's prefix and suffix are removed before the comment is shown."""
+
+    def setUp(self):
+        deviceid.load()  # the database that comes with the app (other tests here put in small ones)
+
+    def comment(self, info: str):
+        return parse("KI4HDU-8>SU5W4U,WIDE1-1,WIDE2-1:" + info).get("comment")
+
+    def test_kenwood_th_d74(self):
+        # as received from a TH-D74: altitude after the > prefix, ^ at the end, a CR from the radio
+        self.assertEqual(self.comment("'o=Fl \x1c[/>\"7\\}testing^\r"), "testing")
+        self.assertEqual(self.comment("'o=Fl \x1c[/>testing="), "testing")  # TH-D72
+        self.assertEqual(self.comment("'o=Fl \x1c[/>testing"), "testing")  # TH-D7: the prefix alone
+        self.assertEqual(self.comment("'o=Fl \x1c[/]IO91SX/G hello world="), "IO91SX/G hello world")  # TM-D710
+
+    def test_other_makers(self):
+        self.assertEqual(self.comment("`o=Fl \x1c[/`\"7\\}hello there_0"), "hello there")  # Yaesu FT3D
+        self.assertEqual(self.comment("'o=Fl \x1c[/'hello|3"), "hello")  # Byonics TinyTrack 3
+        self.assertIsNone(self.comment("`o=Fl \x1c[/`_0"))  # nothing but the device: no comment
+
+    def test_text_of_its_own_is_left_alone(self):
+        self.assertEqual(self.comment("`o=Fl \x1c[/\"7\\}plain mic-e"), "plain mic-e")  # no device mark
+        self.assertEqual(self.comment("`o=Fl \x1c[/plain >text^"), "plain >text^")  # > and ^ inside the text
+
+    def test_the_device_is_still_known(self):
+        raw = "KI4HDU-8>SU5W4U,WIDE1-1,WIDE2-1:'o=Fl \x1c[/>\"7\\}testing^\r"
+        self.assertEqual(deviceid.from_raw(raw), "Kenwood TH-D74")
+
+
 class DatabaseTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
