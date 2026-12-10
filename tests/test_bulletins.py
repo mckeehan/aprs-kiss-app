@@ -22,6 +22,9 @@ class BulletinTest(unittest.TestCase):
         self.assertEqual(bln.kind_of("BLNQ"), "announcement")
         self.assertEqual(bln.kind_of("BLN4CLUB"), "group")
         self.assertEqual(bln.kind_of("NWS-WARN"), "nws")
+        self.assertEqual(bln.kind_of("NWS_WARN"), "nws")
+        self.assertEqual(bln.kind_of("SKYFWD   "), "nws")  # a weather office's statement (aprs-is.net/wx)
+        self.assertEqual(bln.kind_of("SK7ABC"), "")  # a callsign, not a statement
         self.assertEqual(bln.kind_of("OK1ABC"), "")
 
     def test_from_packet(self):

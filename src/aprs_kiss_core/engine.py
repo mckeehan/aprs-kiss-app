@@ -348,19 +348,22 @@ class Engine:
         """APRS-IS filter: the stations within the chosen radius of where we are (the GPS fix or the
         position typed in). Without it the server sends nothing but our own traffic.
 
-        With the weather alerts on, the weather service's alert messages too (g/NWS*: addressed to NWS-WARN,
-        NWS_WARN, …; t/n brings only the warnings drawn as areas, and an area filter none – they carry no
-        position). Also added to a filter typed in, unless it asks for them already. Only while we are in or
-        near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for places far away.
+        With the weather alerts on, the weather service's alert messages too (g/NWS*/SKY*: addressed to
+        NWS-WARN, NWS_WARN, … and their full text to SKY plus the office, SKYFWD; an area filter brings none –
+        they carry no position). Also added to a filter typed in, for what it does not ask for already. Only
+        while we are in or near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for
+        places far away.
 
         The message groups (Settings › Messaging: ALL, QST, CQ…) are not asked for: g/ALL would bring them from
         anywhere in the world, with no way to keep them to a region. A filter typed in may ask for them itself."""
         if self.config.aprsis_filter:  # typed in whole (Settings › APRS-IS): sent as it is, never moved
             self._is_center = None
             typed = self.config.aprsis_filter.strip()
-            asked = any(t.upper().startswith("G/") and "NWS" in t.upper() for t in typed.split())
-            if self._want_nws() and not asked:
-                typed = f"{typed} g/NWS*"
+            if self._want_nws():
+                asked = [t.upper() for t in typed.split() if t.upper().startswith("G/")]
+                want = [w for w in ("NWS*", "SKY*") if not any(w[:3] in t for t in asked)]
+                if want:
+                    typed = f"{typed} g/{'/'.join(want)}"
             return typed
         radius = int(self.config.aprsis_radius_km or 0)
         here = self.my_position()
@@ -370,7 +373,7 @@ class Engine:
         self._is_center = here
         # g/BLN*: the bulletins too (they carry no position, the area alone leaves them out); the board
         # shows only those from stations within its distance
-        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
+        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*/SKY*' if self._want_nws(here) else ''}"
 
     def _want_nws(self, here: tuple[float, float] | None = None) -> bool:
         """Ask APRS-IS for the weather service's alerts: on, and we are in or near the US."""

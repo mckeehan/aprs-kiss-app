@@ -47,10 +47,15 @@ def addressee(line: str, group: str = "") -> str:
     return f"BLN{line}{group}"
 
 
+# the weather service's statements, the full text of an alert (aprs-is.net/wx): SKY and the office's three
+# letters, "SKYFWD" (not a callsign: those have a digit after the prefix)
+SKY_RE = re.compile(r"SKY[A-Z]{3}")
+
+
 def kind_of(addr: str) -> str:
     """'bulletin', 'announcement', 'group', 'nws' or '' (not a bulletin)."""
     addr = addr.strip().upper()
-    if addr.startswith("NWS-") or addr.startswith("NWS_"):
+    if addr.startswith("NWS-") or addr.startswith("NWS_") or SKY_RE.fullmatch(addr):
         return "nws"
     if not addr.startswith("BLN") or len(addr) < 4 or addr[3] not in LINES:
         return ""
