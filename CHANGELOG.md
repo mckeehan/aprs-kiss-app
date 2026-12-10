@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.0 – 2026-12-10
+
+Stable version with the beta 2.10.1 below, and:
+
+- **No crash when the keyboard opens over APRS Thursday** (a phone): the keyboard resized the map under the screen,
+  and redrawing it stopped the app with "Control must be added to the page first".
+
 ## 2.10.1 – 2026-12-10 (beta)
 
 - **Message groups are off by default**: over APRS-IS, messages to ALL, QST and CQ came from the whole world. A new
