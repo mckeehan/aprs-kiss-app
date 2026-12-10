@@ -159,9 +159,15 @@ def render(st=None, err=None, now=None, temp=None, ip=None):
 
     # header: callsign and time
     d.rectangle((0, 0, W, 34), fill=BLACK)
-    call = (st or {}).get("callsign") or "APRS & Packet"
+    call = (st or {}).get("callsign") or ""
     d.text((8, 3), call, font=font(BOLD, 24), fill=WHITE)
     d.text((W - 8, 3), now.strftime("%H:%M"), font=font(BOLD, 24), fill=WHITE, anchor="ra")
+    # the app's name in two lines in the middle, where the callsign and the time leave room
+    left = 8 + d.textlength(call, font=font(BOLD, 24)) + 10
+    right = W - 8 - d.textlength("00:00", font=font(BOLD, 24)) - 10
+    if right - left >= d.textlength("& PACKET", font=font(BOLD, 14)):
+        d.text((W // 2, 2), "APRS", font=font(BOLD, 14), fill=WHITE, anchor="ma")
+        d.text((W // 2, 17), "& PACKET", font=font(BOLD, 14), fill=WHITE, anchor="ma")
 
     y = 38
     if st:
