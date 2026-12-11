@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.3 – 2026-12-11 (beta)
+
+- **No grey screen when an EMERGENCY bar shows on a phone** (#86): on a narrow screen the bar now has the text on
+  one line and its buttons under it.
+- **Mic-E comments without the radio's marks** (#87): a Kenwood or Yaesu handheld puts its own marks around the
+  comment (`>testing^` from a TH-D74); only the text is shown now.
+
 ## 2.11.2 – 2026-12-10 (beta)
 
 - **Position button: a tap sends your position**: the button in the top bar now sends your position right away
