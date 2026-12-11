@@ -170,10 +170,14 @@ samostatně, ne jako tvoje stanice.
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.
 - **Spot**: ohlášení aktivace SOTA, POTA, WWFF, GMA, hradů, majáků… přes APRS2SOTA, Camillu nebo APSPOT.
 - **MAIL** (aprs.wiki/mail) ve Službách: pošta a skupiny mezi stanicemi APRS (@ZNAČKA text, APRSM, del, join).
-- **APRS nety** (nahoře ve Službách): seznam netů z aprsnets.com – které právě běží, kolik je přihlášených, kdy začíná
+- **APRS nety** (ve Službách › Sítě a skupiny): seznam netů z aprsnets.com – které právě běží, kolik je přihlášených, kdy začíná
   další. *Přihlásit se* připraví zprávu netu do konverzace (místo „tvého města“ doplní lokátor), stačí ji odeslat.
-- **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
-  vloží do zprávy.
+- **Služby**: služby APRS, které odpovídají na zprávu, ve skupinách – Stanice (FIND, WHOIS, ECHOMY), Počasí (WXNOW,
+  WXBOT), Čas a obloha (UTC, přelety satelitů), Převaděče (REPEAT), Pošta (EMAIL-2, MAILMY, MAIL, QRX, Winlink) a Sítě
+  a skupiny (aprsnets.com, ANSRVR, CQSRVR). Každá má řádek popisu, podrobnosti pod ⓘ a všechny své příkazy: klepnutím se
+  jednoduchý příkaz vloží do zprávy; příkaz s parametry (…) otevře malý formulář – slova, která služba zná, k výběru
+  (den a druh předpovědi u WXBOT, pásmo a vlastnosti u REPEAT…) a pole pro zbytek (místo, značka, adresa) – se zprávou,
+  jak odejde, a její délkou. FIND a WHOIS nabízejí i stanice, kterým jsi nedávno psal. V konverzaci se službou jsou její příkazy tlačítka nad polem zprávy.
 - **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Zprávy*; do éteru jdou jen tři
   jeho znaky), seznam, čtení, odpověď a psaní e-mailů.
 - **Notifikace**: na Androidu i na pozadí, na počítači když okno není vepředu.

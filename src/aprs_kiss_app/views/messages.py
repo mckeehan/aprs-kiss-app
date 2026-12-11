@@ -16,7 +16,8 @@ from aprs_kiss_core.config import VERSION
 from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
 from aprs_kiss_core import aprsfi, units, winlink
-from aprs_kiss_core.services import SERVICES
+from aprs_kiss_core import services as services_mod
+from aprs_kiss_core.services import Command, Service
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
 from .. import theme
@@ -24,6 +25,7 @@ from .base import (View, ViaPicker, bearing, clock, stamp, with_days, distance_k
                    position_menu, template_menu)
 
 MAX_TEXT = 67  # APRS message text limit
+FORM_WIDTH = 400  # a service command's form (its lists as wide as its fields)
 STATE_ICONS = {
     "pending": (ft.Icons.SCHEDULE, ft.Colors.ON_SURFACE_VARIANT),
     "sent": (ft.Icons.DONE, ft.Colors.ON_SURFACE_VARIANT),  # sent, nothing heard back yet
@@ -73,6 +75,8 @@ class MessagesView(View):
         # …or to one of the message groups monitored (Settings › Messaging): a tap opens its conversation
         self.group_row = ft.Row(wrap=True, spacing=6, run_spacing=6, visible=False,
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        # in a conversation with a service (FIND, REPEAT…): its commands, a tap puts one in the text
+        self.svc_bar = ft.Row(wrap=True, spacing=6, run_spacing=6, visible=False)
         self.text = ft.TextField(hint_text=self.t("text"), dense=True, on_submit=self._send,
                                  multiline=True, min_lines=1, max_lines=3, shift_enter=True,
                                  on_change=self._count)
@@ -142,6 +146,7 @@ class MessagesView(View):
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
                 self.to,
                 self.group_row,
+                self.svc_bar,
                 self.text,
                 ft.Row([self.via, position_menu(self.app, self._insert_position),
                         template_menu(self.app, self._insert_position,
@@ -311,6 +316,7 @@ class MessagesView(View):
             self.group_row.visible = False
         self.text.hint_text = (self.t("msg_to_group_hint", group=self.selected) if self._is_group(self.selected)
                                else self.t("text"))
+        self._svc_show()
         if getattr(self.engine, "_loaded", False) and self.unread.keys() - groups.keys():  # conversations gone
             self.unread = {c: n for c, n in self.unread.items() if c in groups}
             self._save_unread()
@@ -813,39 +819,201 @@ class MessagesView(View):
     # ─── services that answer a message (FIND, REPEAT, WXNOW, UTC, satellites, e-mail) ─────
 
     def _services(self, _e=None) -> None:
-        """A list of the services; a command opens the conversation with it put in the message field,
-        ready to send (or to finish: a callsign, an address)."""
+        """The services in groups (folded: a phone shows them all at once); each with its line, its details under
+        (i), and its commands. A plain command opens the conversation with it in the message field, ready to send;
+        one with arguments (a place, a day, a callsign…) opens a small form first."""
         t = self.t
 
-        def use(call: str, command: str):
-            async def go(_e) -> None:
-                self.app.pop_dialog()
+        def use(call: str):
+            async def put(text: str) -> None:
                 self.compose_to(call)
-                self.text.value = command
-                self._count()
-                await self.text.focus()
-            return go
+                await self._put_command(text)
+            return put
 
-        rows: list[ft.Control] = []
-        for svc in SERVICES:
-            buttons = [ft.OutlinedButton(command.strip() or t("svc_type"), on_click=use(svc.call, command),
-                                         style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10)))
-                       for command in svc.commands]
-            rows.append(ft.Column([
-                ft.Text(svc.call, weight=ft.FontWeight.BOLD, font_family="monospace", selectable=True),
-                ft.Text(t(svc.key), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                ft.Row(buttons, wrap=True, spacing=6, run_spacing=4),
-            ], tight=True, spacing=4))
-        nets_btn = ft.FilledTonalButton(t("nets_open"), icon=ft.Icons.GROUPS,
-                                        on_click=lambda _e: (self.app.pop_dialog(), self.app.page.run_task(self._nets)))
+        def row(svc: Service) -> ft.Control:
+            details = ft.Text(t(svc.key), size=12, color=ft.Colors.ON_SURFACE_VARIANT, visible=False, selectable=True)
+
+            def toggle(_e) -> None:
+                details.visible = not details.visible
+                self.app.update_shown()
+
+            return ft.Column([
+                ft.Row([ft.Text(svc.call, weight=ft.FontWeight.BOLD, font_family="monospace", selectable=True),
+                        ft.Text(t(svc.key + "_s"), size=12, color=ft.Colors.ON_SURFACE_VARIANT, expand=True),
+                        ft.IconButton(ft.Icons.INFO_OUTLINE, icon_size=18, tooltip=t("svc_details"), on_click=toggle,
+                                      style=ft.ButtonStyle(padding=ft.Padding.all(4)))],
+                       spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                details,
+                ft.Row(self._command_buttons(svc, use(svc.call), close=True), wrap=True, spacing=6, run_spacing=4),
+            ], tight=True, spacing=2)
+
+        sections: list[ft.Control] = []
+        for group, members in services_mod.grouped():
+            controls: list[ft.Control] = [row(s) for s in members]
+            if group == "groups":  # the nets of aprsnets.com: a screen of their own, first among the groups
+                controls.insert(0, ft.FilledTonalButton(
+                    t("nets_open"), icon=ft.Icons.GROUPS,
+                    on_click=lambda _e: (self.app.pop_dialog(), self.app.page.run_task(self._nets))))
+            sections.append(ft.ExpansionTile(
+                title=ft.Text(t(f"svc_g_{group}"), weight=ft.FontWeight.BOLD),
+                subtitle=ft.Text(" · ".join(s.call for s in members), size=12, font_family="monospace",
+                                 color=ft.Colors.ON_SURFACE_VARIANT),
+                controls=[ft.Column(controls, tight=True, spacing=12)],
+                controls_padding=ft.Padding.only(left=12, right=4, bottom=10),
+                tile_padding=ft.Padding.symmetric(horizontal=4), dense=True,
+                expanded_cross_axis_alignment=ft.CrossAxisAlignment.STRETCH))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("services_title")),
-            content=ft.Container(ft.Column([nets_btn, ft.Text(t("services_hint"), size=12), *rows], tight=True,
-                                           spacing=14),
+            content=ft.Container(ft.Column([ft.Text(t("services_hint"), size=12), *sections], tight=True, spacing=4),
                                  width=480),
             scrollable=True,
             actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
+
+    def _command_label(self, command: Command) -> str:
+        """A command's button: its label (translated when a key), its word, or its first argument's name; "…" when
+        it has arguments to fill in."""
+        if command.label:
+            label = self.t(command.label) if command.label.startswith("svc_") else command.label
+        elif command.text.strip():
+            label = command.text.strip()
+        else:
+            label = self.t(f"svc_p_{command.slots[0].name}")
+        return label + "…" if command.slots else label
+
+    def _command_buttons(self, svc: Service, put, close: bool = False) -> list[ft.Control]:
+        """A service's commands as buttons, and for FIND and WHOIS the stations messaged lately. put(text) is awaited
+        with the message to put in the field; close: the Services dialog is closed first."""
+        style = ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10))
+        commands = list(svc.commands)
+        if svc.recent:
+            commands += [Command(call) for call in services_mod.recent_partners(self._partners())]
+
+        def handler(command: Command):
+            async def go(_e) -> None:
+                if close:
+                    self.app.pop_dialog()
+                if command.slots:
+                    self._command_form(svc, command, put)
+                else:
+                    await put(command.build())
+            return go
+
+        return [ft.OutlinedButton(self._command_label(command), on_click=handler(command), style=style,
+                                  tooltip=command.build() if command.label and not command.slots else None)
+                for command in commands]
+
+    def _command_form(self, svc: Service, command: Command, put) -> None:
+        """A command's arguments: a list of the words the service knows, or a field to type; the message as it will
+        go below, with its length. Use puts it into the message field."""
+        t = self.t
+        values: dict[str, str] = {s.name: s.default for s in command.slots}
+        preview = ft.Text(font_family="monospace", selectable=True)
+        length = ft.Text(size=12)
+        use_btn = ft.FilledButton(t("svc_use"), icon=ft.Icons.EDIT_NOTE)
+
+        def changed(_e=None) -> None:
+            text = command.build(values)
+            preview.value = f"{svc.call}: {text}"
+            length.value = f"{len(text)}/{services_mod.MAX_TEXT}"
+            too_long = len(text) > services_mod.MAX_TEXT
+            length.color = ft.Colors.ERROR if too_long else ft.Colors.ON_SURFACE_VARIANT
+            use_btn.disabled = bool(command.missing(values)) or not text or too_long
+            self.app.update_shown()
+
+        def setter(name: str):
+            def set_(e) -> None:
+                values[name] = e.control.value or ""
+                changed()
+            return set_
+
+        fields: list[ft.Control] = []
+        first_text: ft.TextField | None = None
+        for slot in command.slots:
+            label = t(f"svc_p_{slot.name}") + ("" if slot.required else f" ({t('svc_optional')})")
+            if slot.multi:  # several at once: a chip each
+                def flip(name: str, word: str):
+                    def go(e) -> None:
+                        words = values.get(name, "").split()
+                        words = [w for w in words if w != word] if word in words else [*words, word]
+                        values[name] = " ".join(words)
+                        e.control.selected = word in words
+                        changed()
+                    return go
+                fields.append(ft.Column([ft.Text(label, size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                                         ft.Row([ft.Chip(label=ft.Text(slot.prefix + w), on_select=flip(slot.name, w))
+                                                 for w in slot.choices], wrap=True, spacing=4, run_spacing=4)],
+                                        tight=True, spacing=4))
+            elif slot.choices:
+                options = ([] if slot.required else [ft.DropdownOption(key="", text="—")]) + \
+                          [ft.DropdownOption(key=w, text=w) for w in slot.choices]
+                fields.append(ft.Dropdown(label=label, options=options, value=slot.default or "", dense=True,
+                                          width=FORM_WIDTH, on_select=setter(slot.name)))
+            else:
+                field = ft.TextField(label=label, hint_text=slot.hint, dense=True, on_change=setter(slot.name),
+                                     capitalization=ft.TextCapitalization.CHARACTERS if slot.upper else None)
+                first_text = first_text or field
+                fields.append(field)
+                if slot.name == "call":  # a callsign: the stations messaged lately, a tap each
+                    calls = services_mod.recent_partners(self._partners())
+                    if calls:
+                        def pick(f: ft.TextField, name: str, call: str):
+                            def go(_e) -> None:
+                                f.value = values[name] = call
+                                changed()
+                            return go
+                        fields.append(ft.Row([ft.TextButton(c, on_click=pick(field, slot.name, c)) for c in calls],
+                                             wrap=True, spacing=2, run_spacing=0))
+
+        async def use(_e) -> None:
+            text = command.build(values)
+            self.app.pop_dialog()
+            await put(text)
+
+        use_btn.on_click = use
+        changed()
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(f"{svc.call} · {self._command_label(command).rstrip('…')}"),
+            content=ft.Container(ft.Column([*fields, ft.Divider(height=8), preview, length], tight=True, spacing=10,
+                                           horizontal_alignment=ft.CrossAxisAlignment.STRETCH), width=FORM_WIDTH),
+            scrollable=True,
+            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.pop_dialog()), use_btn],
+        ))
+        if first_text is not None:
+            async def focus() -> None:
+                await asyncio.sleep(0.3)
+                with contextlib.suppress(Exception):
+                    await first_text.focus()
+            self.app.page.run_task(focus)
+
+    def _partners(self) -> list[str]:
+        """The stations messaged lately, newest first (not the message groups)."""
+        return [call for call in self._grouped() if not self._is_group(call)]
+
+    async def _put_command(self, text: str) -> None:
+        """A service's command into the message field, ready to send."""
+        self.text.value = text
+        self._count()
+        # a moment for the dialog to close and (on a phone) the conversation to come up: a field not on screen
+        # yet never answers focus (Flet waits 10 s and fails); the command is in the field either way
+        await asyncio.sleep(0.3)
+        with contextlib.suppress(Exception):
+            await self.text.focus()
+
+    def _svc_show(self) -> None:
+        """In a conversation with a service (not Winlink: it has its own bar), its commands as buttons above the
+        message field, and its line as the field's hint."""
+        party = self.selected or ((self.to.value or "") if self.to.visible else "")
+        svc = services_mod.find(party)
+        if svc is None or winlink.is_gateway(svc.call):
+            self.svc_bar.visible = False
+            return
+        key = (svc.call, tuple(self._partners()[:8]) if svc.recent else ())
+        if self.svc_bar.data != key:  # built again only for another service (or other stations messaged lately)
+            self.svc_bar.data = key
+            self.svc_bar.controls = self._command_buttons(svc, self._put_command)
+        self.svc_bar.visible = True
+        self.text.hint_text = self.t(svc.key + "_s")
 
     async def _nets(self) -> None:
         """The APRS nets of aprsnets.com: which are on now, how many checked in; check in with one message."""
