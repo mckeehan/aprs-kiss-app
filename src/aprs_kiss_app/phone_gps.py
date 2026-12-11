@@ -10,6 +10,10 @@ foreground service keeps the app alive. That stream is then passive and its fixe
 To spare the battery, the service holds its Wi-Fi lock only for connections inside the local network,
 and asks for fixes less often while neither the tracker nor navigation runs. Without background running,
 a stream nothing needs is stopped while the app is off screen.
+
+iOS has no such service: it keeps an app running off screen only while it follows the location (the
+"location" background mode, with the blue indicator). The stream asks for as little as it can (see
+ios_settings): GPS-class fixes only while the tracker or navigation runs.
 """
 
 from __future__ import annotations
@@ -27,6 +31,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 RETRY_SECONDS = 15  # location switched off or permission refused: look again this often
+# iOS (no interval there, only how exact and how far apart): fixes for the map and a beacon, and the least
+# that keeps the app running
+IOS_CALM_METERS = 25
+IOS_IDLE_METERS = 1000
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 GUIDING_SECONDS = 10  # in the background service, the tracker or navigation running: a fix this often
 CALM_SECONDS = 20  # …neither of them: often enough for the map and to notice that you drive
@@ -60,8 +68,9 @@ class PhoneGps:
 
     @property
     def background(self) -> bool:
-        """Android: keep running when the app is not on screen (a foreground service with a notification)."""
-        return self.app.android and self.app.engine.config.run_background
+        """Keep running when the app is not on screen: Android with a foreground service and its notification,
+        iOS by following the location in the background (the blue indicator)."""
+        return (self.app.android or self.app.ios) and self.app.engine.config.run_background
 
     @property
     def following(self) -> bool:
@@ -95,6 +104,8 @@ class PhoneGps:
         import flet as ft  # noqa: PLC0415
         import flet_geolocator as fg  # noqa: PLC0415
 
+        if self.app.ios:
+            return ios_settings(fg, bool(self.background), self.following, self.guiding)
         if not self.background:
             return fg.GeolocatorConfiguration(accuracy=fg.GeolocatorPositionAccuracy.HIGH, distance_filter=0)
         t = self.app.t
@@ -216,7 +227,7 @@ class PhoneGps:
             self._push(first)
 
     def _restyle_soon(self) -> None:
-        if self.background:
+        if self.background and self.app.android:
             self.app.page.run_task(self._restyle)
 
     async def _restyle(self) -> None:
@@ -276,6 +287,37 @@ class PhoneGps:
         self.running = False
         self._stop()
         self.sync(delay=RETRY_SECONDS)
+
+
+def ios_settings(fg, background: bool, following: bool, guiding: bool):
+    """iOS position-stream settings. iOS keeps the app running off screen while this stream runs with
+    background updates allowed, so it costs battery all that time: it asks for GPS-class fixes only while the
+    tracker or navigation needs them. Otherwise:
+
+    - following (the phone's GPS is "my position"): about 100 m, mostly from Wi-Fi and the mobile network,
+      a fix every 25 m moved – enough for the map and a fixed or slow station's beacon;
+    - not following (another position source; the stream only keeps the app running): about 3 km and a fix
+      every kilometre, the cheapest iOS has.
+
+    Never paused by iOS when standing still: a paused app is suspended and comes back only when opened.
+    Without background running no background updates, so iOS stops the stream when the app leaves the
+    screen, as before."""
+    if not background:
+        return fg.GeolocatorIosConfiguration(accuracy=fg.GeolocatorPositionAccuracy.HIGH, distance_filter=0,
+                                             allow_background_location_updates=False)
+    if following and guiding:
+        accuracy, meters = fg.GeolocatorPositionAccuracy.HIGH, 0
+    elif following:
+        accuracy, meters = fg.GeolocatorPositionAccuracy.MEDIUM, IOS_CALM_METERS
+    else:
+        accuracy, meters = fg.GeolocatorPositionAccuracy.LOWEST, IOS_IDLE_METERS
+    return fg.GeolocatorIosConfiguration(
+        accuracy=accuracy, distance_filter=meters,
+        activity_type=fg.GeolocatorIosActivityType.OTHER,
+        pause_location_updates_automatically=False,
+        show_background_location_indicator=True,
+        allow_background_location_updates=True,
+    )
 
 
 _BACKGROUND_SETTINGS = None

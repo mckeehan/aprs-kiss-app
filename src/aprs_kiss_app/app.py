@@ -1810,6 +1810,10 @@ class App:
     def android(self) -> bool:
         return self.page.platform == ft.PagePlatform.ANDROID
 
+    @property
+    def ios(self) -> bool:
+        return self.page.platform == ft.PagePlatform.IOS
+
     def _self_update(self) -> bool:
         """The built Windows app installs the update itself (after asking); elsewhere the release page opens."""
         if self.page.web or distribution.store_updates():
@@ -2223,7 +2227,7 @@ class App:
             return android_notify.notify(title, text, self.t("messages"), channel=android_notify.MESSAGES_CHANNEL,
                                          nid=nid, silent=True, sub=sub, number=unread)  # the app beeps itself
         if self.mobile or getattr(self.page, "web", False):
-            return False  # iOS: the app does not run in the background; a browser: no system of ours
+            return False  # iOS: no notifications of ours (yet), even running in the background; a browser: none
         return desktop_notify.notify(title, f"{text}\n{sub}" if sub else text,
                                      {android_notify.CHAT_ID: "chat", android_notify.OTA_MSG_ID: "ota"}.get(nid, "message"))
 

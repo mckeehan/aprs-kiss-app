@@ -115,8 +115,12 @@ actions = ["android.hardware.usb.action.USB_DEVICE_ATTACHED"]
 
 [tool.flet.ios.info]
 NSCameraUsageDescription = "A photo to send over packet radio (Files)."
-NSLocationWhenInUseUsageDescription = "Your position for the map and the APRS beacon, when Settings › GPS uses the phone's GPS."
+NSLocationWhenInUseUsageDescription = "Your position for the map and the APRS beacon, when Settings › GPS uses the phone's GPS. With Settings › App › Keep running in the background, also while the app is not on screen."
 NSBluetoothAlwaysUsageDescription = "A TNC or radio over Bluetooth LE (Settings › Connection)."
+# Settings › App › Keep running in the background: iOS keeps an app running off screen only while it follows
+# the location ("location"; the blue indicator shows it), and delivers a Bluetooth LE TNC's packets to it
+# ("bluetooth-central"). aprs_kiss_app/phone_gps.py keeps the stream coarse unless the tracker needs more.
+UIBackgroundModes = ["location", "bluetooth-central"]
 
 # Android: pyjnius reaches the USB host API for a TNC on the phone's USB port (aprs_kiss_core/android_usb.py)
 [tool.flet.android]
