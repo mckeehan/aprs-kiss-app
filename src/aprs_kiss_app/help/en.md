@@ -175,11 +175,15 @@ aprs.fi show it on its own, not as your station.
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
 - **Spot**: announce a SOTA, POTA, WWFF, GMA, castle, lighthouse… activation via APRS2SOTA, Camilla or APSPOT.
 - **MAIL** (aprs.wiki/mail) in Services: mail and groups between APRS stations (@CALL text, APRSM, del, join).
-- **APRS nets** (at the top of Services): the nets of aprsnets.com – which are on now, how many checked in, when the
+- **APRS nets** (in Services › Nets and groups): the nets of aprsnets.com – which are on now, how many checked in, when the
   next starts. *Check in* puts the net's message ready in the conversation (your locator for your town); just send it.
-- **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, a weather report station (weather at your
-  position or in a city, earthquakes near you, HF bands), satellite passes, MAILMY – a tap puts the command in the
-  message.
+- **Services**: the APRS services that answer a message, in groups – Stations (FIND, WHOIS, ECHOMY), Weather
+  (WXNOW, WXBOT, a weather report station: weather at your position or in a city, earthquakes near you, HF bands), Time and sky (UTC, satellite passes), Repeaters (REPEAT), Mail (EMAIL-2, MAILMY, MAIL, QRX,
+  Winlink) and Nets and groups (aprsnets.com, ANSRVR, CQSRVR). Each has a line, its details under ⓘ, and all its commands:
+  a tap puts a plain command in the message; one with arguments (…) opens a small form – the words the service knows
+  to pick from (WXBOT's day and forecast, REPEAT's band and features…) and fields for the rest (a place, a callsign,
+  an address) – with the message as it will go and its length. FIND and WHOIS also offer the stations you wrote to
+  lately. In a conversation with a service its commands are buttons above the message field.
 - **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Messaging*; only three of its
   characters go on air), list, read, reply to and write e-mails.
 - **Notifications**: on Android also in the background, on a computer when the window is not in front.
