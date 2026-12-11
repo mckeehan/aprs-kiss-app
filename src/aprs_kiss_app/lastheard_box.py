@@ -15,7 +15,7 @@ from aprs_kiss_core import units
 from . import theme
 from .legend import symbol_icon
 from .symbols import emoji
-from .views.base import bearing, bearing_deg, clock, distance_km, distance_short
+from .views.base import bearing, bearing_deg, distance_km, distance_short
 
 if TYPE_CHECKING:
     from .app import App
@@ -83,7 +83,7 @@ class LastHeardBox:
                                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
                           + ([ft.Text(under, size=11, color=dim, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
                              if under else []), spacing=0, tight=True, expand=True),
-                ft.Text(clock(self.heard.get("at")).rsplit(":", 1)[0] if self.heard.get("at") else "", color=dim),
+                ft.Text(units.current.time_text(self.heard["at"]) if self.heard.get("at") else "", color=dim),
                 ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("lh_close"), on_click=self._close)]
         rows.append(ft.Row(head, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER))
 
@@ -163,7 +163,7 @@ class LastHeardBox:
         ], spacing=4, tight=True)
 
     def _way(self) -> str:
-        """"via N4DRO-1, KJ6HI-1", "direct", "… › iGate W4XYZ-10" or "APRS-IS"."""
+        """"via N1CALL-1, N2CALL-1", "direct", "… › iGate N1CALL-10" or "APRS-IS"."""
         t, h = self.app.t, self.heard
         digis, igate = h.get("digis") or [], h.get("igate") or ""
         if h.get("via") == "is" and not igate and not digis:

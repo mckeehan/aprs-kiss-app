@@ -18,9 +18,9 @@ MYCALL = "OK1SIM-7"
 
 class RouteTest(unittest.TestCase):
     def test_digipeaters_that_relayed_it(self):
-        self.assertEqual(lastheard.route(["N4DRO-1", "KJ6HI-1*"]), (["N4DRO-1", "KJ6HI-1"], ""))
-        self.assertEqual(lastheard.route(["N4DRO-1*", "WIDE2-1"]), (["N4DRO-1"], ""))  # the rest not used yet
-        self.assertEqual(lastheard.route(["N4DRO-1", "WIDE1*", "KJ6HI-1", "WIDE2*"]), (["N4DRO-1", "KJ6HI-1"], ""))
+        self.assertEqual(lastheard.route(["N1CALL-1", "N2CALL-1*"]), (["N1CALL-1", "N2CALL-1"], ""))
+        self.assertEqual(lastheard.route(["N1CALL-1*", "WIDE2-1"]), (["N1CALL-1"], ""))  # the rest not used yet
+        self.assertEqual(lastheard.route(["N1CALL-1", "WIDE1*", "N2CALL-1", "WIDE2*"]), (["N1CALL-1", "N2CALL-1"], ""))
 
     def test_direct(self):
         self.assertEqual(lastheard.route(["WIDE1-1", "WIDE2-1"]), ([], ""))  # asked for, nobody relayed it
@@ -29,10 +29,10 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(lastheard.route(["WIDE2*"]), ([], ""))  # a digipeater that does not put its callsign in
 
     def test_over_the_internet(self):
-        self.assertEqual(lastheard.route(["KJ6HI-1*", "WIDE2-1", "qAR", "W4XYZ-10"]), (["KJ6HI-1"], "W4XYZ-10"))
-        self.assertEqual(lastheard.route(["WIDE1-1", "qAo", "W4XYZ-10"]), ([], "W4XYZ-10"))
+        self.assertEqual(lastheard.route(["N2CALL-1*", "WIDE2-1", "qAR", "N1CALL-10"]), (["N2CALL-1"], "N1CALL-10"))
+        self.assertEqual(lastheard.route(["WIDE1-1", "qAo", "N1CALL-10"]), ([], "N1CALL-10"))
         self.assertEqual(lastheard.route(["TCPIP*", "qAC", "T2USA"]), ([], ""))  # sent straight to the internet
-        self.assertEqual(lastheard.route(["qAS", "AE5PL-WX"]), ([], ""))
+        self.assertEqual(lastheard.route(["qAS", "N0CALL-WX"]), ([], ""))
 
     def test_which_packets_count(self):
         self.assertFalse(lastheard.counts("off", "rf"))
@@ -57,24 +57,24 @@ class EngineTest(unittest.TestCase):
 
     def test_off_by_default(self):
         self.assertEqual(Config().validate().last_heard_box, "off")
-        self.hear("W4DJY-9>APK004,N4DRO-1,KJ6HI-1*:=3609.60N/08646.80W>In Service")
+        self.hear("N0CALL-9>APK004,N1CALL-1,N2CALL-1*:=3609.60N/08646.80W>In Service")
         self.assertEqual(self.events, [])
 
     def test_by_radio(self):
         self.engine.config.last_heard_box = "rf"
-        self.hear("W4DJY-9>APK004,N4DRO-1,KJ6HI-1*:=3609.60N/08646.80W>146.520MHz Now Monitoring!")
+        self.hear("N0CALL-9>APK004,N1CALL-1,N2CALL-1*:=3609.60N/08646.80W>146.520MHz Now Monitoring!")
         self.assertEqual(len(self.events), 1)
-        self.assertEqual(self.events[0]["call"], "W4DJY-9")
-        self.assertEqual(self.events[0]["digis"], ["N4DRO-1", "KJ6HI-1"])
-        self.hear("N0ABC>APRS,TCPIP*,qAC,T2USA:=3600.00N/08600.00W-internet", via="is")
+        self.assertEqual(self.events[0]["call"], "N0CALL-9")
+        self.assertEqual(self.events[0]["digis"], ["N1CALL-1", "N2CALL-1"])
+        self.hear("N2CALL>APRS,TCPIP*,qAC,T2USA:=3600.00N/08600.00W-internet", via="is")
         self.assertEqual(len(self.events), 1)  # only by radio
 
     def test_radio_and_internet(self):
         self.engine.config.last_heard_box = "all"
-        self.hear("N0ABC>APRS,WIDE1-1,qAR,W4XYZ-10:=3600.00N/08600.00W-gated", via="is")
-        self.assertEqual(self.events[-1]["igate"], "W4XYZ-10")
+        self.hear("N2CALL>APRS,WIDE1-1,qAR,N1CALL-10:=3600.00N/08600.00W-gated", via="is")
+        self.assertEqual(self.events[-1]["igate"], "N1CALL-10")
         self.assertEqual(self.events[-1]["via"], "is")
-        self.hear("N0ABC>APRS,WIDE1-1:;LEADER   *111111z3600.00N/08600.00W- an object")
+        self.hear("N2CALL>APRS,WIDE1-1:;LEADER   *111111z3600.00N/08600.00W- an object")
         self.assertEqual(self.events[-1]["call"], "LEADER")
 
     def test_not_our_own(self):

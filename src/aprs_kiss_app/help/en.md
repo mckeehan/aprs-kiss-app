@@ -624,7 +624,7 @@ station or object heard – as a Kenwood radio shows it. Its symbol and callsign
 *Kenwood TH-D72*, or whose object it is), the time, how far and which way from you (the red
 arrow), its speed and course, the Mic-E status (*[In Service]*, EMERGENCY in red), a weather station's readings
 (rain, temperature, wind direction and speed, pressure, humidity; --- for what it does not send), the comment, and the way it came:
-the digipeaters that relayed it (*via N4DRO-1, KJ6HI-1*, or *direct*) and, over the internet, the iGate. *Details*
+the digipeaters that relayed it (*via N1CALL-1, N2CALL-1*, or *direct*) and, over the internet, the iGate. *Details*
 opens the station, *Message* writes to it (not to an object). *Stations heard by radio* or *Heard by radio or
 internet* (busy: over the internet a station comes every few seconds). Only stations and objects with a position
 show (not services such as ANSRVR, heard only by their messages). × hides it until the next station is heard.

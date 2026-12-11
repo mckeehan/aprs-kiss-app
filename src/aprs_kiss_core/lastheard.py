@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-MODES = ("off", "rf", "all")
+MODES = ("off", "rf", "all")  # Config.last_heard_box: none, heard by radio, by radio and over the internet
 # Only stations and objects with a known position count (Engine._station_heard): ANSRVR and other services heard
-# only by their messages or status would make an empty box.  # Config.last_heard_box: none, heard by radio, by radio and over the internet
+# only by their messages or status would make an empty box.
 
 # the way asked for, not a station: WIDE2-1, WIDE1*, TRACE3-3, RELAY, TEMP1-1, a state's NC2-2 …
 _GENERIC = re.compile(r"(WIDE|TRACE|RELAY|TEMP|ECHO|GATE)\d?(-\d{1,2})?|[A-Z]{2}\d-\d|TCPIP|TCPXX|NOGATE|RFONLY")
@@ -25,8 +25,8 @@ def counts(mode: str, via: str) -> bool:
 
 def route(path: list[str] | tuple[str, ...] | None) -> tuple[list[str], str]:
     """The digipeaters that relayed a packet and the iGate that took it to the internet ("" if none or heard
-    straight off the internet). ["N4DRO-1*", "WIDE2-1"] → (["N4DRO-1"], ""); ["KJ6HI-1", "WIDE1*", "qAR",
-    "W4XYZ-10"] → (["KJ6HI-1"], "W4XYZ-10")."""
+    straight off the internet). ["N1CALL-1*", "WIDE2-1"] → (["N1CALL-1"], ""); ["N2CALL-1", "WIDE1*", "qAR",
+    "N1CALL-10"] → (["N2CALL-1"], "N1CALL-10")."""
     path = [str(p).strip() for p in (path or []) if str(p).strip()]
     igate = ""
     for i, hop in enumerate(path):
