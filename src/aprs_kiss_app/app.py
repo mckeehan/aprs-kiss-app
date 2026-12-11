@@ -382,6 +382,9 @@ class App:
             target = ("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings"
             self.select(target if self.has_view(target) else "settings")
         self.toast(self.t("saved"))
+        for v in self.views:  # the last-heard box turned on or off
+            if v.key == "map" and v.built:
+                v.last_box.sync()
         self.refresh_now()
         if shared.engine():  # the station server: other browsers show the new settings too
             for other in [a for a in _LIVE_APPS if a is not self and not a._closing]:

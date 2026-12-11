@@ -619,6 +619,16 @@ without saving asks, and *Discard* brings the saved look back.
 Language (20), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
 format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.
 
+**Last heard box** (off unless chosen): a small box in the map's bottom left corner, always the same size, with the last
+station or object heard – as a Kenwood radio shows it. Its symbol and callsign (and under it the radio or program it sends with, e.g.
+*Kenwood TH-D72*, or whose object it is), the time, how far and which way from you (the red
+arrow), its speed and course, the Mic-E status (*[In Service]*, EMERGENCY in red), a weather station's readings
+(rain, temperature, wind direction and speed, pressure, humidity; --- for what it does not send), the comment, and the way it came:
+the digipeaters that relayed it (*via N4DRO-1, KJ6HI-1*, or *direct*) and, over the internet, the iGate. *Details*
+opens the station, *Message* writes to it (not to an object). *Stations heard by radio* or *Heard by radio or
+internet* (busy: over the internet a station comes every few seconds). Only stations and objects with a position
+show (not services such as ANSRVR, heard only by their messages). × hides it until the next station is heard.
+
 **After the start** (computers and the Raspberry Pi only): what the app does right after it starts – *As it was left*
 (the default; tracker, digipeater, iGate and BBS remember being on), *Tracker*, *Digipeater*, *iGate*, *Digipeater
 and iGate* or *BBS SERVER*. Tracker, digipeater and BBS switch Transmit on too; the iGate only when it sends

@@ -603,6 +603,16 @@ Jazyk (20 jazyků), vzhled (světlý / tmavý / podle systému), menu schované 
 hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a
 nabídka beta verzí pro testery.
 
+**Okénko naposledy slyšené** (vypnuté, dokud si ho nezvolíš): malé okénko vždy stejné velikosti v levém dolním rohu
+mapy s naposledy slyšenou stanicí nebo objektem – jak ho ukazuje rádio Kenwood. Symbol a značka (pod ní rádio nebo program, kterým vysílá,
+např. *Kenwood TH-D72*, nebo čí je to objekt), čas, jak daleko a kterým
+směrem od tebe (červená šipka), rychlost a kurz, stav Mic-E (*[In Service]*, EMERGENCY červeně), údaje meteostanice (srážky,
+teplota, směr a rychlost větru, tlak, vlhkost; --- za to, co neposílá), komentář a cesta,
+kudy přišel: digipeatery, které ho předaly (*přes N4DRO-1, KJ6HI-1*, nebo *přímo*), a přes internet iGate.
+*Podrobnosti* otevřou stanici, *Zpráva* jí napíše (objektu ne). *Stanice slyšené rádiem* nebo *Slyšené rádiem nebo
+internetem* (rušné: přes internet přijde stanice každých pár sekund). Ukazují se jen stanice a objekty s polohou
+(ne služby jako ANSRVR, slyšené jen podle zpráv). × ho schová do další slyšené stanice.
+
 **Po spuštění** (jen počítač a Raspberry Pi): co aplikace udělá hned po startu – *Jak to bylo naposledy* (výchozí;
 tracker, digipeater, iGate i BBS si pamatují, že byly zapnuté), *Tracker*, *Digipeater*, *iGate*, *Digipeater a
 iGate* nebo *BBS SERVER*. Tracker, digipeater a BBS zapnou i vysílání; iGate jen tehdy, když posílá zprávy
