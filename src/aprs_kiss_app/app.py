@@ -1241,10 +1241,12 @@ class App:
             call = item["call"]
             text = self._sos_text(item) + (" " + self.t("sos_more", n=len(waiting) - 1) if len(waiting) > 1 else "")
             white = ft.Colors.WHITE
-            bar.content = ft.Row([
+            head = [
                 ft.Icon(ft.Icons.EMERGENCY, color=white),
                 ft.Text(text, color=white, weight=ft.FontWeight.BOLD, expand=True, max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS),
+            ]
+            buttons = [
                 ft.TextButton(self.t("sos_show"), icon=ft.Icons.MAP_OUTLINED,
                               style=ft.ButtonStyle(color=white, icon_color=white),
                               on_click=lambda _e, c=call: self.show_station(c)),
@@ -1252,7 +1254,16 @@ class App:
                                 style=ft.ButtonStyle(bgcolor=white, color=ft.Colors.RED_900),
                                 tooltip=self.t("sos_ack_tip"),
                                 on_click=lambda _e, c=call: self.engine.acknowledge_emergency(c)),
-            ], spacing=8, wrap=self.compact, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+            ]
+            if self.compact:
+                # a phone: the text on its own line, the buttons under it (a wrapping Row is a Flutter
+                # Wrap, which cannot hold the expanded text and greys out the whole screen)
+                bar.content = ft.Column([
+                    ft.Row(head, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    ft.Row(buttons, spacing=8, alignment=ft.MainAxisAlignment.END),
+                ], spacing=4, tight=True)
+            else:
+                bar.content = ft.Row(head + buttons, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         with contextlib.suppress(Exception):  # not on the page yet
             bar.update()
 
