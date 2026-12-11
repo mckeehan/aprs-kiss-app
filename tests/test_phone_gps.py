@@ -24,6 +24,7 @@ class FakeApp:
         self._closing = False
         self.mobile = True
         self.android = False
+        self.ios = False
         self.hidden = False
         self.page = FakePage()
         self.gps = PushedGps(lambda _f: None)
@@ -40,12 +41,24 @@ class FakeApp:
         return key
 
 
+class _FakeIosConfiguration(types.SimpleNamespace):
+    """flet_geolocator.GeolocatorIosConfiguration's defaults (Flet is not installed where the tests run)."""
+
+    def __init__(self, **kw):
+        super().__init__(**{"accuracy": "best", "distance_filter": 0, "activity_type": "other",
+                            "pause_location_updates_automatically": False,
+                            "show_background_location_indicator": False,
+                            "allow_background_location_updates": True, **kw})
+
+
 def _fake_flet_modules(geolocator_cls):
     fake_ft = types.SimpleNamespace(Duration=lambda seconds=0: seconds)
     fake_fg = types.SimpleNamespace(
         Geolocator=geolocator_cls,
         GeolocatorConfiguration=lambda **kw: types.SimpleNamespace(**kw),
-        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", LOWEST="lowest"),
+        GeolocatorIosConfiguration=_FakeIosConfiguration,
+        GeolocatorIosActivityType=types.SimpleNamespace(OTHER="other"),
+        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", MEDIUM="medium", LOWEST="lowest"),
         GeolocatorPermissionStatus=types.SimpleNamespace(DENIED="denied", DENIED_FOREVER="denied_forever", GRANTED="granted"),
     )
     return {"flet": fake_ft, "flet_geolocator": fake_fg}
@@ -315,6 +328,74 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(pg.running)
             self.assertIsNotNone(pg.geo.on_position_change)
             pg.stop()
+
+
+class IosBackgroundTest(unittest.TestCase):
+    """iOS keeps the app running off screen only while it follows the location: the stream asks for as little as
+    it can, GPS-class fixes only while the tracker or navigation runs."""
+
+    def setUp(self):
+        modules = _fake_flet_modules(None)
+        patcher = mock.patch.dict(sys.modules, modules)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.fg = modules["flet_geolocator"]
+        self.app = FakeApp()
+        self.app.ios = True
+        self.pg = phone_gps.PhoneGps(self.app)
+
+    def settings(self):
+        return self.pg._settings()
+
+    def test_off_no_background_updates(self):
+        s = self.settings()
+        self.assertIsInstance(s, self.fg.GeolocatorIosConfiguration)
+        self.assertFalse(s.allow_background_location_updates)  # iOS stops it when the app leaves the screen
+        self.assertFalse(self.pg.background)
+
+    def test_on_rough_unless_guiding(self):
+        fg, conf = self.fg, self.app.engine.config
+        conf.run_background = True
+        self.assertTrue(self.pg.background and self.pg.wanted)
+        s = self.settings()
+        self.assertTrue(s.allow_background_location_updates)
+        self.assertTrue(s.show_background_location_indicator)
+        self.assertFalse(s.pause_location_updates_automatically)  # paused = suspended until opened
+        self.assertEqual((s.accuracy, s.distance_filter),
+                         (fg.GeolocatorPositionAccuracy.MEDIUM, phone_gps.IOS_CALM_METERS))
+        for name, value in (("tracker_on", True), ("nav_target", '{"kind": "place", "lat": 1, "lon": 2}')):
+            setattr(conf, name, value)
+            s = self.settings()
+            self.assertEqual((s.accuracy, s.distance_filter), (fg.GeolocatorPositionAccuracy.HIGH, 0), name)
+            setattr(conf, name, Config().__getattribute__(name))
+
+    def test_on_with_another_gps_only_keeps_the_app_running(self):
+        fg, conf = self.fg, self.app.engine.config
+        conf.run_background, conf.gps_source, conf.tracker_on = True, "serial", True
+        self.assertTrue(self.pg.wanted)  # the stream is wanted although its fixes are not used
+        s = self.settings()
+        self.assertEqual((s.accuracy, s.distance_filter),
+                         (fg.GeolocatorPositionAccuracy.LOWEST, phone_gps.IOS_IDLE_METERS))
+        self.assertTrue(s.allow_background_location_updates)
+
+    def test_keeps_running_off_screen_and_no_android_notification(self):
+        conf = self.app.engine.config
+        conf.run_background = True
+        restyled = []
+        self.app.page = types.SimpleNamespace(run_task=lambda fn, *a: restyled.append(fn))
+        self.pg.running, self.pg.geo = True, types.SimpleNamespace(update=lambda: None)
+        self.app.hidden = True
+        self.pg.screen_changed()
+        self.assertTrue(self.pg.running)
+        self.pg._restyle_soon()
+        self.assertEqual(restyled, [])  # the notification restyling is Android's
+
+    def test_android_unchanged(self):
+        self.app.ios, self.app.android = False, True
+        self.app.engine.config.run_background = True
+        self.assertTrue(self.pg.background)
+        self.app.android = False  # a computer: never
+        self.assertFalse(self.pg.background)
 
 
 if __name__ == "__main__":

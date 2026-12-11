@@ -623,8 +623,11 @@ Pro jedno spuštění (zástupce na ploše, automatický start, systemd) jde re�
 `aprs-kiss --start tracker` (nebo `digi`, `igate`, `digigate`, `bbs`, `last`), totéž pro `aprs-kiss-server`, případně
 proměnnou prostředí `APRS_KISS_START`. Takové spuštění uložené nastavení nezmění.
 
-**Pozadí a obrazovka**: **Běžet na pozadí** (Android): příjem, majáky a zprávy běží i se zamčeným telefonem
-(s notifikací; víc vybíjí baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
+**Pozadí a obrazovka**: **Běžet na pozadí** (Android, iOS): příjem, majáky a zprávy běží i se zamčeným
+telefonem (víc vybíjí baterii). Android po tu dobu ukazuje notifikaci. iOS nechá aplikaci běžet jen dokud sleduje
+polohu, proto svítí modrý ukazatel polohy; kvůli baterii si aplikace od iOS bere jen hrubou polohu (asi 100 m z Wi-Fi
+a mobilní sítě, nebo asi 3 km, když poloha přichází z jiné GPS) a GPS zapíná jen když běží tracker nebo navigace.
+Na iOS aplikace zatím neukazuje vlastní notifikace: nové zprávy počkají v aplikaci. **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
 
 *O aplikaci* ukáže verzi, licenci a poděkování.
 
