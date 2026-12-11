@@ -45,7 +45,7 @@ class MicEComment(unittest.TestCase):
         deviceid.load()  # the database that comes with the app (other tests here put in small ones)
 
     def comment(self, info: str):
-        return parse("KI4HDU-8>SU5W4U,WIDE1-1,WIDE2-1:" + info).get("comment")
+        return parse("N0CALL-8>SU5W4U,WIDE1-1,WIDE2-1:" + info).get("comment")
 
     def test_kenwood_th_d74(self):
         # as received from a TH-D74: altitude after the > prefix, ^ at the end, a CR from the radio
@@ -64,7 +64,7 @@ class MicEComment(unittest.TestCase):
         self.assertEqual(self.comment("`o=Fl \x1c[/plain >text^"), "plain >text^")  # > and ^ inside the text
 
     def test_the_device_is_still_known(self):
-        raw = "KI4HDU-8>SU5W4U,WIDE1-1,WIDE2-1:'o=Fl \x1c[/>\"7\\}testing^\r"
+        raw = "N0CALL-8>SU5W4U,WIDE1-1,WIDE2-1:'o=Fl \x1c[/>\"7\\}testing^\r"
         self.assertEqual(deviceid.from_raw(raw), "Kenwood TH-D74")
 
 
