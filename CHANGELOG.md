@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.4 – 2026-12-11 (beta)
+
+- **Last heard box on the map** (#88, off by default; Settings › App): a small box in the map's bottom left corner
+  with the last station or object heard, as a Kenwood radio shows it – the symbol, the callsign and the radio it
+  sends with, the time, how far and which way, speed and course, the Mic-E status, a weather station's readings,
+  the comment and the way it came (the digipeaters, the iGate). *Details* and *Message* buttons; × hides it until
+  the next station. Stations heard by radio, or by radio and the internet.
+
 ## 2.11.3 – 2026-12-11 (beta)
 
 - **No grey screen when an EMERGENCY bar shows on a phone** (#86): on a narrow screen the bar now has the text on

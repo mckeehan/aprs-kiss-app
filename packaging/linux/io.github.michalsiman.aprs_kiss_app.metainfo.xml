@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.4" date="2026-12-11" type="development">
+      <description>
+        <p>A last heard box on the map, as a Kenwood radio shows it (off by default; Settings › App).</p>
+      </description>
+    </release>
     <release version="2.11.3" date="2026-12-11" type="development">
       <description>
         <p>No grey screen when an EMERGENCY bar shows on a phone; Mic-E comments without the radio's own marks.</p>
