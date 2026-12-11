@@ -506,6 +506,7 @@ TEXTS = {
     'svc_find': "Nơi một đài được nghe lần cuối: gửi hô hiệu của nó. Trả lời thời gian, iGate, khoảng cách và locator.",
     'svc_repeat': "Các trạm lặp gần nhất với beacon vị trí cuối của bạn.",
     'svc_wxnow': "Thời tiết từ trạm thời tiết gần bạn nhất.",
+    'svc_wxreport': "Thời tiết tại vị trí của bạn (WRH) hoặc ở một thành phố (W tên thành phố), động đất gần bạn (?EQ), các băng HF theo một hướng và khoảng cách (?HFR NE 3000). Vị trí của bạn phải có trên aprs.fi. Chỉ một trạm ở Chile: có thể không phải lúc nào cũng trả lời.",
     'svc_utc': "Giờ chính xác (UTC).",
     'svc_sat': "Vệ tinh bay qua bạn (satpass iss, satpass so-50), giờ mặt trời mọc và lặn nơi bạn ở.",
     'svc_mail': "E-mail từ máy vô tuyến: EMAIL địa chỉ nội dung, bao nhiêu tin nhắn tùy cần, rồi SEND. 5 thư mỗi giờ.",

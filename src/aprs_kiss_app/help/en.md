@@ -177,8 +177,9 @@ aprs.fi show it on its own, not as your station.
 - **MAIL** (aprs.wiki/mail) in Services: mail and groups between APRS stations (@CALL text, APRSM, del, join).
 - **APRS nets** (at the top of Services): the nets of aprsnets.com – which are on now, how many checked in, when the
   next starts. *Check in* puts the net's message ready in the conversation (your locator for your town); just send it.
-- **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, satellite passes, MAILMY – a tap puts the
-  command in the message.
+- **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, a weather report station (weather at your
+  position or in a city, earthquakes near you, HF bands), satellite passes, MAILMY – a tap puts the command in the
+  message.
 - **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Messaging*; only three of its
   characters go on air), list, read, reply to and write e-mails.
 - **Notifications**: on Android also in the background, on a computer when the window is not in front.
@@ -445,6 +446,8 @@ a square). **Send speed and course**, **Send altitude**. An EMERGENCY always goe
   write to each other; over VARA FM too. Only while transmitting. Off: the connection is refused. APRS messages are not
   affected, they always come. Receiving files has its own switch on the *Files* screen (it allows connections too).
 - **Answer APRS queries** (?APRS?, ?APRSP, ?APRSS …): the app answers by itself; by radio only while transmitting.
+  ?APRSV gets the app's name and version; ?WX? is answered when one of your objects is a weather station
+  (a WXNOW.TXT file): its weather, read fresh, goes out by radio.
 - **Send messages without accents**: for radios that show only plain letters – "Děkuji" goes out as "Dekuji".
 - **Message retries**: the gaps in seconds between tries until a message is acknowledged, e.g. 30, 60, 120, 240 (1–10
   waits of 10 s to 1 h).

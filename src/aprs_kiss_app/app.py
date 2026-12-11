@@ -1193,7 +1193,8 @@ class App:
         elif kind == "bell":
             self._bell(data["remote"])
         elif kind == "query" and not self._away():
-            code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST"}.get(
+            code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST",
+                    "version": "?APRSV"}.get(
                 data.get("query", ""), data.get("query", ""))
             self.toast(self.t("q_answered", call=data.get("from", ""), query=code))
         self._schedule_flush()

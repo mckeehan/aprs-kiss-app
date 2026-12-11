@@ -221,6 +221,37 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
             await self.settle()
             self.assertEqual(len(self.infos), 1)  # no iGate here: ?IGATE? not answered
 
+    async def test_version(self):
+        from aprs_kiss_core.config import VERSION_LABEL
+        self.message("?APRSV")
+        await self.settle()
+        self.assertEqual(self.sent[-1], ("N0CALL-5", f"APRS & Packet {VERSION_LABEL} (aprs-kiss)", "radio", False))
+        self.message("?APRSV", via="internet", sender="N1CALL")
+        await self.settle()
+        self.assertEqual(self.sent[-1][0], "N1CALL")
+        self.assertEqual(self.sent[-1][2], "internet")
+        self.assertEqual(list(self.engine.messages), [])
+
+    async def test_weather_query(self):
+        with mock.patch("aprs_kiss_core.engine.random.uniform", return_value=0):
+            wx_query = {"from": "N0CALL", "format": "unknown", "text": "?WX?", "raw": "N0CALL>APRS:?WX?"}
+            self.engine._on_packet(wx_query)
+            await self.settle()
+            self.assertEqual(self.infos, [])  # no weather station of ours: not answered
+            with tempfile.TemporaryDirectory() as d:
+                path = pathlib.Path(d) / "WXNOW.TXT"
+                path.write_text("Dec 11 2026 19:30\n272/010g015t045r000p000P000h85b10132\n")
+                self.engine.objects.put("MYWX", 49.7, 13.1, "/_", "home", wx_file=str(path))
+                self.engine.objects.put("OTHER", 49.8, 13.2, "/r", "a repeater")
+                self.engine.query_limiter = __import__("aprs_kiss_core.queries", fromlist=["Limiter"]).Limiter()
+                self.engine._on_packet(wx_query)
+                await self.settle()
+            self.assertEqual(len(self.infos), 1)  # the weather station only, by radio only
+            info, rf, to_is = self.infos[0]
+            self.assertTrue(info.startswith(";MYWX     *"), info)
+            self.assertIn("_272/010g015t045", info)
+            self.assertEqual((rf, to_is), (True, False))
+
     async def test_send_query(self):
         await self.engine.send_query("?WX?")  # weather stations around
         await self.engine.send_query("?APRS?")

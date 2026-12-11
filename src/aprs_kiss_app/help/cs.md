@@ -172,8 +172,8 @@ samostatně, ne jako tvoje stanice.
 - **MAIL** (aprs.wiki/mail) ve Službách: pošta a skupiny mezi stanicemi APRS (@ZNAČKA text, APRSM, del, join).
 - **APRS nety** (nahoře ve Službách): seznam netů z aprsnets.com – které právě běží, kolik je přihlášených, kdy začíná
   další. *Přihlásit se* připraví zprávu netu do konverzace (místo „tvého města“ doplní lokátor), stačí ji odeslat.
-- **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
-  vloží do zprávy.
+- **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, meteorologická stanice (počasí na tvé poloze
+  nebo ve městě, zemětřesení poblíž, KV pásma), přelety satelitů, MAILMY – klepnutím se příkaz vloží do zprávy.
 - **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Zprávy*; do éteru jdou jen tři
   jeho znaky), seznam, čtení, odpověď a psaní e-mailů.
 - **Notifikace**: na Androidu i na pozadí, na počítači když okno není vepředu.
@@ -432,6 +432,8 @@ Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou
   také. Jen se zapnutým vysíláním. Vypnuto: spojení se odmítne. APRS zprávy se to netýká, ty chodí vždy. Příjem
   souborů má vlastní volbu na obrazovce *Soubory* (a zapne příchozí spojení sám).
 - **Odpovídat na dotazy APRS** (?APRS?, ?APRSP, ?APRSS …): aplikace odpoví sama; rádiem jen se zapnutým vysíláním.
+  Na ?APRSV pošle název a verzi aplikace; na ?WX? odpoví, když je některý tvůj objekt meteostanice
+  (soubor WXNOW.TXT): jeho počasí, čerstvě načtené, odejde rádiem.
 - **Posílat zprávy bez diakritiky**: pro rádia, která ukážou jen obyčejná písmena – „Děkuji“ odejde jako „Dekuji“.
 - **Opakování zpráv**: rozestupy v sekundách mezi pokusy, dokud zprávu nikdo nepotvrdí, např. 30, 60, 120, 240 (1–10
   čekání od 10 s do 1 h).

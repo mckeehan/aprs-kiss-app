@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.5 – 2026-12-11 (beta)
+
+- **A weather report station among the Services** (Messages › Services): one message brings the weather at your
+  position (WRH) or in a city (W city), earthquakes near you (?EQ) or HF band conditions towards a direction and
+  distance (?HFR NE 3000). Your position has to be on aprs.fi; it is a single station, so it may not always answer.
+- **?WX? answered by your weather station**: when one of your objects carries a WXNOW.TXT file, a ?WX? query heard
+  by radio gets its weather, read fresh, by radio.
+- **?APRSV answered** with the app's name and version.
+
 ## 2.11.4 – 2026-12-11 (beta)
 
 - **Last heard box on the map** (#88, off by default; Settings › App): a small box in the map's bottom left corner
