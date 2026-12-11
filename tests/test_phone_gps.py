@@ -41,12 +41,24 @@ class FakeApp:
         return key
 
 
+class _FakeIosConfiguration(types.SimpleNamespace):
+    """flet_geolocator.GeolocatorIosConfiguration's defaults (Flet is not installed where the tests run)."""
+
+    def __init__(self, **kw):
+        super().__init__(**{"accuracy": "best", "distance_filter": 0, "activity_type": "other",
+                            "pause_location_updates_automatically": False,
+                            "show_background_location_indicator": False,
+                            "allow_background_location_updates": True, **kw})
+
+
 def _fake_flet_modules(geolocator_cls):
     fake_ft = types.SimpleNamespace(Duration=lambda seconds=0: seconds)
     fake_fg = types.SimpleNamespace(
         Geolocator=geolocator_cls,
         GeolocatorConfiguration=lambda **kw: types.SimpleNamespace(**kw),
-        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", LOWEST="lowest"),
+        GeolocatorIosConfiguration=_FakeIosConfiguration,
+        GeolocatorIosActivityType=types.SimpleNamespace(OTHER="other"),
+        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", MEDIUM="medium", LOWEST="lowest"),
         GeolocatorPermissionStatus=types.SimpleNamespace(DENIED="denied", DENIED_FOREVER="denied_forever", GRANTED="granted"),
     )
     return {"flet": fake_ft, "flet_geolocator": fake_fg}
@@ -323,9 +335,11 @@ class IosBackgroundTest(unittest.TestCase):
     it can, GPS-class fixes only while the tracker or navigation runs."""
 
     def setUp(self):
-        import flet_geolocator as fg
-
-        self.fg = fg
+        modules = _fake_flet_modules(None)
+        patcher = mock.patch.dict(sys.modules, modules)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.fg = modules["flet_geolocator"]
         self.app = FakeApp()
         self.app.ios = True
         self.pg = phone_gps.PhoneGps(self.app)
