@@ -614,12 +614,17 @@ class SettingsView(View):
 
         # Mic-E: the position shorter on air, with a status; EMERGENCY asks first (and always goes as Mic-E)
         self.message_ascii = ft.Checkbox(label=t("message_ascii"), value=c.message_ascii)
+        self.message_ids = ft.Checkbox(label=t("msg_ids"), value=c.message_ids)
         self.msg_retries = ft.TextField(label=t("msg_retries"), value=c.msg_retries, width=320,
                                         helper=t("msg_retries_hint"))
         self.msg_groups = ft.TextField(label=t("msg_groups"), value=c.message_groups, width=320,
                                        helper=t("msg_groups_helper"))
         self.backup = BackupSection(self.app, c)
-        self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
+        # how our position goes out: plain, compressed (shorter, ~1 m exact) or Mic-E (shortest, with a status)
+        self.pos_format = ft.Dropdown(
+            label=t("pos_format"), width=420,
+            value="mic_e" if c.mic_e else "compressed" if c.compressed else "plain",
+            options=[ft.DropdownOption(key=k, text=t(f"pos_{k}")) for k in ("plain", "compressed", "mic_e")])
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
                                         options=[ft.DropdownOption(key=k, text=t(f"mice_{k}")) for k in MIC_E_STATUS],
                                         on_select=self._mic_e_status_picked)
@@ -659,7 +664,7 @@ class SettingsView(View):
                          ft.Text(t("position_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Divider(height=8),
                          self.beacon,
-                         self.mic_e, self.mic_e_status,
+                         self.pos_format, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Divider(height=8),
                          ft.Text(t("priv_section"), weight=ft.FontWeight.BOLD),
@@ -670,6 +675,8 @@ class SettingsView(View):
                 _section(t("messaging_section"), ft.Icons.FORUM_OUTLINED, self.incoming, self.answer_queries,
                          self.message_ascii,
                          ft.Text(t("message_ascii_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.message_ids,
+                         ft.Text(t("msg_ids_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.msg_retries, self.wl_password,
                          ft.Divider(height=8),
                          self.msg_groups,
@@ -1467,7 +1474,7 @@ class SettingsView(View):
             "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "", "mic_e_status": self.mic_e_status.value or "en_route",
+            "mic_e": self.pos_format.value == "mic_e", "compressed": self.pos_format.value == "compressed", "message_ids": bool(self.message_ids.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "", "mic_e_status": self.mic_e_status.value or "en_route",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": items[active]["tracker_mode"], "tracker_minutes": items[active]["tracker_minutes"],

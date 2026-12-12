@@ -588,7 +588,7 @@ TEXTS = {
     'dw_log': "Nhật ký Direwolf",
     'dw_get': "Tải Direwolf",
     'dw_log_empty': "Chưa có gì – Direwolf khởi động cùng kết nối.",
-    'mice_on': "Gửi vị trí dạng Mic-E (ngắn hơn, kèm trạng thái)",
+    "pos_format": "Định dạng vị trí", "pos_plain": "Thường (đọc được ở mọi nơi)", "pos_compressed": "Nén (ngắn hơn, chính xác khoảng 1 m)", "pos_mic_e": "Mic-E (ngắn nhất, kèm trạng thái)", "msg_ids": "Đánh số tin nhắn và chờ xác nhận", "msg_ids_hint": "Tắt: mỗi tin nhắn chỉ gửi một lần, không có số ({01}); không ai xác nhận. Dành cho máy cũ và các dịch vụ không xử lý được số tin nhắn.",
     'mice_status': "Trạng thái Mic-E",
     'mice_hint': "Mic-E gói vị trí, tốc độ, hướng đi và độ cao vào ít byte hơn (ít thời gian trên sóng hơn) và cho biết trạng thái. EMERGENCY luôn gửi dạng Mic-E, với mọi vị trí.",
     'mice_off_duty': "Nghỉ",

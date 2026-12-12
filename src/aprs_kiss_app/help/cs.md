@@ -423,8 +423,9 @@ Odkud je tvoje poloha: **zadaná ručně**, **GPS telefonu**, nebo **USB GPS mod
 výšku), tučně ukázanou pod poli. Bez GPS **zeměpisná šířka a délka** ve stupních (např. 49.7458 a 13.3772), nebo
 *Vybrat na mapě* (také: pravé tlačítko na mapě › Nastavit jako moji polohu).
 
-**Maják**: posílat polohu každých N minut (0 = vypnuto, nejméně 10). **Mic-E**: poloha v kratším paketu (kratší
-vysílání) se **stavem Mic-E** (Mimo službu, Na cestě, Ve službě, Na zpáteční cestě, Zaneprázdněn, Zvláštní,
+**Maják**: posílat polohu každých N minut (0 = vypnuto, nejméně 10). **Formát polohy**: *Obyčejný* (přečte ho každý
+program), *Komprimovaný* (kratší a přesný asi na 1 m, včetně kurzu a rychlosti; méně přesná poloha z nastavení
+soukromí níže jde obyčejně) nebo *Mic-E*: poloha v nejkratším paketu (kratší vysílání) se **stavem Mic-E** (Mimo službu, Na cestě, Ve službě, Na zpáteční cestě, Zaneprázdněn, Zvláštní,
 Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou polohou, vždy přesně).
 
 **Soukromí polohy**: jak přesně posílat polohu: přesně, nebo asi 200 m, 2 km, 20 km, 110 km (ostatní uvidí jen
@@ -440,6 +441,8 @@ Přednostní a NOUZE (EMERGENCY), která se nejdřív zeptá a pak jde s každou
   Na ?APRSV pošle název a verzi aplikace; na ?WX? odpoví, když je některý tvůj objekt meteostanice
   (soubor WXNOW.TXT): jeho počasí, čerstvě načtené, odejde rádiem.
 - **Posílat zprávy bez diakritiky**: pro rádia, která ukážou jen obyčejná písmena – „Děkuji“ odejde jako „Dekuji“.
+- **Číslovat zprávy a čekat na potvrzení** (zapnuté od začátku): vypnuté – každá zpráva odejde jednou, bez čísla
+  ({01}), a nikdo ji nepotvrdí. Pro starší rádia a služby, které si s čísly zpráv neporadí.
 - **Opakování zpráv**: rozestupy v sekundách mezi pokusy, dokud zprávu nikdo nepotvrdí, např. 30, 60, 120, 240 (1–10
   čekání od 10 s do 1 h).
 - **Heslo Winlink** pro bránu WLNK-1: při každém přihlášení jdou do éteru jen tři jeho znaky.

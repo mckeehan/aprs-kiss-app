@@ -588,7 +588,7 @@ TEXTS = {
     'dw_log': "Direwolf 日志",
     'dw_get': "获取 Direwolf",
     'dw_log_empty': "暂无内容——Direwolf 随连接启动。",
-    'mice_on': "以 Mic-E 发送位置（更短，带状态）",
+    "pos_format": "位置格式", "pos_plain": "普通（到处都能读）", "pos_compressed": "压缩（更短，精确到约 1 米）", "pos_mic_e": "Mic-E（最短，带状态）", "msg_ids": "给消息编号并等待确认", "msg_ids_hint": "关闭：每条消息只发送一次，不带编号（{01}）；没人确认。适用于不支持消息编号的旧电台和服务。",
     'mice_status': "Mic-E 状态",
     'mice_hint': "Mic-E 将位置、速度、航向和海拔压缩到更少的字节（占用空中时间更短），并说明状态。EMERGENCY 总是以 Mic-E 发送，每个位置都带上。",
     'mice_off_duty': "下班",

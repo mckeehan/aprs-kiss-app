@@ -588,7 +588,7 @@ TEXTS = {
     'dw_log': "Direwolf のログ",
     'dw_get': "Direwolf を入手",
     'dw_log_empty': "まだ何もありません – Direwolf は接続とともに起動します。",
-    'mice_on': "位置を Mic-E で送信（短く、ステータス付き）",
+    "pos_format": "位置の形式", "pos_plain": "通常（どこでも読める）", "pos_compressed": "圧縮（短く、約1 mの精度）", "pos_mic_e": "Mic-E（最短、ステータス付き）", "msg_ids": "メッセージに番号を付けて受信確認を待つ", "msg_ids_hint": "オフ：各メッセージは番号（{01}）なしで1回だけ送信され、誰も受信確認をしません。メッセージ番号に対応しない古い無線機やサービス向けです。",
     'mice_status': "Mic-E ステータス",
     'mice_hint': "Mic-E は位置、速度、進路、高度を少ないバイト数に詰め込み（送信時間が短い）、ステータスを伝えます。EMERGENCY は常に Mic-E で、すべての位置とともに送信されます。",
     'mice_off_duty': "非番",

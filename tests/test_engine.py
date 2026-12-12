@@ -146,6 +146,42 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.engine.station._send_frame = keep
         return sent
 
+    async def test_compressed_beacon(self):
+        """Compressed: shorter and more exact, read back by the parser; a less exact position goes plain (compressed
+        has no ambiguity), Mic-E wins over it."""
+        import aprslib
+        from aprs_kiss_core.ax25 import Frame
+
+        sent = await self._capture()
+        conf = self.engine.config
+        conf.latitude, conf.longitude, conf.compressed = 49.76863, 13.41237, True
+        self.assertTrue(await self.engine.beacon())
+        p = aprslib.parse(Frame.decode(sent[-1]).tnc2())
+        self.assertEqual(p["format"], "compressed")
+        self.assertAlmostEqual(p["latitude"], 49.76863, places=4)
+        self.assertAlmostEqual(p["longitude"], 13.41237, places=4)
+        conf.position_ambiguity = 2
+        self.assertTrue(await self.engine.beacon())
+        self.assertEqual(aprslib.parse(Frame.decode(sent[-1]).tnc2())["format"], "uncompressed")
+        conf.position_ambiguity, conf.mic_e = 0, True
+        self.assertTrue(await self.engine.beacon())
+        self.assertEqual(aprslib.parse(Frame.decode(sent[-1]).tnc2())["format"], "mic-e")
+
+    async def test_messages_without_numbers(self):
+        """Settings › Messaging: messages without a number go once, nobody is waited for."""
+        from aprs_kiss_core.ax25 import Frame
+
+        sent = await self._capture()
+        self.engine.config.message_ids = False
+        result = await self.engine.send_aprs_message("N0CALL-9", "hello", via="radio")
+        info = Frame.decode(sent[-1]).info.decode()
+        self.assertTrue(info.startswith(":N0CALL-9 :hello"), info)
+        self.assertNotIn("{", info)
+        self.assertEqual(result["state"], "sent")
+        self.engine.config.message_ids = True
+        await self.engine.send_aprs_message("N0CALL-9", "again", via="radio")
+        self.assertIn("{", Frame.decode(sent[-1]).info.decode())
+
     async def test_private_beacon(self):
         """Privacy: the position less exact (spaces for the hidden digits), plain and Mic-E; EMERGENCY exact."""
         import aprslib

@@ -436,8 +436,9 @@ speed – *Automatic* finds it by itself; the refresh button looks for ports aga
 the GPS position (and its altitude), shown in bold under the fields. Without a GPS, your **latitude and longitude** in
 degrees (e.g. 49.7458 and 13.3772), or *Pick on the map* (also: right-click the map › Set as my position).
 
-The **beacon**: send the position every N minutes (0 = off, at least 10). **Mic-E**: the position in a shorter packet
-(less time on air) with a **Mic-E status** (Off duty, En route, In service, Returning, Committed, Special, Priority
+The **beacon**: send the position every N minutes (0 = off, at least 10). **Position format**: *Plain* (readable by
+every program), *Compressed* (shorter and exact to about 1 m, course and speed included; a less exact position from
+the privacy setting below goes plain) or *Mic-E*: the position in the shortest packet (less time on air) with a **Mic-E status** (Off duty, En route, In service, Returning, Committed, Special, Priority
 and EMERGENCY, which asks first and then goes with every position, always exact).
 
 **Position privacy**: how exactly your position goes out: exact, or about 200 m, 2 km, 20 km, 110 km (others see only
@@ -453,6 +454,8 @@ a square). **Send speed and course**, **Send altitude**. An EMERGENCY always goe
   ?APRSV gets the app's name and version; ?WX? is answered when one of your objects is a weather station
   (a WXNOW.TXT file): its weather, read fresh, goes out by radio.
 - **Send messages without accents**: for radios that show only plain letters – "Děkuji" goes out as "Dekuji".
+- **Number messages and wait for an acknowledgement** (on by default): off, each message goes once without a number
+  ({01}) and nobody acknowledges it – for old radios and services that do not cope with message numbers.
 - **Message retries**: the gaps in seconds between tries until a message is acknowledged, e.g. 30, 60, 120, 240 (1–10
   waits of 10 s to 1 h).
 - **Winlink password** for the WLNK-1 gateway: only three of its characters go on air at each login.
