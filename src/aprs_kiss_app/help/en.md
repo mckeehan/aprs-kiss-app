@@ -111,6 +111,8 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   stations in an **emergency** are red.
 - The **On the map: N** line under the buttons – a tap tells how many callsigns, the nearest and the farthest station.
 - **Nearby temperature**: the mean of weather stations within 20 km; a tap shows which stations.
+- **Last heard box** (*Settings › App*, off until chosen): the last station or object heard in the map's bottom left
+  corner, as a Kenwood radio shows it – how far and which way, its radio, speed, the comment and the way it came.
 - **While the tracker runs** the map follows you like a navigation app; moved by hand, it comes back after 15 s
   (*Back to me*). The ring with a pause at the button's end stops the countdown: the map stays where it is until
   you tap ▶ (the countdown starts again) or *Back to me*.

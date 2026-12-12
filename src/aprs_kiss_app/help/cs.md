@@ -109,6 +109,8 @@ jinak nechal běžet i po odchodu z ní.
   v **nouzi** jsou červené.
 - Řádek **Na mapě: N** pod tlačítky – klepnutím počet značek, nejbližší a nejvzdálenější stanice.
 - **Teplota z okolí**: průměr meteostanic do 20 km; klepnutím se ukáže, ze kterých stanic.
+- **Okénko naposledy slyšené** (*Nastavení › Aplikace*, vypnuté, dokud si ho nezvolíš): poslední slyšená stanice
+  nebo objekt v levém dolním rohu mapy jako u Kenwoodu – jak daleko a kterým směrem, její rádio, rychlost, komentář a kudy přišla.
 - **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*). Kolečko s pauzou na konci tlačítka odpočet zastaví: mapa zůstane, kde je, dokud neklepneš na ▶ (odpočet začne znovu) nebo na *Zpět na mě*.
 
 ## APRS objekty

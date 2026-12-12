@@ -567,6 +567,14 @@ async def desktop(lang, theme, only):
             await b.wait(25)  # the team reports in
             await b.click(52, RAIL["map"], 4)  # TAK mode: TAK is the first in the rail
             await b.shot(out("tak", lang, theme))
+    if want("map-lastheard"):  # the last heard box in the map's corner, as a Kenwood shows it
+        async with Run(lang, theme, last_heard_box="rf") as b:
+            await b.wait(14)  # a few stations heard by radio
+            await b.shot(out("map-lastheard", lang, theme))
+    if want("phone-lastheard"):
+        async with Run(lang, theme, phone=True, last_heard_box="rf") as b:
+            await b.wait(14)
+            await b.shot(out("phone-lastheard", lang, theme))
     if want("kiss"):  # only the network KISS TNC server: a program connected, heard frames in, its frames out
         from aprs_kiss_core.ax25 import Address, Frame, kiss_frame  # noqa: PLC0415
 

@@ -47,8 +47,11 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   (její obrazovka i displeje Pi ukazují KISS TNC SERVER).
 - **⬆️ Aktualizace z webu na Raspberry Pi**: tlačítko nové verze ji stáhne, ověří a nainstaluje.
 - **🗜️ Komprimovaná poloha** pro maják (kratší, přesná asi na metr) a **zprávy bez čísel** pro starší rádia a služby.
+- **📻 Naposledy slyšená stanice na mapě**, jak ji ukazuje rádio Kenwood: malé okénko v rohu mapy s poslední slyšenou
+  stanicí nebo objektem – symbol, značka a rádio, jak daleko a kterým směrem, rychlost, stav Mic-E, údaje meteostanice,
+  komentář a digipeatery, přes které přišla (*Nastavení › Aplikace › Okénko naposledy slyšené*).
 - **🧰 Služby ve skupinách** s argumenty každého příkazu v malém formuláři; **výstrahy počasí** na vlastní obrazovce;
-  **okénko naposledy slyšené** na mapě jako u Kenwoodu; **iOS** běží na pozadí a má *Ukončit*.
+  **iOS** běží na pozadí a má *Ukončit*.
 
 ## Novinky ve 2.0
 
@@ -136,6 +139,11 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   klepnutí na značky ležící přes sebe nabídne seznam všech stanic na tom místě. **Ocásky** (poslední půlhodina, i vaše vlastní z GPS),
   APRS **objekty** jako samostatná místa, nesmyslné skoky se ignorují. **Měření vzdálenosti** podržením
   prstu na dvou bodech.
+- **Okénko naposledy slyšené** (*Nastavení › Aplikace*, vypnuté, dokud si ho nezvolíte; rádiem, nebo rádiem i z
+  internetu): malé okénko v levém dolním rohu mapy s poslední slyšenou stanicí nebo objektem, jak ho ukazuje rádio
+  Kenwood – symbol, značka a rádio nebo program, kterým vysílá, čas, jak daleko a kterým směrem (šipka), rychlost a
+  kurz, stav Mic-E (EMERGENCY červeně), údaje meteostanice, komentář a kudy přišla (digipeatery, nebo iGate z
+  internetu). Tlačítka *Podrobnosti* a *Zpráva*; × ho skryje do další stanice.
 - **Mapa jako navigace, když běží tracker**: jste uprostřed s přiblížením na ulice; posunete-li mapou,
   tlačítko **Zpět na mě** odpočítává 15 s a pak se mapa vrátí sama.
 - **Upozornění před vámi, když běží tracker** (vypnutá, dokud je nezapnete): **výstrahy**
@@ -410,6 +418,9 @@ monitor, BBS přes packet, obrázek přes YAPP, APRS OTA, digipeater a tracker, 
 </tr>
 <tr>
 <td colspan="2"><a href="assets/cs/tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/tak-light.png"><img src="assets/cs/tak.png" alt="TAK: stanice podle týmů a GeoChat"></picture></a><br><sub>TAK: stanice podle týmů a GeoChat</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/cs/map-lastheard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-lastheard-light.png"><img src="assets/cs/map-lastheard.png" alt="Naposledy slyšená stanice v rohu mapy jako u Kenwoodu"></picture></a><br><sub>Naposledy slyšená stanice v rohu mapy jako u Kenwoodu</sub></td>
 </tr>
 <tr>
 <td colspan="2"><a href="assets/cs/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/kiss-light.png"><img src="assets/cs/kiss.png" alt="Jen síťový KISS TNC server: připojené programy a rámce"></picture></a><br><sub>Jen síťový KISS TNC server: připojené programy a rámce</sub></td>

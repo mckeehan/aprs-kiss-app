@@ -49,8 +49,11 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **⬆️ Update from the web on a Raspberry Pi**: the new version's button downloads it, checks it and installs it.
 - **🗜️ A compressed position** for the beacon (shorter, exact to about a metre) and **messages without numbers**
   for old radios and services.
+- **📻 The last heard station on the map**, as a Kenwood radio shows it: a small box in the map's corner with the last
+  station or object heard – its symbol, callsign and radio, how far and which way, speed, the Mic-E status, a weather
+  station's readings, the comment and the digipeaters it came through (*Settings › App › Last heard box*).
 - **🧰 Services in groups** with every command's arguments in a small form; **weather alerts** on a screen of their
-  own; a **last heard box** on the map, as a Kenwood shows it; **iOS** keeps running in the background and has *Quit*.
+  own; **iOS** keeps running in the background and has *Quit*.
 
 ## New in 2.0
 
@@ -138,6 +141,11 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   (every marker exactly on its place); a tap on markers lying over each other lists every station there. **Trails** (the last half hour,
   also your own from the GPS), APRS **objects** as places of their own, impossible jumps ignored.
   **Measure a distance** by a long press on two points.
+- **Last heard box** (*Settings › App*, off until chosen; by radio, or by radio and the internet): a small box in the
+  map's bottom left corner with the last station or object heard, as a Kenwood radio shows it – the symbol, the
+  callsign and the radio or program it sends with, the time, how far and which way (an arrow), speed and course, the
+  Mic-E status (EMERGENCY in red), a weather station's readings, the comment and the way it came (the digipeaters,
+  or the iGate over the internet). *Details* and *Message* buttons; × hides it until the next station.
 - **Navigation-like map while the tracker runs**: you stay in the middle at a street zoom; move the map and
   a **Back to me** button counts down 15 s, then the map comes back by itself.
 - **Warnings ahead while the tracker runs** (off until you switch them on): **warnings** and
@@ -416,6 +424,9 @@ towards you. [Watch the video](https://aprs.ok1sim.cz/demo.mp4) (MP4, 14 MB).
 </tr>
 <tr>
 <td colspan="2"><a href="assets/tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/tak-light.png"><img src="assets/tak.png" alt="TAK: stations by team and GeoChat"></picture></a><br><sub>TAK: stations by team and GeoChat</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/map-lastheard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-lastheard-light.png"><img src="assets/map-lastheard.png" alt="The last heard station in the map's corner, as a Kenwood shows it"></picture></a><br><sub>The last heard station in the map's corner, as a Kenwood shows it</sub></td>
 </tr>
 <tr>
 <td colspan="2"><a href="assets/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/kiss-light.png"><img src="assets/kiss.png" alt="Only the network KISS TNC server: the programs connected and the frames"></picture></a><br><sub>Only the network KISS TNC server: the programs connected and the frames</sub></td>
