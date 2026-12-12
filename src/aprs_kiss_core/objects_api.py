@@ -522,7 +522,7 @@ def openapi() -> dict[str, Any]:
                        "schemas": {"Object": obj_schema, "Station": station_schema}},
         "security": [{"key": []}],
         "paths": {
-            "/status": {"get": {"summary": "Version, callsign, transmitting, TNC and APRS-IS state, counters, stations in Mic-E EMERGENCY", "responses": {"200": {"description": "ok"}}}},
+            "/status": {"get": {"summary": "Version, callsign, transmitting, TNC and APRS-IS state, counters, stations in Mic-E EMERGENCY, the mode (aprs, kiss, bbs, tak) and the network KISS server", "responses": {"200": {"description": "ok"}}}},
             "/emergencies/ack": {"post": {"summary": "Acknowledge the EMERGENCY of one station ({\"call\": …}) or of all (no body)", "responses": {"200": {"description": "ok"}}}},
             "/stations": {"get": {
                 "summary": "The stations heard in the time, each with how it reaches us",

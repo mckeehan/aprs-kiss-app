@@ -98,7 +98,26 @@ and `sudo systemctl restart aprs-kiss`. A mode given this way leaves the saved s
 
 ## Updating
 
-Run the install command from step 4 again. Settings, messages and the password stay.
+**From the web** (2.11.8 and newer): when a new version is out, its button shows in the web's top bar. Tap it and
+the Pi downloads the new version, checks it against the SHA-256 GitHub publishes and, after *Install*, installs it
+and restarts – about a minute without the station, then the page connects again. Betas too, when *Also offer beta
+versions* is ticked in *Settings › App*.
+
+**Or** run the install command from step 4 again. Settings, messages and the password stay either way.
+
+## A network KISS TNC server
+
+The Pi with its radio can be the TNC for other programs in your network – YAAC, Xastir, APRSIS32, Pat – as
+Direwolf's KISS port is (*Settings › TNC › Network KISS TNC server*, TCP port 8001 by default; only programs in
+the local network are let in):
+
+- **On – frames heard only**: every frame the radio hears goes to the programs; what they send is dropped. The
+  app goes on as usual (beacon, iGate, digipeater…) and is the only one that transmits.
+- **Only the KISS TNC server**: the programs receive and transmit through the Pi (the TX switch still rules) and
+  the app does nothing else – no APRS, APRS-IS, beacon or digipeater – until it is switched back. The web, the
+  Pi's screen and the e-paper display show **KISS TNC SERVER**, the programs connected and the last frames.
+
+In the program, set a KISS TCP TNC at the Pi's address (`192.168.x.x`, port 8001).
 
 ## A USB TNC that drops off after transmitting
 
@@ -135,6 +154,12 @@ silent TNC shows a box too. It redraws without flashing (a full refresh once an 
 | Normal | EMERGENCY | TNC gone |
 |---|---|---|
 | ![](../assets/epaper-normal.png) | ![](../assets/epaper-sos.png) | ![](../assets/epaper-tnc.png) |
+
+With only the [network KISS TNC server](#a-network-kiss-tnc-server) running it shows **KISS TNC SERVER** instead:
+the address and port, the TNC and TX lamps, frames received, sent and dropped, the programs connected and the
+last 10 frames.
+
+![](../assets/epaper-kiss.png)
 
 Made for the **Waveshare 3.7" e-Paper HAT** (480×280, plugged onto the GPIO header). The script is
 [packaging/raspberry/epaper/aprs_display.py](../packaging/raspberry/epaper/aprs_display.py); it reads the app's

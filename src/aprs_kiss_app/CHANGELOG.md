@@ -11,6 +11,10 @@ Stable version with the betas 2.11.1 – 2.11.10 below, and:
 - **The Raspberry Pi's e-paper display in the KISS TNC server mode**: KISS TNC SERVER with the address and port,
   the TNC and TX lamps, frames received, sent and dropped, the programs connected and the last 10 frames. The local
   API now runs in that mode too, for reading only (GET /status tells the mode and the server's state).
+- **Serbian all in Cyrillic**: some 400 texts were still in Latin script. Danish and German name a digipeated
+  frame right.
+- **Guides**: the network KISS TNC server, the Raspberry Pi's update from the web and its e-paper KISS screen, and
+  the API's mode in docs/RASPBERRY.md and docs/API.md; new screenshots.
 
 ## 2.11.10 – 2026-12-12 (beta)
 

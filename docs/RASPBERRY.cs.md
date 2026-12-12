@@ -97,7 +97,25 @@ a `sudo systemctl restart aprs-kiss`. Režim zadaný takhle uložené nastavení
 
 ## Aktualizace
 
-Spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.
+**Z webu** (od 2.11.8): když vyjde nová verze, v horní liště webu se objeví její tlačítko. Klepni na něj a Pi novou
+verzi stáhne, ověří proti SHA-256, který zveřejňuje GitHub, a po *Instalovat* ji nainstaluje a restartuje se – asi
+minutu bez stanice, pak se stránka znovu připojí. I bety, když je v *Nastavení › Aplikace* zaškrtnuté *Nabízet i
+beta verze*.
+
+**Nebo** spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou v obou případech.
+
+## Síťový KISS TNC server
+
+Pi s rádiem může být TNC pro jiné programy v síti – YAAC, Xastir, APRSIS32, Pat – stejně jako KISS port Direwolfu
+(*Nastavení › TNC › Síťový KISS TNC server*, výchozí TCP port 8001; pustí se jen programy z místní sítě):
+
+- **Zapnuto – jen přijaté rámce**: každý rámec, který rádio uslyší, dostanou programy; co pošlou, se zahodí.
+  Aplikace běží dál jako obvykle (maják, iGate, digipeater…) a vysílá jen ona.
+- **Jen KISS TNC server**: programy přes Pi přijímají i vysílají (vypínač TX platí dál) a aplikace nedělá nic
+  jiného – žádné APRS, APRS-IS, maják ani digipeater – dokud se nepřepne zpět. Web, displej Pi i e-ink displej
+  ukazují **KISS TNC SERVER**, připojené programy a poslední rámce.
+
+V programu nastav KISS TCP TNC na adresu Pi (`192.168.x.x`, port 8001).
 
 ## USB TNC, které po vysílání odpadne
 
@@ -134,6 +152,11 @@ mlčící TNC. Překresluje se bez blikání (plné překreslení jednou za hodi
 | Běžně | EMERGENCY | TNC chybí |
 |---|---|---|
 | ![](../assets/cs/epaper-normal.png) | ![](../assets/cs/epaper-sos.png) | ![](../assets/cs/epaper-tnc.png) |
+
+Když běží jen [síťový KISS TNC server](#síťový-kiss-tnc-server), ukazuje místo toho **KISS TNC SERVER**: adresu a
+port, kontrolky TNC a TX, přijaté, odeslané a zahozené rámce, připojené programy a posledních 10 rámců.
+
+![](../assets/cs/epaper-kiss.png)
 
 Dělané pro **Waveshare 3.7" e-Paper HAT** (480×280, nasazuje se na GPIO). Skript je
 [packaging/raspberry/epaper/aprs_display.py](../packaging/raspberry/epaper/aprs_display.py); čte místní REST API

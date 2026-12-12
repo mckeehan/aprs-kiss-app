@@ -39,6 +39,17 @@ a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počíta�
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
+## Novinky ve 2.11 a 2.12
+
+- **🔌 Síťový KISS TNC server** (*Nastavení › TNC*, počítače a Raspberry Pi): YAAC, Xastir, APRSIS32, Pat a další
+  programy používají TNC aplikace přes síť jako KISS port Direwolfu. *Jen přijaté rámce* – aplikace běží dál a
+  programy poslouchají; nebo *Jen KISS TNC server* – přes něj přijímají i vysílají a aplikace nedělá nic jiného
+  (její obrazovka i displeje Pi ukazují KISS TNC SERVER).
+- **⬆️ Aktualizace z webu na Raspberry Pi**: tlačítko nové verze ji stáhne, ověří a nainstaluje.
+- **🗜️ Komprimovaná poloha** pro maják (kratší, přesná asi na metr) a **zprávy bez čísel** pro starší rádia a služby.
+- **🧰 Služby ve skupinách** s argumenty každého příkazu v malém formuláři; **výstrahy počasí** na vlastní obrazovce;
+  **okénko naposledy slyšené** na mapě jako u Kenwoodu; **iOS** běží na pozadí a má *Ukončit*.
+
 ## Novinky ve 2.0
 
 <p align="center"><a href="assets/cs/schemes.png"><img src="assets/cs/schemes.png" width="90%" alt="Čtyři barevná schémata: Šalvěj, Břidlice, Písek a Klasická, tmavě i světle"></a></p>
@@ -81,6 +92,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 <tr><td width="33%" valign="top"><h3>📢 Nástěnka</h3>Bulletiny a oznámení stanic z okolí; vlastní se opakují samy.</td><td width="33%" valign="top"><h3>🔒 Soukromí polohy</h3>Poloha méně přesně (200 m – 110 km), bez rychlosti či výšky; NOUZE vždy přesně.</td><td width="33%" valign="top"><h3>🔊 Zvukový modem</h3>Direwolf místo TNC: rádio na zvukové kartě (AIOC, DigiRig), aplikace ho nastaví a spustí.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Průvodce a záloha</h3>Nastavení ve čtyřech krocích při prvním spuštění; záloha a obnova všeho.</td><td width="33%" valign="top"><h3>🎨 Barevná schémata</h3>Šalvěj, Břidlice, Písek nebo Klasická, světle i tmavě – klidné a šetrné k očím.</td><td width="33%" valign="top"><h3>🔍 Hledání</h3>Najdi stanici na celé mapě nebo v seznamu už při psaní.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Lov i vysílání operací APRS On The Air: příkazy bota jako tlačítka, deník se statistikou a oceněními.</td><td width="33%" valign="top"><h3>👂 Kdo mě slyší</h3>Digipeatery a iGaty, které nesly tvoje pakety, na mapě.</td><td width="33%" valign="top"><h3>📍 APRS objekty</h3>Vlastní převaděče, akce a místa na mapě, i s datem.</td></tr>
+<tr><td width="33%" valign="top"><h3>🔌 KISS TNC server</h3>Jiné programy (YAAC, Xastir, Pat …) používají TNC aplikace přes síť – jen poslouchají, nebo je aplikace jen TNC.</td><td width="33%" valign="top"><h3>🗜️ Komprimovaná poloha</h3>Kratší maják, přesný asi na metr, s kurzem a rychlostí.</td><td width="33%" valign="top"><h3>🍓 Raspberry Pi</h3>Stanice nastavovaná přes web, s dotykovým nebo e-ink displejem; aktualizuje se z webu.</td></tr>
 </table>
 
 ## Co umí
@@ -246,6 +258,11 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   nepřečtených zpráv. Rámce se vejdou i do LoRa KISS modemů (MeshCore). Stejně jako BBS SERVER vypne
   všechno ostatní.
   Viz **[specifikace TAK](docs/TAK.cs.md)**.
+- **Síťový KISS TNC server** (počítače a Raspberry Pi): jiné programy – YAAC, Xastir, APRSIS32, Pat – používají TNC
+  aplikace přes TCP jako KISS port Direwolfu (výchozí port 8001, jen z místní sítě). *Jen přijaté rámce*: všechno,
+  co rádio uslyší, dostanou, co pošlou, se zahodí a aplikace běží dál jako obvykle. *Jen KISS TNC server*: přes něj
+  přijímají i vysílají (vypínač TX platí dál) a aplikace nedělá nic jiného, dokud se nepřepne zpět – její obrazovka
+  ukazuje připojené programy a rámce, které prošly.
 
 ### Aplikace
 
@@ -393,6 +410,9 @@ monitor, BBS přes packet, obrázek přes YAPP, APRS OTA, digipeater a tracker, 
 </tr>
 <tr>
 <td colspan="2"><a href="assets/cs/tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/tak-light.png"><img src="assets/cs/tak.png" alt="TAK: stanice podle týmů a GeoChat"></picture></a><br><sub>TAK: stanice podle týmů a GeoChat</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/cs/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/kiss-light.png"><img src="assets/cs/kiss.png" alt="Jen síťový KISS TNC server: připojené programy a rámce"></picture></a><br><sub>Jen síťový KISS TNC server: připojené programy a rámce</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/cs/bbs.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/bbs-light.png"><img src="assets/cs/bbs.png" alt="BBS SERVER"></picture></a><br><sub>BBS SERVER</sub></td>
@@ -564,7 +584,8 @@ sudo reboot
 
 Pak na telefonu otevřete `http://aprs.local:8080` a nastavte TNC a stanici. Skript nainstaluje aplikaci do
 `/opt/aprs-kiss`, službu systemd `aprs-kiss`, prohlížeč v režimu kiosku pro displej a zeptá se na heslo k webu
-(chce ho každý prohlížeč kromě displeje na samotném Pi). Aktualizace = spustit ho znovu. Na jiném Linuxu:
+(chce ho každý prohlížeč kromě displeje na samotném Pi). Aktualizace = spustit ho znovu – nebo od 2.11.8 klepnout
+na tlačítko nové verze ve webu: Pi ji stáhne, ověří, nainstaluje a samo se restartuje. Na jiném Linuxu:
 `pipx install "aprs-kiss[server]"` ze souboru `.whl` u vydání a `aprs-kiss-server`.
 
 **Stavový e-ink displej** (volitelně, Waveshare 3.7" HAT): značka, kontrolky, počítadla a naposledy slyšené
@@ -631,7 +652,8 @@ Linux, Windows a Android se používají každý den; macOS a iOS se sestavují,
 ## Autoři a licence
 
 - Napsal [Michal Šiman](https://github.com/michalsiman) ([OK1SIM](https://ok1sim.cz/)) společně
-  s [Claude Code](https://claude.com/claude-code).
+  s [Claude Code](https://claude.com/claude-code); spoluautor **[Russell, KV4S](https://github.com/Russell-KV4S)**,
+  s kódem pomohl **[William McKeehan](https://github.com/mckeehan)**.
 - Uživatelské rozhraní [Flet](https://flet.dev) (Flutter), mapy [flutter_map](https://github.com/fleaflet/flutter_map)
   přes flet-map, mapová data © přispěvatelé OpenStreetMap.
 - Offline mapa z [Natural Earth](https://www.naturalearthdata.com/) (volné dílo) a

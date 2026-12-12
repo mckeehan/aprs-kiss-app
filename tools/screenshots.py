@@ -32,6 +32,7 @@ ASSETS = ROOT / "assets"
 PY = str(ROOT / ".venv" / "bin" / "python")
 TNC_PORT = 8011
 APP_PORT = 8770
+KISS_PORT = 8012
 CDP_PORT = 9340
 DESK = (1300, 820, 1)
 PHONE = tuple(map(float, os.environ.get("SHOTS_PHONE", "412,870,2.5").split(",")))
@@ -566,6 +567,21 @@ async def desktop(lang, theme, only):
             await b.wait(25)  # the team reports in
             await b.click(52, RAIL["map"], 4)  # TAK mode: TAK is the first in the rail
             await b.shot(out("tak", lang, theme))
+    if want("kiss"):  # only the network KISS TNC server: a program connected, heard frames in, its frames out
+        from aprs_kiss_core.ax25 import Address, Frame, kiss_frame  # noqa: PLC0415
+
+        async with Run(lang, theme, kiss_server="full", kiss_server_port=KISS_PORT) as b:
+            await b.click(1160, 26, 3)  # transmit on: the program's frames go out
+            reader, writer = await asyncio.open_connection("127.0.0.1", KISS_PORT)
+            for i, text in enumerate((b"!4945.20N/01322.60E-Xastir on the Pi's TNC", b":N1CALL   :hello from YAAC{1",
+                                      b">Network KISS TNC test")):
+                frame = Frame(Address.parse("APRS"), Address.parse("OK1SIM-2"), [Address.parse("WIDE1-1")], text)
+                writer.write(kiss_frame(frame.encode()))
+                await writer.drain()
+                await b.wait(5)
+            await b.wait(10)  # more heard from the simulated stations
+            await b.shot(out("kiss", lang, theme))
+            writer.close()
 
     # ─── new in 2.0 ─────
     if want("wizard"):  # the first-start assistant: no callsign yet; the callsign typed, on to where the station is

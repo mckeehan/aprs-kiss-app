@@ -115,6 +115,14 @@ kind of position: `"emergencies": [{"call": "N0CALL-9", "since": 240, "last": 30
 "longitude": 13.1, "acknowledged": false}]` (`since` and `last`: seconds ago). The app shows each in a red bar
 until it is acknowledged – there, or with `POST /emergencies/ack`.
 
+### The app's mode
+
+`GET /status` says what the app is doing: `"mode": "aprs"` (as usual), or one of the exclusive modes – `"kiss"`
+(only the network KISS TNC server), `"bbs"`, `"tak"`. With the network KISS TNC server on, `"kiss_server"` tells its
+state: `{"mode": "rx" | "full", "port": 8001, "running": true, "error": "", "clients": [{"peer": "192.168.0.38:51234",
+"since": …, "received": 40, "sent": 17, "dropped": 1}], "refused": 0}` (else `null`). In the `"kiss"` mode the API
+runs too, but only reads: every call but GET answers 409.
+
 ### How the stations reach us
 
 `GET /stations?seconds=3600` (the default: the last hour) lists the stations heard, objects left out:

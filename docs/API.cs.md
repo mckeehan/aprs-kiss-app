@@ -95,6 +95,14 @@ polohy: `"emergencies": [{"call": "N0CALL-9", "since": 240, "last": 30, "latitud
 "acknowledged": false}]` (`since` a `last`: před kolika sekundami). Aplikace každou ukáže v červeném pruhu, dokud
 ji někdo nepotvrdí – v aplikaci, nebo `POST /emergencies/ack`.
 
+### Režim aplikace
+
+`GET /status` řekne, co aplikace dělá: `"mode": "aprs"` (jako obvykle), nebo jeden z výhradních režimů – `"kiss"`
+(jen síťový KISS TNC server), `"bbs"`, `"tak"`. Se zapnutým síťovým KISS TNC serverem `"kiss_server"` popíše jeho
+stav: `{"mode": "rx" | "full", "port": 8001, "running": true, "error": "", "clients": [{"peer": "192.168.0.38:51234",
+"since": …, "received": 40, "sent": 17, "dropped": 1}], "refused": 0}` (jinak `null`). V režimu `"kiss"` API běží
+také, ale jen čte: na všechno kromě GET odpoví 409.
+
 ### Kudy k nám stanice docházejí
 
 `GET /stations?seconds=3600` (výchozí: poslední hodina) vrátí slyšené stanice, bez objektů:

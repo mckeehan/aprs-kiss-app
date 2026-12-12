@@ -40,6 +40,18 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 **New testers and feedback are very welcome** – any radio, any TNC, any platform: write an
 [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
+## New in 2.11 and 2.12
+
+- **🔌 A network KISS TNC server** (*Settings › TNC*, computers and the Raspberry Pi): YAAC, Xastir, APRSIS32, Pat
+  and other programs use the app's TNC over the network, like Direwolf's KISS port. *Frames heard only* – the app
+  goes on as usual and the programs listen; or *Only the KISS TNC server* – they receive and transmit through it and
+  the app does nothing else (its screen, and the Pi's displays, show KISS TNC SERVER).
+- **⬆️ Update from the web on a Raspberry Pi**: the new version's button downloads it, checks it and installs it.
+- **🗜️ A compressed position** for the beacon (shorter, exact to about a metre) and **messages without numbers**
+  for old radios and services.
+- **🧰 Services in groups** with every command's arguments in a small form; **weather alerts** on a screen of their
+  own; a **last heard box** on the map, as a Kenwood shows it; **iOS** keeps running in the background and has *Quit*.
+
 ## New in 2.0
 
 <p align="center"><a href="assets/schemes.png"><img src="assets/schemes.png" width="90%" alt="The four colour schemes: Sage, Slate, Sand and Classic, dark and light"></a></p>
@@ -82,6 +94,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 <tr><td width="33%" valign="top"><h3>📢 Bulletins</h3>Bulletins and announcements from the stations around you; yours repeat by themselves.</td><td width="33%" valign="top"><h3>🔒 Position privacy</h3>Your position less exact (200 m – 110 km), without speed or altitude; EMERGENCY always exact.</td><td width="33%" valign="top"><h3>🔊 Sound-card modem</h3>Direwolf instead of a TNC: a radio on a sound card (AIOC, DigiRig), set up and started by the app.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Assistant & backup</h3>Set up in four steps at the first start; back up and restore everything.</td><td width="33%" valign="top"><h3>🎨 Colour schemes</h3>Sage, Slate, Sand or Classic, light and dark – quiet and easy on the eyes.</td><td width="33%" valign="top"><h3>🔍 Search</h3>Find a station on the whole map or in the list as you type.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Chase and host APRS On The Air ops: the bot's commands made into buttons, a log with statistics and awards.</td><td width="33%" valign="top"><h3>👂 Who hears me</h3>The digipeaters and iGates that carried your packets, on the map.</td><td width="33%" valign="top"><h3>📍 APRS objects</h3>Your own repeaters, events and places on the map, with dates.</td></tr>
+<tr><td width="33%" valign="top"><h3>🔌 KISS TNC server</h3>Other programs (YAAC, Xastir, Pat …) use the app's TNC over the network – only listening, or the app as only the TNC.</td><td width="33%" valign="top"><h3>🗜️ Compressed position</h3>A shorter beacon, exact to about a metre, with course and speed.</td><td width="33%" valign="top"><h3>🍓 Raspberry Pi</h3>A station server set over the web, with a touch screen or an e-paper display; updates itself from the web.</td></tr>
 </table>
 
 ## What it does
@@ -252,6 +265,11 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   moved how far is shown in GeoChat. On a phone the map and GeoChat are two screens, with the number of
   unread messages on the GeoChat icon. Its frames fit LoRa KISS modems too (MeshCore). Like BBS SERVER
   it switches everything else off. See the **[TAK specification](docs/TAK.md)**.
+- **Network KISS TNC server** (computers and the Raspberry Pi): other programs – YAAC, Xastir, APRSIS32, Pat – use the
+  app's TNC over TCP like Direwolf's KISS port (port 8001 by default, only from the local network). *Frames heard
+  only*: everything the radio hears goes to them, what they send is dropped and the app goes on as usual. *Only the
+  KISS TNC server*: they receive and transmit through it (the TX switch still rules) and the app does nothing else
+  until switched back – its screen shows the programs connected and the frames that went through.
 
 ### The app
 
@@ -398,6 +416,9 @@ towards you. [Watch the video](https://aprs.ok1sim.cz/demo.mp4) (MP4, 14 MB).
 </tr>
 <tr>
 <td colspan="2"><a href="assets/tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/tak-light.png"><img src="assets/tak.png" alt="TAK: stations by team and GeoChat"></picture></a><br><sub>TAK: stations by team and GeoChat</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/kiss-light.png"><img src="assets/kiss.png" alt="Only the network KISS TNC server: the programs connected and the frames"></picture></a><br><sub>Only the network KISS TNC server: the programs connected and the frames</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/bbs.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/bbs-light.png"><img src="assets/bbs.png" alt="BBS SERVER"></picture></a><br><sub>BBS SERVER</sub></td>
@@ -570,7 +591,8 @@ sudo reboot
 
 Then open `http://aprs.local:8080` on a phone and set up the TNC and the station. The script installs the app
 into `/opt/aprs-kiss`, a systemd service `aprs-kiss`, a kiosk browser for the screen, and asks for the web
-password (every browser but the Pi's own screen needs it). Run it again to update. On any other Linux:
+password (every browser but the Pi's own screen needs it). Run it again to update – or, since 2.11.8, tap the new
+version's button in the web: the Pi downloads it, checks it, installs it and restarts by itself. On any other Linux:
 `pipx install "aprs-kiss[server]"` from the release's `.whl` and `aprs-kiss-server`.
 
 **A status e-paper display** (optional, Waveshare 3.7" HAT): the callsign, lamps, counters and the last
@@ -637,7 +659,8 @@ Linux, Windows and Android are used every day; macOS and iOS are built but untes
 ## Credits and licence
 
 - Written by [Michal Šiman](https://github.com/michalsiman) ([OK1SIM](https://ok1sim.cz/)) together with
-  [Claude Code](https://claude.com/claude-code).
+  [Claude Code](https://claude.com/claude-code); co-author **[Russell, KV4S](https://github.com/Russell-KV4S)**, and
+  **[William McKeehan](https://github.com/mckeehan)** helped with the code.
 - User interface by [Flet](https://flet.dev) (Flutter), maps by [flutter_map](https://github.com/fleaflet/flutter_map)
   through flet-map, map data © OpenStreetMap contributors.
 - Offline map from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and

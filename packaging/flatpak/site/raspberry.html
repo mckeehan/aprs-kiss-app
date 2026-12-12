@@ -30,7 +30,7 @@
   .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 32px; }
   .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
   .shots figure { margin: 0; }
-  .shots3 { grid-template-columns: 1fr 1fr 1fr; }
+  .shots3 { grid-template-columns: 1fr 1fr; }
   .shots figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
   .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 22px 18px; margin: 0 0 18px; box-shadow: var(--shadow); }
   .step h2 { display: flex; align-items: center; gap: 12px; font-size: 21px; margin: 18px 0 8px; }
@@ -137,7 +137,10 @@
     </div>
 
     <h2>Aktualizace</h2>
-    <p>Spusť znovu příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.</p>
+    <p><b>Z webu</b>: když vyjde nová verze, v horní liště webu se objeví její tlačítko. Pi ji stáhne, ověří (SHA-256 z GitHubu), po <b>Instalovat</b> nainstaluje a restartuje se – asi minutu bez stanice. Nebo spusť znovu příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.</p>
+
+    <h2>Síťový KISS TNC server</h2>
+    <p>Pi s rádiem může být TNC pro jiné programy v síti – YAAC, Xastir, APRSIS32, Pat – jako KISS port Direwolfu (<b>Nastavení › TNC › Síťový KISS TNC server</b>, port 8001, jen z místní sítě). <b>Jen přijaté rámce</b>: programy poslouchají, aplikace běží dál a vysílá jen ona. <b>Jen KISS TNC server</b>: programy přes Pi přijímají i vysílají (vypínač TX platí) a aplikace nedělá nic jiného, dokud se nepřepne zpět; web, displej i e-ink ukazují KISS TNC SERVER, připojené programy a poslední rámce. V programu nastav KISS TCP TNC na adresu Pi, port 8001.</p>
 
     <h2>V terénu: vlastní Wi-Fi z Pi</h2>
     <p>Přidej k instalačnímu příkazu <code class="inline">--hotspot</code> (jde i dodatečně). Když Pi asi dvě minuty nemá síť, udělá si vlastní Wi-Fi <b>APRS-&lt;jméno Pi&gt;</b>: připoj se telefonem a otevři <b>http://10.42.0.1:8080</b>. Každých pět minut zkusí, jestli je zpátky známá Wi-Fi, a vrátí se k ní. Heslo se vygeneruje při instalaci: <code class="inline">sudo cat /etc/aprs-kiss/hotspot</code>.</p>
@@ -147,6 +150,7 @@
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-normal.png" alt="Běžně" loading="lazy"><figcaption>Běžně</figcaption></figure>
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-sos.png" alt="Stanice v tísni" loading="lazy"><figcaption>Stanice v tísni</figcaption></figure>
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-tnc.png" alt="TNC chybí" loading="lazy"><figcaption>TNC chybí</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/cs/epaper-kiss.png" alt="KISS TNC server" loading="lazy"><figcaption>KISS TNC server</figcaption></figure>
     </div>
     <p>Nejdřív v aplikaci zapni <b>Nastavení › API pro jiné programy › Povolit API</b> a ulož (displej z něj čte, klíč si vezme sám). Pak na Pi:</p>
     <p class="label">SPI a balíčky (Pi se restartuje)</p>
@@ -253,7 +257,10 @@
     </div>
 
     <h2>Updating</h2>
-    <p>Run the command from step 4 again. Settings, messages and the password stay.</p>
+    <p><b>From the web</b>: when a new version is out, its button shows in the web's top bar. The Pi downloads it, checks it (the SHA-256 from GitHub), installs it after <b>Install</b> and restarts – about a minute without the station. Or run the command from step 4 again. Settings, messages and the password stay.</p>
+
+    <h2>A network KISS TNC server</h2>
+    <p>The Pi with its radio can be the TNC for other programs in your network – YAAC, Xastir, APRSIS32, Pat – as Direwolf's KISS port is (<b>Settings › TNC › Network KISS TNC server</b>, port 8001, only from the local network). <b>Frames heard only</b>: the programs listen, the app goes on and is the only one that transmits. <b>Only the KISS TNC server</b>: the programs receive and transmit through the Pi (the TX switch still rules) and the app does nothing else until switched back; the web, the screen and the e-paper show KISS TNC SERVER, the programs connected and the last frames. In the program, set a KISS TCP TNC at the Pi's address, port 8001.</p>
 
     <h2>In the field: the Pi's own Wi-Fi</h2>
     <p>Add <code class="inline">--hotspot</code> to the install command (also later). When the Pi has no network for about two minutes it makes its own Wi-Fi <b>APRS-&lt;the Pi's name&gt;</b>: join it with a phone and open <b>http://10.42.0.1:8080</b>. Every five minutes it looks for a known Wi-Fi and goes back to it. The password is made up at install: <code class="inline">sudo cat /etc/aprs-kiss/hotspot</code>.</p>
@@ -263,6 +270,7 @@
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-normal.png" alt="Normal" loading="lazy"><figcaption>Normal</figcaption></figure>
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-sos.png" alt="A station in distress" loading="lazy"><figcaption>A station in distress</figcaption></figure>
       <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-tnc.png" alt="TNC gone" loading="lazy"><figcaption>TNC gone</figcaption></figure>
+      <figure><img src="https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/assets/epaper-kiss.png" alt="KISS TNC server" loading="lazy"><figcaption>KISS TNC server</figcaption></figure>
     </div>
     <p>First turn on <b>Settings › API for other programs › Allow the API</b> in the app and save (the display reads it, it finds the key itself). Then on the Pi:</p>
     <p class="label">SPI and packages (the Pi restarts)</p>
