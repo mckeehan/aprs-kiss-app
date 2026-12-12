@@ -42,16 +42,21 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 
 ## New in 2.11 and 2.12
 
+<table><tr>
+<td width="50%" align="center"><a href="assets/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/kiss-light.png"><img src="assets/kiss.png" alt="The network KISS TNC server"></picture></a><br><b>The network KISS TNC server</b></td>
+<td width="50%" align="center"><a href="assets/map-lastheard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-lastheard-light.png"><img src="assets/map-lastheard.png" alt="The last heard station on the map"></picture></a><br><b>The last heard station on the map</b></td>
+</tr></table>
+
 - **🔌 A network KISS TNC server** (*Settings › TNC*, computers and the Raspberry Pi): YAAC, Xastir, APRSIS32, Pat
   and other programs use the app's TNC over the network, like Direwolf's KISS port. *Frames heard only* – the app
   goes on as usual and the programs listen; or *Only the KISS TNC server* – they receive and transmit through it and
   the app does nothing else (its screen, and the Pi's displays, show KISS TNC SERVER).
-- **⬆️ Update from the web on a Raspberry Pi**: the new version's button downloads it, checks it and installs it.
-- **🗜️ A compressed position** for the beacon (shorter, exact to about a metre) and **messages without numbers**
-  for old radios and services.
 - **📻 The last heard station on the map**, as a Kenwood radio shows it: a small box in the map's corner with the last
   station or object heard – its symbol, callsign and radio, how far and which way, speed, the Mic-E status, a weather
   station's readings, the comment and the digipeaters it came through (*Settings › App › Last heard box*).
+- **⬆️ Update from the web on a Raspberry Pi**: the new version's button downloads it, checks it and installs it.
+- **🗜️ A compressed position** for the beacon (shorter, exact to about a metre) and **messages without numbers**
+  for old radios and services.
 - **🧰 Services in groups** with every command's arguments in a small form; **weather alerts** on a screen of their
   own; **iOS** keeps running in the background and has *Quit*.
 

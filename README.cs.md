@@ -41,15 +41,20 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 
 ## Novinky ve 2.11 a 2.12
 
+<table><tr>
+<td width="50%" align="center"><a href="assets/cs/kiss.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/kiss-light.png"><img src="assets/cs/kiss.png" alt="Síťový KISS TNC server"></picture></a><br><b>Síťový KISS TNC server</b></td>
+<td width="50%" align="center"><a href="assets/cs/map-lastheard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-lastheard-light.png"><img src="assets/cs/map-lastheard.png" alt="Naposledy slyšená stanice na mapě"></picture></a><br><b>Naposledy slyšená stanice na mapě</b></td>
+</tr></table>
+
 - **🔌 Síťový KISS TNC server** (*Nastavení › TNC*, počítače a Raspberry Pi): YAAC, Xastir, APRSIS32, Pat a další
   programy používají TNC aplikace přes síť jako KISS port Direwolfu. *Jen přijaté rámce* – aplikace běží dál a
   programy poslouchají; nebo *Jen KISS TNC server* – přes něj přijímají i vysílají a aplikace nedělá nic jiného
   (její obrazovka i displeje Pi ukazují KISS TNC SERVER).
-- **⬆️ Aktualizace z webu na Raspberry Pi**: tlačítko nové verze ji stáhne, ověří a nainstaluje.
-- **🗜️ Komprimovaná poloha** pro maják (kratší, přesná asi na metr) a **zprávy bez čísel** pro starší rádia a služby.
 - **📻 Naposledy slyšená stanice na mapě**, jak ji ukazuje rádio Kenwood: malé okénko v rohu mapy s poslední slyšenou
   stanicí nebo objektem – symbol, značka a rádio, jak daleko a kterým směrem, rychlost, stav Mic-E, údaje meteostanice,
   komentář a digipeatery, přes které přišla (*Nastavení › Aplikace › Okénko naposledy slyšené*).
+- **⬆️ Aktualizace z webu na Raspberry Pi**: tlačítko nové verze ji stáhne, ověří a nainstaluje.
+- **🗜️ Komprimovaná poloha** pro maják (kratší, přesná asi na metr) a **zprávy bez čísel** pro starší rádia a služby.
 - **🧰 Služby ve skupinách** s argumenty každého příkazu v malém formuláři; **výstrahy počasí** na vlastní obrazovce;
   **iOS** běží na pozadí a má *Ukončit*.
 

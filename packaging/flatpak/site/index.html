@@ -98,7 +98,7 @@
   <nav>
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">APRS &amp; Packet</a>
     <span class="spacer"></span>
-    <a class="link" href="#ota">KISS TNC</a>
+    <a class="link" href="#ota">2.12</a>
     <a class="link" href="#features" data-t="nav_features">Features</a>
     <a class="link" href="#screens" data-t="nav_screens">Screenshots</a>
     <a class="link" href="#download" data-t="nav_download">Download</a>
@@ -131,8 +131,9 @@
         <ul id="ota-list"></ul>
         <a class="btn" href="https://github.com/michalsiman/aprs-kiss-app/blob/main/CHANGELOG.md" data-t="changes">What's new</a>
       </div>
-      <div class="shots-hero duo" style="padding:0">
+      <div class="shots-hero duo">
         <picture class="pc"><source media="(prefers-color-scheme: light)" srcset="RAW/kiss-light.png"><img src="RAW/kiss.png" alt="KISS TNC SERVER"></picture>
+        <picture class="ph"><source media="(prefers-color-scheme: light)" srcset="RAW/phone-lastheard-light.png"><img src="RAW/phone-lastheard.png" alt="Last heard on the map"></picture>
       </div>
     </div>
   </section>
@@ -206,8 +207,8 @@ const T = {
     all: "All releases and betas", changes: "What's new", ha: "Home Assistant version", privacy: "Privacy",
     licence: "MIT licence · map data © OpenStreetMap contributors", version: "Latest version: {v}", lang: "Česky",
     lead: "A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map with the standard APRS symbols, messages, tracker, APRS OTA, Winlink e-mail, BBS, TAK, and it even tunes your radio.",
-    new_badge: "New in 2.12", ota_h: "Your radio as a network KISS TNC",
-    ota_p: "The app's TNC serves other programs in your network – YAAC, Xastir, APRSIS32, Pat – like Direwolf's KISS port. On a computer or a Raspberry Pi next to the radio.",
+    new_badge: "New in 2.12", ota_h: "A network KISS TNC and the last heard station on the map",
+    ota_p: "The app's TNC serves other programs in your network – YAAC, Xastir, APRSIS32, Pat – like Direwolf's KISS port, on a computer or a Raspberry Pi next to the radio. And the map shows the last station heard in its corner, as a Kenwood radio does.",
     news: "New lately", news_sub: "What came in 2.x – newest first.",
   },
   cs: {
@@ -225,8 +226,8 @@ const T = {
     all: "Všechna vydání a bety", changes: "Co je nového", ha: "Verze pro Home Assistant", privacy: "Soukromí",
     licence: "Licence MIT · mapová data © přispěvatelé OpenStreetMap", version: "Poslední verze: {v}", lang: "English",
     lead: "Plnohodnotná APRS stanice a packet terminál pro rádio s KISS TNC – na počítači i v telefonu. Mapa se standardními APRS symboly, zprávy, tracker, APRS OTA, Winlink e-mail, BBS, TAK, a rádio dokonce i naladí.",
-    new_badge: "Novinka ve 2.12", ota_h: "Tvoje rádio jako síťové KISS TNC",
-    ota_p: "TNC aplikace slouží jiným programům v síti – YAAC, Xastir, APRSIS32, Pat – stejně jako KISS port Direwolfu. Na počítači nebo na Raspberry Pi vedle rádia.",
+    new_badge: "Novinka ve 2.12", ota_h: "Síťové KISS TNC a naposledy slyšená stanice na mapě",
+    ota_p: "TNC aplikace slouží jiným programům v síti – YAAC, Xastir, APRSIS32, Pat – stejně jako KISS port Direwolfu, na počítači nebo na Raspberry Pi vedle rádia. A mapa ukazuje v rohu naposledy slyšenou stanici, jako to dělá rádio Kenwood.",
     news: "Novinky", news_sub: "Co přibylo ve 2.x – nejnovější první.",
   },
 };
@@ -287,21 +288,23 @@ const OTA = {
        "<b>Only the KISS TNC server</b> – the programs receive and transmit, the app does nothing else until switched back",
        "<b>Its own screen</b> – the programs connected and every frame that went through, also on the Pi's e-paper display",
        "<b>Safe by default</b> – only the local network is let in, the TX switch still rules, a limit on frames per minute",
-       "<b>Set in a moment</b> – <i>Settings › TNC</i>; in the program a KISS TCP TNC at the address shown, port 8001"],
+       "<b>Set in a moment</b> – <i>Settings › TNC</i>; in the program a KISS TCP TNC at the address shown, port 8001",
+       "<b>📻 Last heard on the map</b> – the last station or object heard, as a Kenwood shows it: how far and which way, its radio, speed, a weather station's readings, the comment and the digipeaters it came through (<i>Settings › App</i>)"],
   cs: ["<b>Jen přijaté rámce</b> – programy poslouchají, aplikace běží dál jako obvykle a vysílá jen ona",
        "<b>Jen KISS TNC server</b> – programy přijímají i vysílají, aplikace nedělá nic jiného, dokud se nepřepne zpět",
        "<b>Vlastní obrazovka</b> – připojené programy a každý rámec, který prošel, i na e-ink displeji Pi",
        "<b>Bezpečně</b> – pustí se jen místní síť, vypínač TX platí dál, omezení rámců za minutu",
-       "<b>Nastavené hned</b> – <i>Nastavení › TNC</i>; v programu KISS TCP TNC na ukázané adrese, port 8001"],
+       "<b>Nastavené hned</b> – <i>Nastavení › TNC</i>; v programu KISS TCP TNC na ukázané adrese, port 8001",
+       "<b>📻 Naposledy slyšená na mapě</b> – poslední slyšená stanice nebo objekt jako u Kenwoodu: jak daleko a kterým směrem, její rádio, rychlost, údaje meteostanice, komentář a digipeatery, přes které přišla (<i>Nastavení › Aplikace</i>)"],
 };
 
 const NEWS = {
   en: [
     ["🔌","Network KISS TNC server","YAAC, Xastir, Pat and others use the app's TNC over the network – listening only, or with the app as only the TNC."],
+    ["📻","Last heard on the map","The last station heard in the map's corner, as a Kenwood shows it: how far, which way, its radio, the way it came."],
     ["⬆️","Raspberry Pi updates from the web","One tap on the new version's button: downloaded, checked and installed."],
     ["🗜️","Compressed position","A shorter beacon exact to about a metre; messages without numbers for old radios."],
     ["🧰","Services in groups","Every command's arguments in a small form; a weather report station among them."],
-    ["📻","Last heard on the map","The last station heard in the map's corner, as a Kenwood shows it: how far, which way, its radio, the way it came."],
     ["⛈️","Weather alerts","NWS and other alerts on a screen of their own."],
     ["🆘","EMERGENCY not missed","A siren and a red bar over every screen until someone acknowledges it – in the app, over the API and on the Pi's e-paper display."],
     ["🖥️","Raspberry Pi in a box","An e-paper status display, its own Wi-Fi in the field (--hotspot), a USB TNC that recovers by itself."],
@@ -319,10 +322,10 @@ const NEWS = {
   ],
   cs: [
     ["🔌","Síťový KISS TNC server","YAAC, Xastir, Pat a další používají TNC aplikace přes síť – jen poslouchají, nebo je aplikace jen TNC."],
+    ["📻","Naposledy slyšená na mapě","Poslední slyšená stanice v rohu mapy jako u Kenwoodu: jak daleko, kterým směrem, její rádio, kudy přišla."],
     ["⬆️","Raspberry Pi se aktualizuje z webu","Jedno klepnutí na tlačítko nové verze: stažená, ověřená a nainstalovaná."],
     ["🗜️","Komprimovaná poloha","Kratší maják, přesný asi na metr; zprávy bez čísel pro starší rádia."],
     ["🧰","Služby ve skupinách","Argumenty každého příkazu v malém formuláři; mezi nimi i stanice s hlášením počasí."],
-    ["📻","Naposledy slyšená na mapě","Poslední slyšená stanice v rohu mapy jako u Kenwoodu: jak daleko, kterým směrem, její rádio, kudy přišla."],
     ["⛈️","Výstrahy počasí","Výstrahy NWS a další na vlastní obrazovce."],
     ["🆘","EMERGENCY neutekne","Siréna a červený pruh přes každou obrazovku, dokud ho někdo nepotvrdí – v aplikaci, přes API i na e-ink displeji Pi."],
     ["🖥️","Raspberry Pi v krabičce","Stavový e-ink displej, vlastní Wi-Fi v terénu (--hotspot), USB TNC, které se samo vzpamatuje."],
