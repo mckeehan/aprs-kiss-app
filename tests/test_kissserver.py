@@ -140,6 +140,20 @@ class EngineKissTest(unittest.IsolatedAsyncioTestCase):
         await writer.drain()
         self.assertTrue(await wait_for(lambda: sent == [ui("OK1SIM", ">tx on")]))
 
+    async def test_api_reads_in_full_mode(self):
+        """A display next to the radio reads the server's state; nothing can be changed through the API."""
+        from aprs_kiss_core.objects_api import ApiError, ObjectsApi
+
+        await self.make("full")
+        api = ObjectsApi(self.engine, "k")
+        code, body = await api.handle("GET", "/api/v1/status", None)
+        self.assertEqual((code, body["mode"]), (200, "kiss"))
+        self.assertEqual(body["kiss_server"]["mode"], "full")
+        self.assertEqual(len(body["kiss_server"]["clients"]), 1)
+        with self.assertRaises(ApiError) as err:
+            await api.handle("POST", "/api/v1/send", {"to": "N0CALL", "text": "x"})
+        self.assertEqual(err.exception.status, 409)
+
     async def test_rx_keeps_the_app_going(self):
         reader, writer = await self.make("rx")
         self.assertEqual(self.engine.exclusive_mode, "")

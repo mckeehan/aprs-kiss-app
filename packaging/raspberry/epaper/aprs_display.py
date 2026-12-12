@@ -3,7 +3,8 @@
 
 Reads the app's local REST API (Settings › API for other programs › Allow the API) and shows the callsign, TNC / APRS-IS / TX
 lamps, the counters, the last stations heard on the radio and – over everything – a station sending
-Mic-E EMERGENCY until someone acknowledges it in the app, or a box when the TNC is unplugged or silent.
+Mic-E EMERGENCY until someone acknowledges it in the app, or a box when the TNC is unplugged or silent. With only the
+network KISS TNC server running: KISS TNC SERVER, its address, the programs connected and the last frames.
 
 Quick black-and-white refresh without flashing; a full refresh now and then clears the ghosting.
 
@@ -46,6 +47,9 @@ TEXT = {
         "sos_ago": "{m} min ago · acknowledge in the app", "no_net": "no network",
         "days": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
         "date": "{wd} {y}-{mo:02d}-{d:02d}", "comma": False,
+        "kiss_cells": ("RX", "TX", "dropped", "programs"), "kiss_clients": "programs connected",
+        "kiss_none": "no program connected", "kiss_frames": "last frames", "kiss_no_frames": "no frames yet",
+        "kiss_error": "the server did not start",
     },
     "cs": {
         "api_off": "API v aplikaci je vypnuté", "no_conf": "aplikace není nastavená",
@@ -57,6 +61,9 @@ TEXT = {
         "sos_ago": "před {m} min · potvrď v aplikaci", "no_net": "bez sítě",
         "days": ("pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"),
         "date": "{wd} {d}. {mo}. {y}", "comma": True,
+        "kiss_cells": ("přijato", "odesláno", "zahozeno", "programů"), "kiss_clients": "připojené programy",
+        "kiss_none": "žádný program není připojený", "kiss_frames": "poslední rámce", "kiss_no_frames": "zatím žádné rámce",
+        "kiss_error": "server se nespustil",
     },
 }
 
@@ -99,7 +106,9 @@ def app_status():
         # filled in with older ones from the station list (after an app restart the frame list is empty)
         heard = {}
         try:
-            for pk in get_json(f"{base}/packets?after=0", key)["packets"]:
+            packets = get_json(f"{base}/packets?after=0", key)["packets"]
+            st["frames"] = packets[-10:]  # the KISS TNC server's screen
+            for pk in packets:
                 if not pk["out"] and ">" in pk["tnc2"]:
                     heard[pk["tnc2"].split(">", 1)[0]] = pk["time"][:19]
         except Exception:
@@ -158,6 +167,53 @@ def lamp(d, x, y, label, on):
     d.text((x + 2 * r + 5, y), label, font=font(BOLD, 15), fill=BLACK)
 
 
+def fit(d, text, fnt, width):
+    """The text cut to the width (an ellipsis at the end)."""
+    if d.textlength(text, font=fnt) <= width:
+        return text
+    while text and d.textlength(text + "…", font=fnt) > width:
+        text = text[:-1]
+    return text + "…"
+
+
+def render_kiss(d, st, now, ip):
+    """Only the network KISS TNC server runs (Settings › TNC): its address, the programs connected, the counters
+    and the last frames – the app itself does nothing else then."""
+    ks = st.get("kiss_server") or {}
+    d.rectangle((0, 0, W, 34), fill=BLACK)
+    d.text((8, 3), "KISS TNC SERVER", font=font(BOLD, 24), fill=WHITE)
+    d.text((W - 8, 3), now.strftime("%H:%M"), font=font(BOLD, 24), fill=WHITE, anchor="ra")
+    y = 38
+    lamp(d, 10, y, "TNC", st.get("tnc_connected"))
+    lamp(d, 80, y, "TX", st.get("transmit"))
+    addr = f"{ip or local_ip()}:{ks.get('port', 8001)}"
+    if ks.get("error"):
+        addr = f"{T['kiss_error']}: {ks['error']}"
+    d.text((W - 8, y - 2), fit(d, addr, font(BOLD, 18), W - 150), font=font(BOLD, 18), fill=BLACK, anchor="ra")
+    clients = ks.get("clients") or []
+    c = st.get("counters") or {}
+    values = (c.get("decoded"), c.get("sent"), sum(x.get("dropped", 0) for x in clients), len(clients))
+    cw, top, ch = W // 4, 58, 34
+    for i, (label, value) in enumerate(zip(T["kiss_cells"], values)):
+        x = i * cw
+        d.rectangle((x + 2, top, x + cw - 2, top + ch), outline=BLACK, width=2)
+        d.text((x + cw // 2, top + 2), label, font=font(FONT, 12), fill=BLACK, anchor="ma")
+        d.text((x + cw // 2, top + 14), "–" if value is None else str(value), font=font(BOLD, 17), fill=BLACK,
+               anchor="ma")
+    y = top + ch + 2
+    names = ", ".join(c["peer"].rsplit(":", 1)[0] for c in clients[:4]) + (f" +{len(clients) - 4}" if len(clients) > 4 else "")
+    d.text((8, y), fit(d, f"{T['kiss_clients']}: {names}" if clients else T["kiss_none"], font(BOLD, 14), W - 16),
+           font=font(BOLD, 14), fill=BLACK)
+    y += 18
+    frames = list(reversed(st.get("frames") or []))[:10]  # the newest first
+    for i, pk in enumerate(frames):
+        yy = y + i * 13
+        d.text((8, yy), pk["time"][11:16] + (" TX" if pk.get("out") else " RX"), font=font(BOLD, 12), fill=BLACK)
+        d.text((72, yy), fit(d, pk.get("tnc2") or "", font(FONT, 12), W - 80), font=font(FONT, 12), fill=BLACK)
+    if not frames:
+        d.text((10, y + 2), T["kiss_no_frames"], font=font(FONT, 16), fill=BLACK)
+
+
 def render(st=None, err=None, now=None, temp=None, ip=None):
     global T
     T = lang()
@@ -167,6 +223,10 @@ def render(st=None, err=None, now=None, temp=None, ip=None):
     now = now or datetime.now()
     if st is None and err is None:
         st, err = app_status()
+    if st and st.get("mode") == "kiss":
+        render_kiss(d, st, now, ip)
+        footer(d, now, ip)
+        return img
 
     # header: callsign and time
     d.rectangle((0, 0, W, 34), fill=BLACK)
@@ -233,12 +293,16 @@ def render(st=None, err=None, now=None, temp=None, ip=None):
         d.text((W // 2, by + 14), problem[0], font=font(BOLD, 30), fill=BLACK, anchor="ma")
         d.text((W // 2, by + 56), problem[1], font=font(FONT, 16), fill=BLACK, anchor="ma")
 
-    # footer: web address, day and date
+    footer(d, now, ip)
+    return img
+
+
+def footer(d, now, ip):
+    """The web address, the day and the date."""
     d.line((0, H - 22, W, H - 22), fill=BLACK, width=1)
     d.text((8, H - 19), f"web {ip or local_ip()}:8080", font=font(FONT, 14), fill=BLACK)
     date = T["date"].format(wd=T["days"][now.weekday()], d=now.day, mo=now.month, y=now.year)
     d.text((W - 8, H - 19), date, font=font(FONT, 14), fill=BLACK, anchor="ra")
-    return img
 
 
 def quick_update(epd, new, old):
@@ -279,7 +343,9 @@ def draw(img, full=False):
 def state_key(st, err):
     """What must redraw at once: the TNC (connected / silent), the app (answers / not), stations in distress."""
     sos = tuple(e["call"] for e in (st or {}).get("emergencies") or [] if not e.get("acknowledged"))
-    return (err, bool(tnc_problem(st)), (st or {}).get("tnc_connected"), sos)
+    kiss = (st or {}).get("kiss_server") or {}
+    return (err, bool(tnc_problem(st)), (st or {}).get("tnc_connected"), sos, (st or {}).get("mode"),
+            tuple(c["peer"] for c in kiss.get("clients") or []))
 
 
 def main():

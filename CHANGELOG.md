@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.12.0 – 2026-12-12
+
+Stable version with the betas 2.11.1 – 2.11.10 below, and:
+
+- **The Raspberry Pi's e-paper display in the KISS TNC server mode**: KISS TNC SERVER with the address and port,
+  the TNC and TX lamps, frames received, sent and dropped, the programs connected and the last 10 frames. The local
+  API now runs in that mode too, for reading only (GET /status tells the mode and the server's state).
+
 ## 2.11.10 – 2026-12-12 (beta)
 
 - **Weather alerts** (#85): the NWS alert feed's area lists are read whole (numbers without leading zeros, a list
