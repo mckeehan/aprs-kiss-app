@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.10 – 2026-12-12 (beta)
+
+- **Weather alerts** (#85): the NWS alert feed's area lists are read whole (numbers without leading zeros, a list
+  going on into another state), the full statements sent to SKY are recognised, and the alerts have a screen of
+  their own instead of being mixed with the bulletins.
+- **Tracker on a phone** (#91): a long press on the position button opens the tracker menu – on a touch screen its
+  tooltip took the press and the tracker could not be started or stopped.
+- **Tracker settings…** (#93) in that menu opens Settings at the Tracker block, not at the top.
+- **Quit on iOS** (#92): at the bottom of the menu; it stops the TNC, GPS, APRS-IS and sessions, saves everything
+  and ends the app (with *Keep running in the background* iOS would keep it going).
+- **Network KISS server** on the station server's web opened on a phone: the setting is there now (it was hidden by
+  the phone's browser).
+- **About**: Russell, KV4S as co-author; William McKeehan among those who helped with the code.
+
 ## 2.11.9 – 2026-12-12 (beta)
 
 - **Network KISS TNC server** (Settings › TNC): other programs (YAAC, Xastir, APRSIS32, Pat …) use the app's TNC over

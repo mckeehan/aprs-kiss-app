@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.10" date="2026-12-12" type="development">
+      <description>
+        <p>Weather alerts read whole and on a screen of their own; the tracker menu on phones; Quit on iOS; About names the co-author.</p>
+      </description>
+    </release>
     <release version="2.11.9" date="2026-12-12" type="development">
       <description>
         <p>A network KISS TNC server: other programs use the app's TNC over the network – frames heard only, or the app as only the KISS TNC server.</p>

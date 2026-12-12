@@ -104,10 +104,15 @@ def show_about(app: App) -> None:
                 ft.Text("Michal Šiman, OK1SIM"),
                 ft.TextButton("ok1sim.cz", icon=ft.Icons.PUBLIC, url=AUTHOR_URL),
             ], wrap=True, spacing=4),
-            ft.Text(t("about_helpers"), weight=ft.FontWeight.BOLD),
+            ft.Text(t("about_coauthor"), weight=ft.FontWeight.BOLD),
             ft.Row([
                 ft.Text("Russell, KV4S"),
                 ft.TextButton("GitHub", icon=ft.Icons.CODE, url="https://github.com/Russell-KV4S"),
+            ], wrap=True, spacing=4),
+            ft.Text(t("about_helpers"), weight=ft.FontWeight.BOLD),
+            ft.Row([
+                ft.Text("William McKeehan"),
+                ft.TextButton("GitHub", icon=ft.Icons.CODE, url="https://github.com/mckeehan"),
             ], wrap=True, spacing=4),
             ft.Text(t("about_contact"), size=13, color=small),
             ft.Text(t("about_together"), size=13, color=small),
