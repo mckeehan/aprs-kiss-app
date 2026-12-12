@@ -285,6 +285,16 @@ class SettingsView(View):
             ft.Text(t("tnc_usb_recover_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.OutlinedButton(t("pi_reboot"), icon=ft.Icons.RESTART_ALT, on_click=self._pi_reboot_ask),
         ], spacing=8, visible=False)
+        # the network KISS TNC server: other programs use this TNC (off; frames heard only; the server alone)
+        self.kiss_server = ft.Dropdown(label=t("kiss_server"), width=340, value=c.kiss_server,
+                                       options=[ft.DropdownOption(key=k, text=t(f"kiss_server_{k}"))
+                                                for k in ("off", "rx", "full")])
+        self.kiss_port = ft.TextField(label=t("port"), value=str(c.kiss_server_port), width=110, input_filter=num,
+                                      keyboard_type=ft.KeyboardType.NUMBER)
+        self.kiss_box = ft.Column([
+            ft.Row([self.kiss_server, self.kiss_port], wrap=True),
+            ft.Text(t("kiss_server_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+        ], spacing=8, visible=not self.app.mobile)
         self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
         # Not a setting to save: sent at once, the radio keeps it until "its own" or until it is retuned.
@@ -652,7 +662,7 @@ class SettingsView(View):
             [
                 self.intro,
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
-                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.init_box, self.pi_box, self.dw_box, self.txdelay, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.init_box, self.pi_box, self.kiss_box, self.dw_box, self.txdelay, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]),
                          expanded=first),
@@ -1438,6 +1448,7 @@ class SettingsView(View):
             "txdelay_ms": self.txdelay.value, "tx_on_start": bool(self.tx_on_start.value),
             "tnc_init": (self.tnc_init.value or "").strip(), "tnc_exit_kiss": bool(self.tnc_exit_kiss.value),
             "tnc_usb_recover": bool(self.tnc_usb_recover.value),
+            "kiss_server": self.kiss_server.value or "off", "kiss_server_port": self.kiss_port.value or 8001,
             "callsign": profiles.full_call(call, items[active]["ssid"]),
             "symbol": items[active]["symbol"], "profiles": "" if one else profiles.dump(items),
             "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value, "own_paths": self._own_paths(),

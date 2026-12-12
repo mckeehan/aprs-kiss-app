@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.9 – 2026-12-12 (beta)
+
+- **Network KISS TNC server** (Settings › TNC): other programs (YAAC, Xastir, APRSIS32, Pat …) use the app's TNC over
+  the network like Direwolf's KISS port – TCP, port 8001 by default, only from the local network. *Off*; *On – frames
+  heard only* (every frame heard goes to the programs, what they send is dropped, the app goes on as usual); *Only the
+  KISS TNC server* (the programs receive and transmit through it, the TX switch still rules, and the app does nothing
+  else – no APRS, APRS-IS, beacon, digipeater; the web and the Pi's display show only KISS TNC SERVER with the
+  programs connected and the frames, until switched back).
+- **Fix**: the station server's page no longer ends with *Timeout waiting for invoke method listener for
+  Map.center_on* when the map was asked to move while the browser tab was in the background.
+
 ## 2.11.8 – 2026-12-12 (beta)
 
 - **Update from the web on a Raspberry Pi**: the station server's *new version* button no longer only opens the

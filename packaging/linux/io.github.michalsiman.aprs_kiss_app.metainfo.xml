@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.9" date="2026-12-12" type="development">
+      <description>
+        <p>A network KISS TNC server: other programs use the app's TNC over the network – frames heard only, or the app as only the KISS TNC server.</p>
+      </description>
+    </release>
     <release version="2.11.8" date="2026-12-12" type="development">
       <description>
         <p>A Raspberry Pi station server installs a new version from the web itself: downloaded, checked, installed and restarted.</p>

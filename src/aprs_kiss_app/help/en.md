@@ -405,6 +405,12 @@ notification.
   (RF in the cable, often after transmitting) the USB controllers are reset; still gone a minute later, the Pi
   restarts (at most once in 30 minutes, only after the TNC has worked since the start). **Restart the Raspberry Pi
   now** restarts it from anywhere over the web, asked first.
+- **Network KISS server** (a computer and the Raspberry Pi): other programs – YAAC, Xastir, APRSIS32, Pat – use this
+  TNC over the network, as Direwolf's KISS port (TCP, port 8001 by default; only programs in the local network are let
+  in). *On – frames heard only*: every frame the radio hears goes to them, what they send is dropped and the app goes
+  on as usual. *Only the KISS TNC server*: the programs receive and transmit through it (the TX switch still rules) and
+  the app does nothing else – no APRS, APRS-IS, beacon, digipeater; the screen and the Pi's display show only
+  **KISS TNC SERVER** with the programs connected and the frames that went through, until it is switched back.
 - **USB TNC (OTG cable)** on a phone, **Bluetooth** (a paired TNC, serial profile) and **Bluetooth LE** (KISS over BLE,
   found by a scan). Also **LoRa APRS trackers** with the CA2RXU firmware and other Nordic UART (BLE) devices – in KISS
   or text (TNC2) mode, the app tells by itself.

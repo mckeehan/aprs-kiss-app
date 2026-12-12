@@ -42,6 +42,7 @@ from . import legend
 from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text, wrapped_menu
 from .views.bbs import BbsView
 from .views.tak import TakView
+from .views.kiss import KissView
 from . import shared
 from .views.bulletins import BulletinsView
 from .views.chat import ChatView
@@ -64,10 +65,11 @@ VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, OtaView, StationsVi
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
+KISS_VIEWS = [KissView, SettingsView]  # the network KISS TNC server alone: nothing else works
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
 SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
             "terminal": "packet", "chat": "packet", "mesnet": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
-            "tak": "packet", "settings": "app"}
+            "tak": "packet", "kiss": "packet", "settings": "app"}
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
 MORE_KEYS = ("bulletins", "thursday", "ota")
 FLUSH_DELAY = 0.25
@@ -369,7 +371,8 @@ class App:
                  "mic_e_status")  # the EMERGENCY chip in the top bar
         language_changed = any(getattr(config, k) != getattr(self.engine.config, k) for k in shown)
         old = self.engine.config
-        mode_changed = (config.bbs_enabled, config.tak_enabled) != (old.bbs_enabled, old.tak_enabled)
+        mode_changed = ((config.bbs_enabled, config.tak_enabled, config.kiss_server == "full")
+                        != (old.bbs_enabled, old.tak_enabled, old.kiss_server == "full"))
         t0 = time.monotonic()
         await self._save_config(config)
         await self.engine.reconfigure(config)
@@ -379,7 +382,9 @@ class App:
         if language_changed or mode_changed:
             self.build()
             # stay in the section whose switch was turned (on or off)
-            target = ("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings"
+            target = (("kiss" if config.kiss_server == "full" else "map") if (config.kiss_server == "full") != (
+                old.kiss_server == "full") else "tak" if config.tak_enabled != old.tak_enabled else "bbs") \
+                if mode_changed else "settings"
             self.select(target if self.has_view(target) else "settings")
         self.toast(self.t("saved"))
         for v in self.views:  # the last-heard box turned on or off
@@ -801,7 +806,7 @@ class App:
         # a new session after Android restarted the screen part: back on the screen the user had open
         key = self.current_key if self.views else (_LAST_SCREEN[0] if self.mobile and _LAST_SCREEN else "map")
         mode = self.engine.exclusive_mode
-        classes = BBS_VIEWS if mode == "bbs" else TAK_VIEWS if mode == "tak" else VIEWS
+        classes = KISS_VIEWS if mode == "kiss" else BBS_VIEWS if mode == "bbs" else TAK_VIEWS if mode == "tak" else VIEWS
         if self.mobile:  # BBS SERVER is for computers only
             classes = [c for c in classes if c is not BbsView]
         if not self.engine.config.winlink_telnet:  # hidden until the Winlink servers let the app in

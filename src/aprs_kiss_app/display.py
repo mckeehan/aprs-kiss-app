@@ -141,7 +141,11 @@ class Display:
         st = eng.status()
         conf = eng.config
         now = time.time()
-        self.title.value = f"{st['callsign'] or '—'} · APRS & Packet"
+        kiss = eng.kiss_mode  # the network KISS TNC server alone: its frames only
+        self.title.value = "KISS TNC SERVER" if kiss else f"{st['callsign'] or '—'} · APRS & Packet"
+        self.tabs.visible = not kiss
+        if kiss and self.tab != "frames":
+            self.tab, self.dirty = "frames", True
         self.clock.value = units.current.time_text(seconds=True)
         self._light(self.tnc_dot, self.tnc_state, st["tnc_connected"],
                     t("connected") if st["tnc_connected"] else t("disconnected"))
@@ -164,6 +168,10 @@ class Display:
         self.last_rf.value = t("disp_last_rf", t=units.current.time_text(last, seconds=True)) if last else ""
         url = shared.STATE.get("url") or f"http://{local_address()}:{shared.STATE.get('port', 8080)}"
         self.footer.value = t("disp_web", url=url)
+        if kiss and eng.kiss_server:
+            ks = eng.kiss_server.status()
+            self.footer.value = f"KISS {local_address()}:{ks['port']} · {t('kiss_clients')}: {len(ks['clients'])}" \
+                + (f" · {ks['error']}" if ks["error"] else "")
         if getattr(self, "_note_until", 0) and time.monotonic() > self._note_until:
             self.note.value, self._note_until = "", 0
         if self.dirty:
@@ -181,7 +189,14 @@ class Display:
         t, eng = self.t, self.engine
         hhmm = lambda ts: units.current.time_text(ts, seconds=True) if ts else ""  # noqa: E731
         weather = self._weather
-        if self.tab == "frames":
+        if self.tab == "frames" and eng.kiss_mode:
+            from .views.kiss import frame_line  # noqa: PLC0415
+
+            srv = eng.kiss_server
+            head = [(t("disp_time"), 70), ("", 40), (t("disp_content"), None)]
+            rows = [[(hhmm(e["time"]), 70), ({"in": "RX", "out": "TX", "drop": "✕"}[e["dir"]], 40),
+                     (frame_line(e["raw"]), None)] for e in reversed(list(srv.log)[-ROWS:] if srv else [])]
+        elif self.tab == "frames":
             head = [(t("disp_time"), 70), (t("disp_call"), 100), (t("disp_type"), 80), (t("disp_path"), 120),
                     (t("disp_content"), None)]
             rows = [[(hhmm(p.get("received_at")), 70), (p.get("from", ""), 100),

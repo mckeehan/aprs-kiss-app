@@ -117,6 +117,17 @@ def map_tools_icon() -> ft.Control:
     ], width=30, height=30)
 
 
+
+async def map_call(call) -> bool:
+    """A move of the map in the browser or the window. A page in the background (a browser tab hidden, a phone
+    locked) does not answer for 10 s: Flet raises then, which would end the whole page – only logged instead."""
+    try:
+        await call
+        return True
+    except (RuntimeError, TimeoutError) as err:
+        _LOGGER.info("The map did not move: %s", err)
+        return False
+
 class MapView(View):
     key = "map"
     lazy = True
@@ -2044,7 +2055,7 @@ class MapView(View):
 
     async def centre(self, lat: float, lon: float, zoom: float = 12) -> None:
         self._look(lat, lon, zoom)  # the offline map and the stations there first, then the move
-        await self.map.center_on(fm.MapLatitudeLongitude(lat, lon), zoom)
+        await map_call(self.map.center_on(fm.MapLatitudeLongitude(lat, lon), zoom))
 
     # ─── following us while the tracker runs, as in a navigation ─────
 
@@ -2104,7 +2115,7 @@ class MapView(View):
             self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(rot, 1))
             return
         self._look(fix.latitude, fix.longitude, FOLLOW_ZOOM)
-        await self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn)
+        await map_call(self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn))
         self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(turn, 1))  # the arrows of moving stations turn with the map
         if self.engine.config.map_course_arrow:
             self._signature = None
@@ -2119,7 +2130,7 @@ class MapView(View):
         if conf.map_heading_up or turned:
             conf.map_heading_up = False
             self._heading = None
-            await self.map.reset_rotation()
+            await map_call(self.map.reset_rotation())
             self._camera_seen = (*self._camera_seen[:3], 0.0) if self._camera_seen else None
             self.app.toast(self.t("map_north_up_on"))
         else:
@@ -2190,18 +2201,18 @@ class MapControls:
                             border_radius=theme.RADIUS, tooltip=tooltip, on_click=on_click, ink=True)
 
     async def _zoom_in(self, _e) -> None:
-        await self.map.zoom_in()
+        await map_call(self.map.zoom_in())
         self.after()
 
     async def _zoom_out(self, _e) -> None:
-        await self.map.zoom_out()
+        await map_call(self.map.zoom_out())
         self.after()
 
     async def _north(self, _e) -> None:
         if self.on_compass:
             await self.on_compass()
             return
-        await self.map.reset_rotation()
+        await map_call(self.map.reset_rotation())
         self.rotated(0)
         self.needle.update()
         self.after()

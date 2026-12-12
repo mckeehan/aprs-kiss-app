@@ -392,6 +392,12 @@ vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
   často po vysílání), se resetují řadiče USB; když ani o minutu později není zpátky, Pi se restartuje (nejvýš jednou za
   30 minut a jen když TNC od startu fungovalo). **Restartovat Raspberry Pi teď** ho restartuje odkudkoli přes web, po
   dotazu.
+- **Síťový KISS server** (počítač a Raspberry Pi): jiné programy – YAAC, Xastir, APRSIS32, Pat – používají toto TNC
+  přes síť jako KISS port Direwolfu (TCP, výchozí port 8001; pustí se jen programy z místní sítě). *Zapnuto – jen
+  přijaté rámce*: každý rámec, který rádio uslyší, dostanou, co pošlou, se zahodí a aplikace běží dál jako obvykle.
+  *Jen KISS TNC server*: programy přes něj přijímají i vysílají (vypínač TX platí dál) a aplikace nedělá nic jiného –
+  žádné APRS, APRS-IS, maják, digipeater; obrazovka i displej Pi ukazují jen **KISS TNC SERVER** s připojenými
+  programy a rámci, které prošly, dokud se nepřepne zpět.
 - **TNC na USB (OTG kabel)** na telefonu, **Bluetooth** (spárované TNC, sériový profil) a **Bluetooth LE** (KISS přes
   BLE, najde se hledáním). Také **LoRa APRS trackery** s firmwarem CA2RXU a jiná zařízení s Nordic UART (BLE) – v režimu
   KISS i textovém (TNC2), aplikace to pozná sama.
