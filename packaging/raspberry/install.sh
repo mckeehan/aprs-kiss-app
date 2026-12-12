@@ -127,6 +127,7 @@ Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
 Environment=APRS_KISS_WEB_URL=http://$(hostname).local:$PORT
+Environment=APRS_KISS_SELF_UPDATE=1
 
 [Install]
 WantedBy=multi-user.target

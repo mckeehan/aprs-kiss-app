@@ -628,6 +628,8 @@ without saving asks, and *Discard* brings the saved look back.
 
 Language (20), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
 format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.
+On a Raspberry Pi station server the new version's button installs it from the web: the package is downloaded and
+checked, *Install* puts it in and the station restarts (about a minute off the air; settings and data stay).
 
 **Last heard box** (off unless chosen): a small box in the map's bottom left corner, always the same size, with the last
 station or object heard – as a Kenwood radio shows it. Its symbol and callsign (and under it the radio or program it sends with, e.g.

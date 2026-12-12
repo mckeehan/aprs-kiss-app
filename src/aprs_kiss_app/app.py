@@ -1749,6 +1749,10 @@ class App:
             from . import android_update  # noqa: PLC0415
 
             await asyncio.to_thread(android_update.clean)
+        elif self.page.web:  # the Raspberry Pi station server: a package of an update that went in
+            from . import pi_update  # noqa: PLC0415
+
+            await asyncio.to_thread(pi_update.clean)
         else:  # Windows: an installer of an update that went in (elsewhere there is none to find)
             from . import desktop_update  # noqa: PLC0415
 
@@ -1816,9 +1820,14 @@ class App:
         return self.page.platform == ft.PagePlatform.IOS
 
     def _self_update(self) -> bool:
-        """The built Windows app installs the update itself (after asking); elsewhere the release page opens."""
-        if self.page.web or distribution.store_updates():
+        """The built Windows app and the Raspberry Pi station server install the update themselves (after
+        asking); elsewhere the release page opens."""
+        if distribution.store_updates():
             return False
+        if self.page.web:
+            from . import pi_update  # noqa: PLC0415
+
+            return pi_update.available(self.update_state)
         from . import desktop_update  # noqa: PLC0415
 
         return desktop_update.available(self.update_state)
@@ -1842,7 +1851,7 @@ class App:
         if self._self_update():
             from . import update_ui  # noqa: PLC0415
 
-            await update_ui.run_windows(self)
+            await (update_ui.run_pi(self) if self.page.web else update_ui.run_windows(self))
             return
         url = self.update_url()
         await ft.UrlLauncher().launch_url(url)

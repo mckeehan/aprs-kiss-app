@@ -103,7 +103,7 @@ class WhileRunningTest(unittest.IsolatedAsyncioTestCase):
 
         checks, sleeps = [], []
         app = types.SimpleNamespace(folder=pathlib.Path(tempfile.mkdtemp()), android=False, _closing=False,
-                                    _show_update=lambda: None,
+                                    page=types.SimpleNamespace(web=False), _show_update=lambda: None,
                                     engine=types.SimpleNamespace(config=types.SimpleNamespace(check_updates=True)))
 
         async def check_updates(force=True):

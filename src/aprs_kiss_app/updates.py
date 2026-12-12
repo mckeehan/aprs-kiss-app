@@ -52,6 +52,9 @@ class UpdateState:
     win_url: str = ""  # the Windows installer of the latest release (…-windows-x64-setup.exe), for desktop_update
     win_sha256: str = ""
     win_size: int = 0
+    whl_url: str = ""  # the Python package of the latest release (…-py3-none-any.whl), for pi_update
+    whl_sha256: str = ""
+    whl_size: int = 0
 
     @property
     def available(self) -> bool:
@@ -126,20 +129,21 @@ def _asset(assets, suffix: str) -> tuple[str, str, int]:
     return str(found.get("browser_download_url") or ""), sha if sha.startswith("sha256:") else "", size
 
 
-def fetch_latest(beta: bool = False) -> tuple[str, str, str, str, int, str, str, int]:
+def fetch_latest(beta: bool = False) -> tuple[str, str, str, str, int, str, str, int, str, str, int]:
     """(version, page url, Android package url, its SHA-256, its size, Windows installer url, its SHA-256, its
-    size) of the latest release (with `beta`, of the newest one including betas). Raises OSError/ValueError."""
+    size, Python package url, its SHA-256, its size) of the latest release (with `beta`, of the newest one including betas). Raises OSError/ValueError."""
     data = newest(_get(ALL_URL)) if beta else _get(LATEST_URL)
     if not isinstance(data, dict):
         raise ValueError("unexpected response")
     apk, sha, size = _asset(data.get("assets"), "-android.apk")
     win = _asset(data.get("assets"), "-windows-x64-setup.exe")
+    whl = _asset(data.get("assets"), "-py3-none-any.whl")
     tag = str(data.get("tag_name") or "").strip().lstrip("vV")
     parts = parse_version(tag)
     if not parts:
         raise ValueError("no release version")
     version = ".".join(str(n) for n in parts) + (" beta" if "beta" in tag else "")
-    return version, str(data.get("html_url") or RELEASES_URL), apk, sha, size, *win
+    return version, str(data.get("html_url") or RELEASES_URL), apk, sha, size, *win, *whl
 
 
 def check(folder: Path, force: bool = False, now: float | None = None, beta: bool = False) -> UpdateState:
@@ -153,6 +157,7 @@ def check(folder: Path, force: bool = False, now: float | None = None, beta: boo
         state.latest, state.url, state.apk_url = found[:3]
         state.apk_sha256, state.apk_size = (found[3], found[4]) if len(found) > 4 else ("", 0)
         state.win_url, state.win_sha256, state.win_size = found[5:8] if len(found) > 7 else ("", "", 0)
+        state.whl_url, state.whl_sha256, state.whl_size = found[8:11] if len(found) > 10 else ("", "", 0)
         state.error = ""
     except (OSError, ValueError) as err:
         state.error = str(err) or type(err).__name__

@@ -26,11 +26,11 @@ class FetchTest(unittest.TestCase):
         with mock.patch.object(updates, "_get", return_value=release(assets)):
             found = updates.fetch_latest()
         self.assertEqual(found, ("9.9.9 beta", "https://x/r", "https://x/a.apk", "sha256:aa", 5,
-                                 "https://x/w-setup.exe", "sha256:bb", 7))
+                                 "https://x/w-setup.exe", "sha256:bb", 7, "", "", 0))
 
     def test_no_installer(self):
         with mock.patch.object(updates, "_get", return_value=release([])):
-            self.assertEqual(updates.fetch_latest()[5:], ("", "", 0))
+            self.assertEqual(updates.fetch_latest()[5:8], ("", "", 0))
 
     def test_saved_in_the_state(self):
         with tempfile.TemporaryDirectory() as tmp:

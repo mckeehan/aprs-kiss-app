@@ -612,6 +612,8 @@ bez uložení se aplikace zeptá a *Zahodit* vrátí uložený vzhled.
 Jazyk (20 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
 hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a
 nabídka beta verzí pro testery.
+Na Raspberry Pi tlačítko nové verze aktualizaci rovnou nainstaluje přes web: balíček se stáhne a ověří, *Instalovat*
+ho nainstaluje a stanice se restartuje (asi minutu mimo provoz; nastavení i data zůstanou).
 
 **Okénko naposledy slyšené** (vypnuté, dokud si ho nezvolíš): malé okénko vždy stejné velikosti v levém dolním rohu
 mapy s naposledy slyšenou stanicí nebo objektem – jak ho ukazuje rádio Kenwood. Symbol a značka (pod ní rádio nebo program, kterým vysílá,

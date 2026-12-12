@@ -90,7 +90,7 @@ class FetchTest(unittest.TestCase):
             {"name": "aprs-kiss-9.9.9-android.apk", "browser_download_url": "https://x/a.apk",
              "digest": SHA, "size": 123}]}
         with mock.patch.object(updates, "_get", return_value=release):
-            self.assertEqual(updates.fetch_latest(), ("9.9.9 beta", "https://x", "https://x/a.apk", SHA, 123, "", "", 0))
+            self.assertEqual(updates.fetch_latest(), ("9.9.9 beta", "https://x", "https://x/a.apk", SHA, 123, "", "", 0, "", "", 0))
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import subprocess
 from typing import TYPE_CHECKING
 
 import flet as ft
@@ -240,3 +241,118 @@ async def run_windows(app: App) -> None:
     page_btn.visible = True
     cancel.content = t("upd_later")  # the installer stays downloaded: the next Update offers it at once
     show(t("upd_ready_win"))
+
+
+async def run_pi(app: App) -> None:
+    """The Raspberry Pi station server: the package downloaded and checked, installed with pip when the user
+    chooses Install, then the server restarts into the new version (every browser connects again)."""
+    from . import pi_update, shared  # noqa: PLC0415
+
+    t = app.t
+    st = app.update_state
+    if _running:
+        app.toast(t("upd_busy_pi"))
+        return
+    _running["cancel"] = False
+    state = {"done": 0, "total": st.whl_size}
+    bar = ft.ProgressBar(value=0, width=420)
+    text = ft.Text(t("upd_downloading", done=0, total=_mb(st.whl_size) or "…"))
+    note = ft.Text(t("upd_note_pi"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+    cancel = ft.TextButton(t("cancel"))
+    action = ft.FilledButton(t("upd_install"), icon=ft.Icons.SYSTEM_UPDATE, visible=False)
+    page_btn = ft.TextButton(t("update_show"), icon=ft.Icons.OPEN_IN_BROWSER, visible=False)
+    closed = False
+
+    def close(_e=None) -> None:
+        nonlocal closed
+        if not _running.get("installing"):
+            _running["cancel"] = True
+        if not closed:
+            closed = True
+            with contextlib.suppress(Exception):
+                app.pop_dialog()
+
+    def dismissed(_e=None) -> None:
+        nonlocal closed
+        closed = True
+        if not _running.get("installing"):
+            _running["cancel"] = True
+
+    async def release_page(_e=None) -> None:
+        close()
+        await ft.UrlLauncher().launch_url(st.url)
+
+    cancel.on_click = close
+    page_btn.on_click = release_page
+    dialog = ft.AlertDialog(title=ft.Text(t("upd_title", version=st.latest)),
+                            content=ft.Column([text, bar, note], tight=True, spacing=10, width=420),
+                            actions=[page_btn, cancel, action], on_dismiss=dismissed, modal=True)
+    app.show_dialog(dialog)
+
+    def show(message: str, error: bool = False) -> None:
+        text.value = message
+        text.color = ft.Colors.ERROR if error else None
+        if not closed:
+            with contextlib.suppress(RuntimeError):
+                dialog.update()
+
+    def failed(message: str) -> None:
+        _running.clear()
+        bar.value = 0
+        page_btn.visible = True
+        action.visible = False
+        cancel.visible = True
+        cancel.content = t("close")
+        show(message, error=True)
+
+    def progress(done: int, total: int) -> None:
+        state["done"], state["total"] = done, total
+
+    async def watch() -> None:
+        while not task.done():
+            total = state["total"]
+            bar.value = state["done"] / total if total else None
+            show(t("upd_downloading", done=_mb(state["done"]), total=_mb(total) or "…"))
+            await asyncio.sleep(0.5)
+
+    try:
+        folder = pi_update.cache_folder()
+        task = asyncio.ensure_future(asyncio.to_thread(
+            android_update.download, st.whl_url, folder, st.whl_sha256, st.whl_size, progress,
+            lambda: _running.get("cancel", False), pi_update.SUFFIX))
+        await asyncio.gather(task, watch())
+        path = task.result()
+    except android_update.UpdateError as err:
+        if err.code == "upd_cancelled" or closed:
+            _running.clear()
+            return
+        failed(t(err.code, error=err.detail, mb=err.detail))
+        return
+    except Exception as err:  # noqa: BLE001
+        failed(t("upd_failed", error=str(err) or type(err).__name__))
+        return
+    _running.clear()
+    if closed:
+        return
+    bar.value = 1
+
+    async def install(_e=None) -> None:
+        if _running:
+            return
+        _running["installing"] = True
+        action.visible = cancel.visible = page_btn.visible = False
+        bar.value = None
+        show(t("upd_installing_pi"))
+        try:
+            await asyncio.to_thread(pi_update.install, path)
+        except (OSError, subprocess.SubprocessError) as err:
+            failed(t("upd_failed", error=str(err) or type(err).__name__))
+            return
+        show(t("upd_restarting_pi"))
+        await pi_update.restart(shared.engine())
+
+    action.on_click = install
+    action.visible = True
+    page_btn.visible = True
+    cancel.content = t("upd_later")
+    show(t("upd_ready_pi"))

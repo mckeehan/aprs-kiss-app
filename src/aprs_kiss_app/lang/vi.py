@@ -1301,7 +1301,7 @@ TEXTS = {
     'upd_failed': "Không tải được bản cập nhật: {error}",
     'upd_bad_file': "Tệp đã tải không khớp với bản phát hành (checksum) – hãy thử lại.",
     'upd_no_space': "Không đủ dung lượng trống: cần khoảng {mb} MB.",
-    'upd_cancelled': "Đã hủy", "upd_note_win": "Ứng dụng tải trình cài đặt mới và kiểm tra nó; không có gì được cài cho đến khi bạn chọn Cài đặt.", "upd_ready_win": "Đã tải và kiểm tra. Cài đặt ngay? Ứng dụng sẽ đóng, trình cài đặt cập nhật và mở phiên bản mới – cài đặt và dữ liệu được giữ nguyên.", "upd_later": "Để sau",
+    'upd_cancelled': "Đã hủy", "upd_note_win": "Ứng dụng tải trình cài đặt mới và kiểm tra nó; không có gì được cài cho đến khi bạn chọn Cài đặt.", "upd_note_pi": "Máy chủ trạm tải phiên bản mới và kiểm tra nó; không có gì được cài cho đến khi bạn chọn Cài đặt.", "upd_ready_pi": "Đã tải và kiểm tra. Cài đặt ngay? Máy chủ trạm sẽ cài đặt và khởi động lại: khoảng một phút không có trạm (không beacon, không iGate), sau đó trang kết nối lại – cài đặt và dữ liệu vẫn giữ nguyên.", "upd_installing_pi": "Đang cài đặt… (vài phút trên Raspberry Pi chậm hơn; đừng tắt nó)", "upd_restarting_pi": "Đã cài đặt. Máy chủ trạm đang khởi động lại – trang sẽ kết nối lại sau khoảng một phút.", "upd_busy_pi": "Một bản cập nhật đang chạy.", "upd_ready_win": "Đã tải và kiểm tra. Cài đặt ngay? Ứng dụng sẽ đóng, trình cài đặt cập nhật và mở phiên bản mới – cài đặt và dữ liệu được giữ nguyên.", "upd_later": "Để sau",
     'tpl_button': "Mẫu",
     'tpl_manage': "Quản lý mẫu…",
     'tpl_title': "Mẫu tin nhắn",

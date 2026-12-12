@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.8 – 2026-12-12 (beta)
+
+- **Update from the web on a Raspberry Pi**: the station server's *new version* button no longer only opens the
+  release page – it downloads the new version, checks it against the SHA-256 GitHub publishes and, after *Install*,
+  installs it and restarts (about a minute off the air; settings and data stay). No SSH and no installer run needed.
+  Works on a Pi set up with the Raspberry Pi installer; betas when *Also offer beta versions* is ticked.
+
 ## 2.11.7 – 2026-12-12 (beta)
 
 - **Compressed position** (Settings › Location › Position format: Plain, Compressed or Mic-E): a compressed beacon
