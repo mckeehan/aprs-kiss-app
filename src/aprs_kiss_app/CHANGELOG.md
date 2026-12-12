@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.6 – 2026-12-12 (beta)
+
+- **Services in groups** (#89, Messages › Services): Stations, Weather, Time and sky, Repeaters, Mail, Nets and
+  groups, each folded with its services listed. Every service has a one-line summary, its details under ⓘ and all
+  its documented commands. New services: WHOIS, ECHOMY (the way your message went), WXBOT (NWS forecast, USA),
+  EMAIL-2, QRX (messages missed while off the air), ANSRVR and CQSRVR.
+- **Commands with arguments in a small form**: the words the service knows to pick from (a day, a band, REPEAT's
+  features), fields for the rest (a place, a callsign, an address), the message as it will go and its length.
+  FIND and WHOIS also offer the stations you wrote to lately; in a conversation with a service its commands are
+  buttons above the message field.
+- **iOS: keep running in the background** (#90, Settings › App): receiving, beacons, messages and TAK go on with
+  the phone locked. iOS shows the blue location indicator meanwhile; the app asks for a rough position unless the
+  tracker or navigation runs, to spare the battery.
+
 ## 2.11.5 – 2026-12-11 (beta)
 
 - **A weather report station among the Services** (Messages › Services): one message brings the weather at your

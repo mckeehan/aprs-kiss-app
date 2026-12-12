@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.6" date="2026-12-12" type="development">
+      <description>
+        <p>The Services in groups, with new services and a small form for commands with arguments; on iOS the app can keep running in the background.</p>
+      </description>
+    </release>
     <release version="2.11.5" date="2026-12-11" type="development">
       <description>
         <p>A weather report station among the Services (weather, earthquakes, HF bands); your weather station answers ?WX?; ?APRSV answered with the app's version.</p>
