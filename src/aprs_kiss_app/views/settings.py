@@ -297,7 +297,7 @@ class SettingsView(View):
         self.kiss_box = ft.Column([
             ft.Row([self.kiss_server, self.kiss_port], wrap=True),
             ft.Text(t("kiss_server_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-        ], spacing=8, visible=not self.app.mobile)
+        ], spacing=8, visible=not self.app.mobile or self.app.page.web)  # the Pi's web on a phone: the Pi's setting
         self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
         # Not a setting to save: sent at once, the radio keeps it until "its own" or until it is retuned.
