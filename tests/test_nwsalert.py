@@ -29,6 +29,28 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(nwsalert.areas_of("ALC045>043"), [])  # backwards: not trusted
         self.assertEqual(nwsalert.areas_of("ALC001>999"), [])  # too many
 
+    def test_aprs_is_net_examples(self):
+        # aprs-is.net/wx: numbers without their leading zeros, and a list going on into another state
+        self.assertEqual(nwsalert.areas_of("COZ91-92-KSZ27>29-41-42"),
+                         ["COZ091", "COZ092", "KSZ027", "KSZ028", "KSZ029", "KSZ041", "KSZ042"])
+        self.assertEqual(nwsalert.areas_of("TXC67-183-203-315-459-LAC17"),
+                         ["TXC067", "TXC183", "TXC203", "TXC315", "TXC459", "LAC017"])
+        a = nwsalert.parse("NWS_WARN", "061930z,FLOOD,COZ91-92-KSZ27>29-41-42{1A2AA", NOW)
+        self.assertEqual((a["level"], a["kind"], len(a["areas"]), a["seq"]), ("warn", "FLOOD", 7, "1A2AA"))
+
+    def test_as_sent_on_aprs_is(self):
+        # both forms of one alert, as AE5PL-WX sent them (10 Dec 2026)
+        plain = nwsalert.parse("NWS-WARN", "110400z,FLOOD,FL_C069,FL_C127{300AA", NOW)
+        packed = nwsalert.parse("NWS_WARN", "110400z,FLOOD,FLC069-127{300AA", NOW)
+        self.assertEqual(plain, packed)
+        self.assertEqual(packed["areas"], ["FLC069", "FLC127"])
+        storm = nwsalert.parse("NWS_WARN", "110400z,Storm Warning,PKZ413{fZ3AA", NOW)
+        self.assertEqual((storm["kind"], storm["areas"]), ("STORM WARNING", ["PKZ413"]))
+
+    def test_not_area_lists(self):
+        for field in ("FLOOD2", "SEVERE_WEATHER", "123", "COZ91-", "ALC043--5", "COZ91>KSZ95", "AL_C043>Z045"):
+            self.assertEqual(nwsalert.areas_of(field), [], field)
+
     def test_plain_form_several_fields(self):
         a = nwsalert.parse("NWS-WATCH", "070300z,WINTER_STORM,NY_Z031>Z032,NY_Z036", NOW)
         self.assertEqual((a["level"], a["areas"]), ("watch", ["NYZ031", "NYZ032", "NYZ036"]))

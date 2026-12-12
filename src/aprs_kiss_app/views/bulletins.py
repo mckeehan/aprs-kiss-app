@@ -1,5 +1,6 @@
-"""Bulletins: APRS messages to everybody (BLN0–9 news, BLNA–Z announcements, group bulletins, weather alerts)
-from the stations around us, and our own, repeated by themselves until they run out."""
+"""Bulletins: APRS messages to everybody (BLN0–9 news, BLNA–Z announcements, group bulletins) from the stations
+around us, and our own, repeated by themselves until they run out. The weather service's alerts (NWS-…, SKY…) on a
+screen of their own, Weather alerts, so they do not bury the bulletins."""
 
 from __future__ import annotations
 
@@ -35,6 +36,9 @@ class BulletinsView(View):
     key = "bulletins"
     icon = ft.Icons.CAMPAIGN_OUTLINED
     selected_icon = ft.Icons.CAMPAIGN
+    nws = False  # the weather alerts' screen (WeatherAlertsView): only those, and none of ours to send
+    texts = {"title": "bln_title", "title_all": "bln_title_all", "empty": "bln_empty", "empty_hidden": "bln_empty_hidden",
+             "about": "bln_about", "about_reach": "bln_about_reach"}
 
     def build(self) -> ft.Control:
         self._signature = None
@@ -52,8 +56,9 @@ class BulletinsView(View):
                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
                         if self.app.compact else
                         ft.FilledButton(self.t("bln_new"), icon=ft.Icons.ADD, on_click=self._compose))
+        self.new_btn.visible = not self.nws
         header = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.CAMPAIGN, color=ft.Colors.PRIMARY), self.title, self.new_btn, self.reach,
+            ft.Row([ft.Icon(self.selected_icon, color=ft.Colors.PRIMARY), self.title, self.new_btn, self.reach,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip=self.t("about"), on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             padding=ft.Padding.only(left=12, right=4, top=4, bottom=4), border_radius=8,
@@ -82,21 +87,21 @@ class BulletinsView(View):
 
     def shown(self) -> None:
         """Opened: what was unread is marked new on the screen, and read for the badge."""
-        self._fresh = {(e["from"], bln.key_of(e)) for e in self.engine.bulletins_shown() if not e.get("read")}
-        self.engine.bulletins_read()
+        self._fresh = {(e["from"], bln.key_of(e)) for e in self.engine.bulletins_shown(self.nws) if not e.get("read")}
+        self.engine.bulletins_read(self.nws)
         self._signature = None
         self.refresh()
 
     def refresh(self) -> None:
         eng = self.engine
         now = time.time()
-        shown = eng.bulletins_shown()
+        shown = eng.bulletins_shown(self.nws)
         if self.app.current_key == self.key:  # came while on screen: new here, read for the badge
             arrived = {(e["from"], bln.key_of(e)) for e in shown if not e.get("read")}
             if arrived:
                 self._fresh |= arrived
-                eng.bulletins_read()
-        mine = list(eng.board.mine)
+                eng.bulletins_read(self.nws)
+        mine = [] if self.nws else list(eng.board.mine)
         signature = (tuple((e["from"], e["addressee"], e["text"], e.get("count"), e.get("km")) for e in shown),
                      tuple((m["addressee"], m["sent"], m["text"]) for m in mine), int(now // 30),
                      eng.config.bulletin_km, units.current.miles)
@@ -104,7 +109,8 @@ class BulletinsView(View):
             return
         self._signature = signature
         km = int(eng.config.bulletin_km or 0)
-        self.title.value = self.t("bln_title_all") if not km else self.t("bln_title", dist=units.current.whole(km))
+        self.title.value = (self.t(self.texts["title_all"]) if not km
+                            else self.t(self.texts["title"], dist=units.current.whole(km)))
         controls: list[ft.Control] = []
         if mine:
             controls.append(ft.Text(self.t("bln_mine"), size=12, weight=ft.FontWeight.W_600,
@@ -114,8 +120,9 @@ class BulletinsView(View):
                                     color=ft.Colors.ON_SURFACE_VARIANT))
         controls += [self._card(e, now) for e in shown]
         if not shown:
-            hidden = len(eng.board.heard)
-            controls.append(ft.Text(self.t("bln_empty_hidden", n=hidden) if hidden else self.t("bln_empty"),
+            hidden = sum(1 for e in eng.board.heard if eng.is_alert_entry(e) == self.nws)
+            controls.append(ft.Text(self.t(self.texts["empty_hidden"], n=hidden) if hidden
+                                    else self.t(self.texts["empty"]),
                                     color=ft.Colors.ON_SURFACE_VARIANT))
         self.feed.controls = controls
 
@@ -146,12 +153,13 @@ class BulletinsView(View):
                                              weight=ft.FontWeight.BOLD),
                                      bgcolor=ft.Colors.PRIMARY, border_radius=8,
                                      padding=ft.Padding.symmetric(horizontal=6, vertical=1)))
-        head.append(ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, icon_size=18, items=[
+        menu = [] if self.nws else [  # the weather service reads no replies
             ft.PopupMenuItem(content=ft.Text(self.t("bln_reply")), icon=ft.Icons.REPLY,
-                             on_click=lambda _e, c=e["from"]: self._reply(c)),
-            ft.PopupMenuItem(content=ft.Text(self.t("bbs_delete")), icon=ft.Icons.DELETE_OUTLINE,
-                             on_click=lambda _e, s=e["from"], a=e["addressee"], k=e.get("key"): self._delete(s, a, k)),
-        ]))
+                             on_click=lambda _e, c=e["from"]: self._reply(c))]
+        menu.append(ft.PopupMenuItem(content=ft.Text(self.t("bbs_delete")), icon=ft.Icons.DELETE_OUTLINE,
+                                     on_click=lambda _e, s=e["from"], a=e["addressee"], k=e.get("key"):
+                                     self._delete(s, a, k)))
+        head.append(ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, icon_size=18, items=menu))
         return ft.Container(
             ft.Column([ft.Row(head, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                        message_text(self.app, e["text"], size=15),
@@ -285,9 +293,20 @@ class BulletinsView(View):
 
     def _info(self, _e=None) -> None:
         self.app.show_dialog(ft.AlertDialog(
-            title=ft.Text(self.t("bulletins")),
-            content=ft.Column([ft.Text(self.t("bln_about"), size=13),
-                               ft.Text(self.t("bln_about_reach"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
+            title=ft.Text(self.t(self.key)),
+            content=ft.Column([ft.Text(self.t(self.texts["about"]), size=13),
+                               ft.Text(self.t(self.texts["about_reach"]), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
                               tight=True, spacing=8, width=520),
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
+
+
+class WeatherAlertsView(BulletinsView):
+    """The weather service's alerts (NWS-WARN, NWS-WATCH, NWS-ADVIS…, SKY… statements): the same board, kept apart
+    from the bulletins; the same distance (the tune button), drawn on the map by their areas."""
+    key = "wxalerts"
+    icon = ft.Icons.THUNDERSTORM_OUTLINED
+    selected_icon = ft.Icons.THUNDERSTORM
+    nws = True
+    texts = {"title": "wx_title", "title_all": "wx_title_all", "empty": "wx_empty", "empty_hidden": "wx_empty_hidden",
+             "about": "wx_about", "about_reach": "wx_about_reach"}
