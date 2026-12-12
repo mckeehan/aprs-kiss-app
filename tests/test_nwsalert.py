@@ -39,7 +39,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((a["level"], a["kind"], len(a["areas"]), a["seq"]), ("warn", "FLOOD", 7, "1A2AA"))
 
     def test_as_sent_on_aprs_is(self):
-        # both forms of one alert, as AE5PL-WX sent them (10 Dec 2026)
+        # both forms of one alert, as the NWS feed on APRS-IS sent them (10 Dec 2026)
         plain = nwsalert.parse("NWS-WARN", "110400z,FLOOD,FL_C069,FL_C127{300AA", NOW)
         packed = nwsalert.parse("NWS_WARN", "110400z,FLOOD,FLC069-127{300AA", NOW)
         self.assertEqual(plain, packed)
