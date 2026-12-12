@@ -1,5 +1,5 @@
-"""The ■ beside the position button: shown only while the tracker runs, one tap stops it. The button's own
-tooltip only on a computer: on a touch screen it would take the long press that opens the menu."""
+"""The position button's tooltip only on a computer: on a touch screen a tooltip opens on a long press and takes
+it, so the menu (start or stop the tracker) never came up."""
 
 import importlib.util
 import types
@@ -43,37 +43,12 @@ class _App:
 
 
 @unittest.skipIf(importlib.util.find_spec("flet") is None, "flet is not installed")
-class StopButtonTest(unittest.TestCase):
+class PositionButtonTooltipTest(unittest.TestCase):
     def setUp(self) -> None:
         from aprs_kiss_app.tracker_ui import PositionButton  # noqa: PLC0415
 
         self.app = _App()
         self.btn = PositionButton(self.app, compact=True)
-
-    def test_hidden_while_off(self) -> None:
-        self.assertFalse(self.btn.stop.visible)
-
-    def test_shown_while_running_and_one_tap_stops(self) -> None:
-        self.btn._toggle(None)  # started from the menu
-        self.assertTrue(self.btn.stop.visible)
-        self.btn._stop_now(None)
-        self.assertEqual(self.app.engine.calls, [True, False])
-        self.assertFalse(self.app.engine.config.tracker_on)
-        self.assertFalse(self.btn.stop.visible)
-        self.assertEqual(self.app.toasts[-1], "trk_stopped")
-
-    def test_a_second_tap_does_not_start_it_again(self) -> None:
-        self.btn._toggle(None)
-        self.btn._stop_now(None)
-        self.btn._stop_now(None)
-        self.assertEqual(self.app.engine.calls, [True, False])
-
-    def test_hidden_in_an_exclusive_mode(self) -> None:
-        self.app.engine.config.tracker_on = True
-        self.btn.control.visible = False  # BBS or another mode that hides the position button
-        self.btn.refresh()
-        self.assertFalse(self.btn.stop.visible)
-
 
     def test_no_tooltip_on_a_touch_screen(self) -> None:
         self.assertIsNone(self.btn.face.tooltip)

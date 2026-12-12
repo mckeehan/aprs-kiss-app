@@ -102,7 +102,7 @@ TEXTS = {
     "trk_per_profile": "Festes Intervall oder SmartBeaconing und wie du dich bewegst, stellst du bei jedem Profil unter Station ein.", "trk_hint_smart": "Wie die APRS- und LoRa-APRS-Tracker: im Stand einmal in der hier gewählten Zeit; in Bewegung umso öfter, je schneller (bis etwa einmal pro Minute), und sofort in einer Kurve, damit die Spur der Straße folgt. Gestartet mit dem Positionsknopf oben (▶︎).",
     "pos_send_now": "Position jetzt senden",
     "trk_start": "Tracker starten",
-    "trk_stop": "Tracker pausieren", "trk_stop_now": "Tracker stoppen",
+    "trk_stop": "Tracker pausieren",
     "trk_settings": "Tracker-Einstellungen…",
     "trk_off": "Der Tracker ist aus",
     "trk_running": "Tracker läuft – nächste Position in {t}",

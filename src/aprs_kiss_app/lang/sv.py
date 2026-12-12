@@ -102,7 +102,7 @@ TEXTS = {
     "trk_per_profile": "Fast intervall eller SmartBeaconing, och hur du förflyttar dig, ställs in för varje profil under Station.", "trk_hint_smart": "Som APRS- och LoRa APRS-trackers: stillastående en gång per vald tid; i rörelse oftare ju fortare du åker (ned till ungefär en gång i minuten), och direkt i en sväng, så att spåret följer vägen. Startas med positionsknappen överst (▶︎).",
     "pos_send_now": "Skicka min position nu",
     "trk_start": "Starta trackern",
-    "trk_stop": "Pausa trackern", "trk_stop_now": "Stoppa trackern",
+    "trk_stop": "Pausa trackern",
     "trk_settings": "Trackerinställningar…",
     "trk_off": "Trackern är av",
     "trk_running": "Trackern kör – nästa position om {t}",

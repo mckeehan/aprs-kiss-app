@@ -102,7 +102,7 @@ TEXTS = {
     "trk_per_profile": "Stalni interval ali SmartBeaconing in način premikanja nastaviš za vsak profil v Postaji.", "trk_hint_smart": "Kot sledilniki APRS in LoRa APRS: ko stojite, enkrat v izbranem času; med premikanjem toliko pogosteje, kolikor hitreje greste (do približno enkrat na minuto), in takoj v ovinku, da sled sledi cesti. Zažene se z gumbom položaja v zgornji vrstici (▶︎).",
     "pos_send_now": "Pošlji moj položaj zdaj",
     "trk_start": "Zaženi sledilnik",
-    "trk_stop": "Začasno ustavi sledilnik", "trk_stop_now": "Ustavi sledilnik",
+    "trk_stop": "Začasno ustavi sledilnik",
     "trk_settings": "Nastavitve sledilnika…",
     "trk_off": "Sledilnik je izklopljen",
     "trk_running": "Sledilnik teče – naslednji položaj čez {t}",

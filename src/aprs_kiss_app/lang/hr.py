@@ -102,7 +102,7 @@ TEXTS = {
     "trk_per_profile": "Stalni interval ili SmartBeaconing i način kretanja postavljaju se za svaki profil u Stanici.", "trk_hint_smart": "Kao APRS i LoRa APRS trackeri: kad stojite, jednom u odabranom vremenu; u pokretu to češće što brže idete (do otprilike jednom u minuti), i odmah u zavoju, da trag prati cestu. Pokreće se gumbom položaja u gornjoj traci (▶︎).",
     "pos_send_now": "Pošalji moj položaj sada",
     "trk_start": "Pokreni tracker",
-    "trk_stop": "Pauziraj tracker", "trk_stop_now": "Zaustavi tracker",
+    "trk_stop": "Pauziraj tracker",
     "trk_settings": "Postavke trackera…",
     "trk_off": "Tracker je isključen",
     "trk_running": "Tracker radi – sljedeći položaj za {t}",

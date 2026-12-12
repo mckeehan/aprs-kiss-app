@@ -2,8 +2,7 @@
 opens its menu – send now, start or stop the tracker, the tracker's warnings, its settings.
 
 While the tracker runs the button is green with a ▶ next to the pin (amber while it waits for the GPS
-or for transmitting to be switched on); the menu then offers ⏸ to stop it, and a ■ beside the button
-stops it with one tap (``stop``: shown only while the tracker runs; the app puts it before the button).
+or for transmitting to be switched on); the menu then offers ⏸ to stop it.
 """
 
 from __future__ import annotations
@@ -43,13 +42,6 @@ class PositionButton:
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
         self._height = 26 if compact else 36
-        # one tap stops the tracker: no long press, no menu (on a phone in a car that matters)
-        self.stop = ft.Container(
-            ft.Icon(ft.Icons.STOP, size=16 if compact else 22, color=ft.Colors.ON_SURFACE),
-            height=self._height, alignment=ft.Alignment.CENTER,
-            padding=ft.Padding.symmetric(horizontal=4 if compact else 8), border_radius=5 if compact else 7,
-            border=ft.Border.all(1.5 if compact else 2.0, ft.Colors.OUTLINE),
-            tooltip=t("trk_stop_now"), on_click=self._stop_now, visible=False)
         # a tooltip on a touch screen opens on a long press and takes it: the menu would never open (iOS)
         self._tips = not app.mobile
         self.face.tooltip = t("beacon_tip") if self._tips else None
@@ -78,7 +70,6 @@ class PositionButton:
         on = self.app.engine.config.tracker_on
         text, color = self.state_text()
         self.play.visible = on
-        self.stop.visible = on and self.control.visible
         self.pin.color = self.play.color = color or ft.Colors.ON_SURFACE
         if isinstance(self.face.border, ft.Border):
             self.face.border = ft.Border.all(self.face.border.top.width, color or ft.Colors.OUTLINE)
@@ -113,10 +104,6 @@ class PositionButton:
         app.save_config_soon()
         self.refresh()
         app.page.update()
-
-    def _stop_now(self, _e) -> None:
-        if self.app.engine.config.tracker_on:
-            self._toggle(None)
 
     def _flip(self, name: str) -> None:
         conf = self.app.engine.config

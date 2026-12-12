@@ -769,7 +769,7 @@ TEXTS = {
     'trk_hint_smart': "与 APRS 和 LoRa APRS 追踪器相同：静止时按这里设定的时间发送一次；移动时速度越快发送越频繁（最快约每分钟一次），转弯时立即发送，使轨迹贴合道路。从顶部栏的位置按钮（▶︎）启动。",
     'pos_send_now': "立即发送我的位置",
     'trk_start': "启动追踪器",
-    'trk_stop': "暂停追踪器", 'trk_stop_now': "停止追踪器",
+    'trk_stop': "暂停追踪器",
     'trk_settings': "追踪器设置…",
     'trk_off': "追踪器已关闭",
     'trk_running': "追踪器运行中——下一个位置在 {t} 后",

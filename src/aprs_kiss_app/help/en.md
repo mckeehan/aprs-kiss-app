@@ -33,8 +33,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
   IS turns red for a second when something goes to the internet.
 - **The position button**: a **tap sends your position** at once (by radio when transmitting is on, over the
   internet when chosen). **Hold it** (or right-click) for its menu: *Send my position now*, start or stop the
-  **tracker** (▶ / ■), the tracker's warnings and settings; a tap anywhere outside closes the menu. While the
-  tracker runs, a **■ beside the button stops it with one tap**.
+  **tracker** (▶ / ■), the tracker's warnings and settings; a tap anywhere outside closes the menu.
   EMERGENCY can be switched on only with a real callsign (not N0CALL or empty) – help has to know who calls. The map
   and the top bar carry labels for screen readers (TalkBack, VoiceOver).
 - **TX** switches transmitting on and off. A red frame = transmitting is on; all red = a frame is going on air now.
