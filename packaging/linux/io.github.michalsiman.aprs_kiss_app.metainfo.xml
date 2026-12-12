@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.11.7" date="2026-12-12" type="development">
+      <description>
+        <p>A compressed position for the beacon (shorter, exact to about 1 m); messages can go without numbers for old radios and services.</p>
+      </description>
+    </release>
     <release version="2.11.6" date="2026-12-12" type="development">
       <description>
         <p>The Services in groups, with new services and a small form for commands with arguments; on iOS the app can keep running in the background.</p>

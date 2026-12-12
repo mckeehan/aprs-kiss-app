@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.11.7 – 2026-12-12 (beta)
+
+- **Compressed position** (Settings › Location › Position format: Plain, Compressed or Mic-E): a compressed beacon
+  is shorter on air and exact to about 1 m, with course and speed. A less exact position chosen for privacy goes
+  plain, as compression has no way to blur it.
+- **Messages without numbers** (Settings › Messaging › Number messages and wait for an acknowledgement, on by
+  default): off, each message goes once, without a number, and nobody acknowledges it – for old radios and services
+  that do not cope with message numbers.
+
 ## 2.11.6 – 2026-12-12 (beta)
 
 - **Services in groups** (#89, Messages › Services): Stations, Weather, Time and sky, Repeaters, Mail, Nets and
