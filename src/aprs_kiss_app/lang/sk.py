@@ -102,7 +102,7 @@ TEXTS = {
     "trk_per_profile": "Pevný interval alebo SmartBeaconing a čím sa pohybuješ sa nastavuje pri každom profile v Stanici.", "trk_hint_smart": "Ako APRS a LoRa APRS trackery: keď stojíte, raz za nastavený čas; v pohybe tým častejšie, čím rýchlejšie idete (až zhruba raz za minútu), a hneď v zákrute, aby stopa sledovala cestu. Spúšťa sa tlačidlom polohy v hornej lište (▶︎).",
     "pos_send_now": "Odoslať polohu teraz",
     "trk_start": "Spustiť tracker",
-    "trk_stop": "Pozastaviť tracker",
+    "trk_stop": "Pozastaviť tracker", "trk_stop_now": "Zastaviť tracker",
     "trk_settings": "Nastavenia trackera…",
     "trk_off": "Tracker je vypnutý",
     "trk_running": "Tracker beží – ďalšia poloha o {t}",

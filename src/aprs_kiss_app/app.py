@@ -972,8 +972,8 @@ class App:
             for lamp in ("is", "gps"):
                 self.lamps[lamp].width = 20
             self.lamps["tnc"].width = 42
-            row = [self.menu_btn, self.callsign_btn, links, self.sos_chip, self.update_btn, self.position_btn.control,
-                   self.lamps["tx"]]
+            row = [self.menu_btn, self.callsign_btn, links, self.sos_chip, self.update_btn, self.position_btn.stop,
+                   self.position_btn.control, self.lamps["tx"]]
         status = ft.Container(
             ft.Row(
                 row if self.compact else [
@@ -984,6 +984,7 @@ class App:
                     self.lamps["tnc"], self.lamps["is"], self.lamps["gps"],
                     self.sos_chip,
                     self.update_btn,
+                    self.position_btn.stop,
                     self.position_btn.control,
                     self.lamps["tx"],
                     ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("help"),

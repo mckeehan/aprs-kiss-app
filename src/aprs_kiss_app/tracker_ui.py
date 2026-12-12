@@ -2,7 +2,8 @@
 opens its menu – send now, start or stop the tracker, the tracker's warnings, its settings.
 
 While the tracker runs the button is green with a ▶ next to the pin (amber while it waits for the GPS
-or for transmitting to be switched on); the menu then offers ⏸ to stop it.
+or for transmitting to be switched on); the menu then offers ⏸ to stop it, and a ■ beside the button
+stops it with one tap (``stop``: shown only while the tracker runs; the app puts it before the button).
 """
 
 from __future__ import annotations
@@ -42,7 +43,16 @@ class PositionButton:
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
         self._height = 26 if compact else 36
-        self.face.tooltip = t("beacon_tip")
+        # one tap stops the tracker: no long press, no menu (on a phone in a car that matters)
+        self.stop = ft.Container(
+            ft.Icon(ft.Icons.STOP, size=16 if compact else 22, color=ft.Colors.ON_SURFACE),
+            height=self._height, alignment=ft.Alignment.CENTER,
+            padding=ft.Padding.symmetric(horizontal=4 if compact else 8), border_radius=5 if compact else 7,
+            border=ft.Border.all(1.5 if compact else 2.0, ft.Colors.OUTLINE),
+            tooltip=t("trk_stop_now"), on_click=self._stop_now, visible=False)
+        # a tooltip on a touch screen opens on a long press and takes it: the menu would never open (iOS)
+        self._tips = not app.mobile
+        self.face.tooltip = t("beacon_tip") if self._tips else None
         touch = ft.GestureDetector(self.face, on_tap=self._send_now, on_long_press_start=self._open_menu,
                                    on_secondary_tap=self._open_menu, mouse_cursor=ft.MouseCursor.CLICK)
         # opened by the long press, under the button (the buttons beside stay seen)
@@ -68,6 +78,7 @@ class PositionButton:
         on = self.app.engine.config.tracker_on
         text, color = self.state_text()
         self.play.visible = on
+        self.stop.visible = on and self.control.visible
         self.pin.color = self.play.color = color or ft.Colors.ON_SURFACE
         if isinstance(self.face.border, ft.Border):
             self.face.border = ft.Border.all(self.face.border.top.width, color or ft.Colors.OUTLINE)
@@ -76,7 +87,8 @@ class PositionButton:
         self.state_item.content = text
         self.road_box.value = self.app.engine.config.road_alerts
         self.meet_box.value = self.app.engine.config.meet_alerts
-        self.face.tooltip = f"{text}\n{self.app.t('beacon_tip')}" if on else self.app.t("beacon_tip")
+        if self._tips:
+            self.face.tooltip = f"{text}\n{self.app.t('beacon_tip')}" if on else self.app.t("beacon_tip")
 
     async def _send_now(self, e) -> None:
         await self.app._beacon_now(e)
@@ -101,6 +113,10 @@ class PositionButton:
         app.save_config_soon()
         self.refresh()
         app.page.update()
+
+    def _stop_now(self, _e) -> None:
+        if self.app.engine.config.tracker_on:
+            self._toggle(None)
 
     def _flip(self, name: str) -> None:
         conf = self.app.engine.config

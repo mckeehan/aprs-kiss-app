@@ -33,7 +33,8 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
   IS na vteřinu zčervená, když něco odchází na internet.
 - **Tlačítko polohy**: **klepnutí rovnou pošle polohu** (rádiem, když je zapnuté vysílání, internetem, když je
   zvolený). **Podržením** (nebo pravým tlačítkem) se otevře jeho menu: *Poslat polohu teď*, spustit nebo zastavit
-  **tracker** (▶ / ■), upozornění a nastavení trackeru; klepnutí kamkoli mimo menu ho zavře.
+  **tracker** (▶ / ■), upozornění a nastavení trackeru; klepnutí kamkoli mimo menu ho zavře. Když tracker
+  běží, **■ vedle tlačítka ho zastaví jedním klepnutím**.
   NOUZE jde zapnout jen se skutečnou značkou (ne N0CALL ani prázdnou) – pomoc musí vědět, kdo volá. Mapa a horní
   lišta mají popisky pro čtečky obrazovky (TalkBack, VoiceOver).
 - **TX**: zapíná a vypíná vysílání. Červený rámeček = vysílání zapnuté, celé červené = rámec právě odchází do éteru.

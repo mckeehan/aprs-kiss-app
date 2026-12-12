@@ -769,7 +769,7 @@ TEXTS = {
     'trk_hint_smart': "Giống các tracker APRS và LoRa APRS: đứng yên thì một lần theo thời gian đặt ở đây; di chuyển thì càng nhanh càng thường xuyên (đến khoảng mỗi phút một lần), và ngay khi rẽ, để vệt của bạn bám theo đường. Khởi động từ nút vị trí ở thanh trên (▶︎).",
     'pos_send_now': "Gửi vị trí của tôi ngay",
     'trk_start': "Khởi động tracker",
-    'trk_stop': "Tạm dừng tracker",
+    'trk_stop': "Tạm dừng tracker", 'trk_stop_now': "Dừng tracker",
     'trk_settings': "Cài đặt tracker…",
     'trk_off': "Tracker đang tắt",
     'trk_running': "Tracker đang chạy – vị trí tiếp theo sau {t}",
