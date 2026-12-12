@@ -42,7 +42,9 @@ class PositionButton:
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
         self._height = 26 if compact else 36
-        self.face.tooltip = t("beacon_tip")
+        # a tooltip on a touch screen opens on a long press and takes it: the menu would never open (iOS)
+        self._tips = not app.mobile
+        self.face.tooltip = t("beacon_tip") if self._tips else None
         touch = ft.GestureDetector(self.face, on_tap=self._send_now, on_long_press_start=self._open_menu,
                                    on_secondary_tap=self._open_menu, mouse_cursor=ft.MouseCursor.CLICK)
         # opened by the long press, under the button (the buttons beside stay seen)
@@ -76,7 +78,8 @@ class PositionButton:
         self.state_item.content = text
         self.road_box.value = self.app.engine.config.road_alerts
         self.meet_box.value = self.app.engine.config.meet_alerts
-        self.face.tooltip = f"{text}\n{self.app.t('beacon_tip')}" if on else self.app.t("beacon_tip")
+        if self._tips:
+            self.face.tooltip = f"{text}\n{self.app.t('beacon_tip')}" if on else self.app.t("beacon_tip")
 
     async def _send_now(self, e) -> None:
         await self.app._beacon_now(e)
