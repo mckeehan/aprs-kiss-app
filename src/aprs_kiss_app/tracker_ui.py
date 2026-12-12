@@ -34,7 +34,7 @@ class PositionButton:
         self.send_item, _ = stay_item(menu_line(ft.Icons.SEND, t("pos_send_now")), self._send_now)
         self.toggle_item, self.toggle_box = stay_item(menu_line(ft.Icons.PLAY_ARROW, t("trk_start")), self._toggle)
         self.state_item = ft.PopupMenuItem(t("trk_off"), disabled=True)
-        settings = ft.PopupMenuItem(t("trk_settings"), icon=ft.Icons.TUNE, on_click=lambda _e: app.select("settings"))
+        settings = ft.PopupMenuItem(t("trk_settings"), icon=ft.Icons.TUNE, on_click=self._settings)
         # warnings while the tracker runs (both off until switched on here or in Settings › Tracker)
         conf = app.engine.config
         self.road_item, self.road_box = check_item(t("trk_menu_road"), ft.Icons.WARNING_AMBER_ROUNDED, conf.road_alerts,
@@ -104,6 +104,12 @@ class PositionButton:
         app.save_config_soon()
         self.refresh()
         app.page.update()
+
+    async def _settings(self, _e) -> None:
+        """Settings, at its Tracker block (not at the top, where Station is)."""
+        self.app.select("settings")
+        if self.app.current_key == "settings":  # not held back by unsaved changes elsewhere
+            await self.app.view("settings").open_tracker()
 
     def _flip(self, name: str) -> None:
         conf = self.app.engine.config

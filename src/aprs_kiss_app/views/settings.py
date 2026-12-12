@@ -108,6 +108,9 @@ def _tint_sections(controls: list[ft.Control]) -> None:
             tile.leading.color = hue
 
 
+TRACKER_KEY = "settings-tracker"
+
+
 def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = False) -> ft.Control:
     """One block of settings, folded up: a tap on its title opens it (the values stay while it is closed)."""
     shape = ft.RoundedRectangleBorder(radius=12)
@@ -696,8 +699,8 @@ class SettingsView(View):
                          ft.Text(t("tpl_settings_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("tpl_manage"), icon=ft.Icons.EDIT_OUTLINED,
                                                    on_click=lambda _e: edit_templates(self.app))])),
-                _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
-                         self.offer_tracker, self.offer_tracker_off),
+                trk := _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
+                                self.offer_tracker, self.offer_tracker_off),
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
                          self.digi_hint,
                          # the digipeater's (and iGate's) numbers as telemetry, for aprs.fi's graphs
@@ -801,6 +804,8 @@ class SettingsView(View):
         form.controls[1:1] = [self.search_none]
         self.station_tile = station.content
         self.tnc_tile = tnc.content
+        trk.key = ft.ScrollKey(TRACKER_KEY)  # the tracker's menu opens Settings here
+        self.trk_tile = trk.content
         self._mark_call()
         # the help, at the chapters about Settings (searched for what was typed here, if anything)
         help_btn = ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=t("help"),
@@ -871,6 +876,19 @@ class SettingsView(View):
         """The first start's assistant: a TNC is to be set up – its block open, the others folded."""
         self.station_tile.expanded = False
         self.tnc_tile.expanded = True
+
+    async def open_tracker(self) -> None:
+        """The tracker's menu (Tracker settings…): its block open and scrolled to, whatever was searched for."""
+        if self.search.value:  # the block may be hidden by a search
+            self.search.value = ""
+            self._search_changed()
+        self.trk_tile.expanded = True
+        self.app.update_shown()
+        await asyncio.sleep(0.1)  # the screen drawn first, then scrolled
+        try:
+            await self.form.scroll_to(scroll_key=TRACKER_KEY, duration=300)
+        except RuntimeError:  # not on the screen
+            pass
 
     async def require_call(self) -> None:
         """Someone wants to leave Settings with no callsign saved: back to its field."""
