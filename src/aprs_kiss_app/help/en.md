@@ -718,6 +718,54 @@ For TAK mode (the TAK screen, TAK over the radio):
 - **Draw the stations with our APRS icons**: first *Save the icon set for TAK* and import the ZIP into ATAK (Import ›
   Local SD) or drag it onto WinTAK's map.
 
+## Settings › ADS-B aircraft
+
+Aircraft around you on the map, from ADS-B. They are only shown: never transmitted, never sent to APRS-IS, never in
+the station list or the last-heard box. They are asked for only while the map is on screen (not in the background).
+
+- **Aircraft from**: *Off*, *My own receiver*, *airplanes.live* or *ADS-B Exchange*. Under it, as under the TNC, how the
+  saved source answers: a green dot with *connected*, how many aircraft and from where (the receiver's address that
+  answered), or an orange one with *connecting…* or the error. It is asked while Settings is open, too.
+- **My own receiver**: a program that decodes ADS-B from an RTL-SDR stick – readsb, dump1090-fa, tar1090, PiAware or a
+  feeder image. Type its **address** in your network: `raspberrypi.local`, `192.168.1.20:8080`, `http://host/tar1090`,
+  or the full address of its `aircraft.json`. Given only a host, the app tries the usual places (`/tar1090/data/`,
+  `/skyaware/data/`, `/dump1090-fa/data/`, `/dump1090/data/`, `/data/`, `/data.json`). On the Raspberry Pi station server with the
+  stick in the same Pi, install readsb and use `localhost`. Asked every 2 seconds.
+  The original dump1090 (antirez's, also in EmComm Tools) works too: give its host and HTTP port, for example
+  `etc-laptop.local:1090` (EmComm Tools starts it with `--net-http-port 1090`); the app finds its `/data.json`.
+  That version sends no squawk, so emergencies can't be highlighted from it.
+- **US aircraft** (any source): the registration (N-number) is worked out from the aircraft's address, and its make,
+  model and kind (helicopter, glider, balloon) come from a copy of the FAA's aircraft registry that comes with the
+  app (no download; only aircraft and models, nothing about owners). So even the original dump1090 shows "N12345 ·
+  ROBINSON HELICOPTER R44" and a helicopter. Aircraft from elsewhere show what their source sends.
+- **airplanes.live**: aircraft data from the internet, for personal, non-commercial use (see its terms). It needs
+  your own **API key** from your airplanes.live account (*Get a key* opens its API page); the key stays on this
+  device and goes only to airplanes.live. The aircraft **within** the chosen distance of the map's middle, asked
+  every 5 seconds.
+- **ADS-B Exchange**: its Community API through RapidAPI, with your own **RapidAPI key** (about $10 a month for 10,000
+  requests; personal, non-commercial use). Asked every 10 seconds while the map is on screen, so 10,000 requests last
+  about 28 hours of map. The key stays on this device and goes only to ADS-B Exchange's RapidAPI address.
+
+Told to wait (too many requests, a month's requests used up), the app waits as long as the service says (at most an
+hour) before asking again. The OpenSky Network is not offered: its terms ask for a written licence to use its API in
+an app.
+
+On the map (the map menu's **Aircraft (ADS-B)** shows or hides them): a plane, helicopter or glider turned the way it
+flies (a balloon upright), by the ADS-B category or type it sends (the original dump1090 sends neither: all planes),
+coloured by its
+altitude (orange low, through yellow, green, cyan and blue, to violet and pink high; grey on the ground; the bar
+at the bottom of the map shows which colour is which altitude), with its flight (or registration)
+and a line with the altitude and speed (↑ climbing, ↓ descending; **Aircraft tags** in this section chooses what
+that line says: altitude, speed, heading, registration, type or model, squawk, how long ago heard) and a 5-minute trail coloured by the altitude flown there (**Aircraft trails** in the
+map menu turns the trails off). Not heard for 30 seconds:
+faded; for 2 minutes: gone. Squawking **7500** (hijack), **7600** (radio failure) or **7700** (emergency): red, never
+faded. Tap one for its details and a link to the service's own map. Up to 200 aircraft are drawn (60 on a phone), the
+nearest to the map's middle first.
+
+An aircraft that also sends APRS is shown as its APRS station, not twice: an OGN/FLARM callsign (FLR…, ICA…, OGN…)
+carrying its ICAO address, or a callsign equal to its flight or registration when that station has an aircraft or
+balloon symbol, an SSID of -11, or is within 20 km of it.
+
 ## Settings › VARA · Data2G
 
 Computers only. The **address** and **port** of the VARA FM or Data2G modem for Terminal sessions and files (an empty

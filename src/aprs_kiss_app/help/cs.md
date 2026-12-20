@@ -703,6 +703,51 @@ Pro režim TAK (obrazovka TAK, TAK přes rádio):
 - **Kreslit stanice našimi ikonami APRS**: nejdřív *Uložit balíček ikon pro TAK* a ZIP naimportuj do ATAK (Import ›
   Local SD) nebo ho přetáhni na mapu WinTAK.
 
+## Nastavení › Letadla ADS-B
+
+Letadla kolem tebe na mapě, z ADS-B. Jen se zobrazují: nikdy se nevysílají, neposílají do APRS-IS a nejsou v seznamu
+stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na obrazovce (ne na pozadí).
+
+- **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
+  zdroj odpovídá: zelená tečka s *připojeno*, kolik letadel a odkud (adresa přijímače, která odpověděla), nebo oranžová
+  s *připojuji…* či chybou. Ptá se i tehdy, když je otevřené Nastavení.
+- **Vlastní přijímač**: program, který dekóduje ADS-B z RTL-SDR – readsb, dump1090-fa, tar1090, PiAware nebo obraz
+  pro feedery. Napiš jeho **adresu** ve tvé síti: `raspberrypi.local`, `192.168.1.20:8080`, `http://host/tar1090`
+  nebo celou adresu jeho `aircraft.json`. Když zadáš jen počítač, aplikace zkusí obvyklá místa (`/tar1090/data/`,
+  `/skyaware/data/`, `/dump1090-fa/data/`, `/dump1090/data/`, `/data/`, `/data.json`). Na stanici na Raspberry Pi se stickem ve
+  stejném Pi nainstaluj readsb a použij `localhost`. Ptá se každé 2 sekundy.
+  Funguje i původní dump1090 (od antireze, je i v EmComm Tools): zadej jeho počítač a port HTTP, třeba
+  `etc-laptop.local:1090` (EmComm Tools ho spouští s `--net-http-port 1090`); aplikace si najde jeho `/data.json`.
+  Tahle verze neposílá squawk, takže nouzové kódy z ní zvýraznit nejde.
+- **Letadla z USA** (z jakéhokoli zdroje): registrace (N-číslo) se dopočítá z adresy letadla a výrobce, model a druh
+  (vrtulník, kluzák, balon) se vezmou z kopie leteckého rejstříku FAA, která je součástí aplikace (nic se nestahuje;
+  jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.
+  Letadla odjinud ukazují, co pošle jejich zdroj.
+- **airplanes.live**: data o letadlech z internetu pro osobní, nekomerční použití (viz jejich podmínky). Potřebuje
+  tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
+  zařízení a posílá se jen na airplanes.live. Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund.
+- **ADS-B Exchange**: jejich Community API přes RapidAPI s tvým vlastním **klíčem RapidAPI** (asi 10 $ měsíčně za
+  10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když je mapa na obrazovce, takže 10 000
+  dotazů vydrží asi 28 hodin mapy. Klíč zůstává v tomto zařízení a posílá se jen na adresu ADS-B Exchange v RapidAPI.
+
+Když služba řekne, ať počkáme (moc dotazů, vyčerpané dotazy na měsíc), aplikace počká, jak dlouho řekne (nejvýš
+hodinu), a pak se zeptá znovu. OpenSky Network v nabídce není: jejich podmínky chtějí pro použití API v aplikaci
+písemnou licenci.
+
+Na mapě (v menu mapy je ukáže nebo skryje **Letadla (ADS-B)**): letadlo, vrtulník nebo kluzák natočený ve směru letu
+(balon svisle), podle kategorie nebo typu, které ADS-B posílá (původní dump1090 neposílá ani jedno: samá letadla), barva
+podle výšky
+(oranžová nízko, přes žlutou, zelenou, tyrkysovou a modrou po fialovou a růžovou vysoko; šedá na zemi; pruh dole
+na mapě ukazuje, jaká barva je jaká výška), s číslem letu (nebo registrací) a řádkem s
+výškou a rychlostí (↑ stoupá, ↓ klesá; co na něm bude, vybereš v **Popiscích letadel** v této části: výška, rychlost,
+kurz, registrace, typ nebo model, squawk, před jakou dobou slyšeno) a 5minutovou stopou obarvenou podle výšky, ve které tudy letělo (**Ocásky letadel** v menu mapy stopy vypnou). Neslyšené 30 sekund: vybledne; 2 minuty: zmizí. Se
+squawkem **7500** (únos), **7600** (porucha rádia) nebo **7700** (nouze): červené, nikdy nevybledne. Klepnutím se
+ukážou podrobnosti a odkaz na mapu dané služby. Kreslí se nejvýš 200 letadel (na telefonu 60), nejbližší středu mapy.
+
+Letadlo, které vysílá i APRS, se ukáže jako jeho stanice APRS, ne dvakrát: značka OGN/FLARM (FLR…, ICA…, OGN…) s
+jeho adresou ICAO, nebo značka stejná jako číslo letu či registrace, když má ta stanice symbol letadla nebo balonu,
+SSID -11, nebo je do 20 km od něj.
+
 ## Nastavení › VARA · Data2G
 
 Jen na počítači. **Adresa** a **port** modemu VARA FM nebo Data2G pro spojení v Terminálu a soubory (prázdná adresa =

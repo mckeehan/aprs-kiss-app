@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from . import aprs as aprs_build
-from . import aprsfi
+from . import adsb, aprsfi
 from . import direwolf
 from . import kissserver, lastheard, locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
 from . import bulletins as bln
@@ -239,6 +239,9 @@ class Engine:
         self._uvcore_parts = uvcore.Reassembler()  # CoT in fragments from UV-CORE
         self._uvcore_pinged = 0.0  # when we last answered a UV-CORE ping (one answer a minute at most)
         self._tak_task: asyncio.Task | None = None
+        # ADS-B aircraft for the map (adsb.py): asked for only while a map is on screen, never sent anywhere
+        self.adsb = adsb.Aircraft()
+        self._adsb_task: asyncio.Task | None = None
         self.gps_error = ""
         self._gps_shown: tuple | None = None
         self._bbs_task: asyncio.Task | None = None
@@ -1033,6 +1036,80 @@ class Engine:
         loop = asyncio.get_running_loop()
         self._save_handle = loop.call_later(SAVE_DELAY, lambda: self._spawn(self.save()))
 
+    # ─── ADS-B aircraft (map only) ─────────────────────────────────────────
+
+    def adsb_want(self, lat: float, lon: float) -> None:
+        """The map is on screen around this point and wants aircraft: asking starts (or goes on). It stops by
+        itself IDLE_SECONDS after the map last asked (another screen, the app in the background)."""
+        if self.config.adsb_source == "off" or not self.running:
+            return
+        self.adsb.want(lat, lon)
+        if self._adsb_task is None or self._adsb_task.done():
+            self._adsb_task = asyncio.get_running_loop().create_task(self._adsb_loop(), name="aprs_kiss_adsb")
+            self._tasks.add(self._adsb_task)
+            self._adsb_task.add_done_callback(self._tasks.discard)
+
+    def adsb_check(self) -> None:
+        """Settings is on screen: ask the chosen source as the map would (around the map's last middle, else where
+        we are), so its state shows there while it is being set up."""
+        where = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
+        self.adsb_want(*where)
+
+    def adsb_status(self) -> dict[str, Any] | None:
+        """How the aircraft source (as saved) answers: None while it is off."""
+        source = self.config.adsb_source
+        if source == "off":
+            return None
+        fresh = self.adsb.updated and time.time() - self.adsb.updated < max(30.0, 3 * adsb.interval(source))
+        return {"source": source, "error": self.adsb.error, "connected": bool(fresh) and not self.adsb.error,
+                "aircraft": len(self.adsb.aircraft),
+                "where": self.adsb.local_url if source == "local" else adsb.SITES.get(source, source)}
+
+    async def _adsb_loop(self) -> None:
+        agent = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
+        failures = 0
+        source = ""
+        hold_until = 0.0  # the service asked us to wait (429) until then (monotonic)
+        while self.running and self.adsb.wanted():
+            conf = self.config
+            if conf.adsb_source != source:  # another source chosen: the old one's aircraft go
+                if source:
+                    self.adsb.clear()
+                source, hold_until, failures = conf.adsb_source, 0.0, 0
+            if source == "off":
+                self.adsb.clear()
+                break
+            if time.monotonic() < hold_until:
+                await asyncio.sleep(1)  # waiting as asked; a change of source is noticed within a second
+                continue
+            try:
+                lat, lon = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
+                if source == "local":
+                    payload, self.adsb.local_url = await asyncio.to_thread(
+                        adsb.fetch_local, conf.adsb_receiver, agent, self.adsb.local_url)
+                elif source == "adsbexchange":
+                    payload = await asyncio.to_thread(adsb.fetch_adsbx, lat, lon, conf.adsb_radius_km, agent,
+                                                      conf.adsb_adsbx_key)
+                else:
+                    payload = await asyncio.to_thread(adsb.fetch_online, lat, lon, conf.adsb_radius_km, agent,
+                                                      conf.adsb_key)
+                now = time.time()
+                found = adsb.parse(payload, now)
+                if conf.adsb_source == source:  # not changed while asking
+                    self.adsb.update(found, now)
+                failures = 0
+            except adsb.AdsbError as err:
+                failures = min(failures + 1, 6)
+                if self.adsb.error != str(err):
+                    _LOGGER.info("ADS-B (%s): %s", source, err)
+                self.adsb.error = str(err)
+                self.adsb.expire(time.time())
+                if err.retry_after:
+                    hold_until = time.monotonic() + err.retry_after
+            self._emit("adsb")
+            # failing: less and less often (at most 32×)
+            await asyncio.sleep(adsb.interval(source) * (2 ** max(0, failures - 1)))
+
     def _spawn(self, coro) -> None:
         task = asyncio.get_running_loop().create_task(coro)
         self._tasks.add(task)
@@ -1093,6 +1170,7 @@ class Engine:
             "takgate": {"sent": self.takgate.sent_count, "heard": self.takgate.heard_count,
                         "error": self.takgate.last_error} if self.takgate else None,
             "kiss_server": self.kiss_server.status() if self.kiss_server else None,
+            "adsb": self.adsb_status(),
             "vara": {"link": self.vara.link_up, "error": self.vara.last_error, "state": self.vara.state,
                      "ptt": self.vara.ptt, "busy": self.vara.busy} if self.vara else None,
         }

@@ -16,7 +16,7 @@ from typing import Any
 
 from .aprsis import DEFAULT_PORT as DEFAULT_APRSIS_PORT
 from .aprsis import DEFAULT_SERVER as DEFAULT_APRSIS_HOST
-from . import aprs, mapfilter, profiles, roadalert, trails, watch
+from . import adsb, aprs, mapfilter, profiles, roadalert, trails, watch
 from .ax25 import Address
 
 _LOGGER = logging.getLogger(__name__)
@@ -203,6 +203,15 @@ class Config:
     tak_net_icons: bool = True  # name our icon set's pictures in the events; a TAK client without the set
     # installed draws its usual marker of the CoT type (ATAK's IconsMapAdapter falls back to it)
     tak_net_in: bool = False  # show TAK users heard on the network (multicast 239.2.3.1:6969) on the map
+    # ADS-B aircraft on the map (aprs_kiss_core/adsb.py): shown only, never sent, never in the station list
+    adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), "airplanes_live", "adsbexchange"
+    adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL)
+    adsb_radius_km: int = 100  # online sources: aircraft within this distance of the map's middle
+    adsb_key: str = ""  # airplanes.live: the user's own API key (its X-API-Key header)
+    adsb_adsbx_key: str = ""  # ADS-B Exchange: the user's own RapidAPI key (x-rapidapi-key)
+    map_adsb: bool = True  # the map menu's "Aircraft (ADS-B)": drawn when a source is chosen
+    adsb_tag_fields: str = adsb.DEFAULT_TAGS  # under each aircraft's name on the map (adsb.TAG_FIELDS)
+    map_adsb_trails: bool = True  # the map menu's "Aircraft trails": each aircraft's last few minutes as a line
     vara_host: str = ""  # VARA FM's address for the terminal (empty = no VARA)
     vara_port: int = 8300  # its command port; the data port is the next one
     bbs_enabled: bool = False  # run the BBS server (its own SSID, below)
@@ -350,6 +359,13 @@ class Config:
         self.bulletin_km = max(0, int(self.bulletin_km or 0))
         self.alert_opacity = min(60, max(0, int(self.alert_opacity if self.alert_opacity is not None else 15)))
         self.radar_opacity = min(90, max(10, int(self.radar_opacity if self.radar_opacity is not None else 35)))
+        if self.adsb_source not in adsb.SOURCES:
+            self.adsb_source = "off"
+        self.adsb_radius_km = min(460, max(10, int(self.adsb_radius_km or 100)))
+        self.adsb_receiver = (self.adsb_receiver or "").strip()
+        self.adsb_key = str(self.adsb_key or "").strip()
+        self.adsb_adsbx_key = str(self.adsb_adsbx_key or "").strip()
+        self.adsb_tag_fields = adsb.tag_joined(adsb.tag_fields(self.adsb_tag_fields))
         if self.telemetry_via not in ("", "internet", "radio", "both"):
             self.telemetry_via = ""
         minutes = int(self.telemetry_minutes or 20)

@@ -12,7 +12,7 @@ import flet as ft
 import flet_map as fm
 from aprs_kiss_core import deadreckon, localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core import bulletins as bln
-from aprs_kiss_core import nwsalert
+from aprs_kiss_core import adsb, nwsalert
 from aprs_kiss_core import area as area_mod
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
@@ -73,6 +73,8 @@ PROBE_TEXT = "OK1ABC-10"  # the tag measured for the text size
 PROBE_WIDTH = 71.0  # its width (px) with the normal text size (measured in a browser on a computer)
 MAX_MARKERS = 400  # the most recently heard stations in the area on screen
 MAX_MARKERS_PHONE = 150
+MAX_AIRCRAFT = 200  # ADS-B aircraft on the map at most (the nearest to its middle; emergencies always)
+MAX_AIRCRAFT_PHONE = 60
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
 CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for no more often than this
 TRAIL_COLOR = "#E53935"  # our own trail red, like aprs.fi; the stations each their own colour (trails.py)
@@ -202,6 +204,12 @@ class MapView(View):
         self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
         self.preview_marks = fm.MarkerLayer(markers=[], rotate=True)  # one of ours being made, not sent yet
         self.tak_net = fm.MarkerLayer(markers=[], rotate=True)  # ATAK / WinTAK users heard on the network
+        # ADS-B aircraft (Settings › ADS-B aircraft): under the stations, apart from them; never sent anywhere
+        self.aircraft_lines = fm.PolylineLayer(polylines=[])
+        self.aircraft_layer = fm.MarkerLayer(markers=[], rotate=True)
+        self._ac_key: tuple | None = None
+        self._ac_cache: dict[tuple, fm.Marker] = {}
+        self._ac_error_told = ""
         self._tak_key: tuple | None = None
         self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
@@ -236,7 +244,8 @@ class MapView(View):
                             under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.area_fill,
                                    self.area_lines, self.rf_layer,
                                    self.routes_layer, self.nav_line,
-                                   self.route_points, self.dr_lines, self.dr_ghosts))
+                                   self.route_points, self.dr_lines, self.dr_ghosts,
+                                   self.aircraft_lines, self.aircraft_layer))
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -414,7 +423,22 @@ class MapView(View):
             left=12, right=12, bottom=136, visible=False,  # over the zoom buttons, the same on both sides: in the middle
         )
         self.routes_changed()
+        # ADS-B: which colour is which altitude, at the bottom between the scale and the zoom buttons
+        self.adsb_bar = ft.Container(height=6, border_radius=3, gradient=ft.LinearGradient(
+            begin=ft.Alignment.CENTER_LEFT, end=ft.Alignment.CENTER_RIGHT,
+            colors=[c for _p, c in adsb.legend_stops()], stops=[p for p, _c in adsb.legend_stops()]))
+        self.adsb_ticks = ft.Row([ft.Text(adsb.legend_label(a), size=9, color=ft.Colors.WHITE)
+                                  for a in adsb.LEGEND_TICKS], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
+        self.adsb_scale = ft.Column([self.adsb_bar, self.adsb_ticks], spacing=2, tight=True, width=240)
+        self.adsb_legend = ft.Container(
+            ft.Row([ft.Container(
+                ft.Row([ft.Text("FT", size=9, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE), self.adsb_scale],
+                       spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=ft.Colors.with_opacity(0.72, ft.Colors.BLACK), border_radius=8,
+                padding=ft.Padding.only(left=8, right=8, top=4, bottom=2))], alignment=ft.MainAxisAlignment.CENTER),
+            left=110, right=64, bottom=6, visible=False)
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
+                         self.adsb_legend,
                          self.measure_box, self.path_box, self.back_btn, self.nav_box, self.last_box.control], expand=True,
                         on_size_change=self._sized)
 
@@ -628,6 +652,8 @@ class MapView(View):
 
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
+        if getattr(self, "adsb_scale", None) is not None:  # the altitude legend: as wide as there is room for
+            self.adsb_scale.width = max(150, min(260, (e.width or 400) - 110 - 64 - 40))
         self._show_count()
         self._draw_grid()
         self.app.update_shown()
@@ -1099,10 +1125,16 @@ class MapView(View):
                                     on_click=lambda _e: self.app.page.run_task(iss_ui.show, self.app))
         routes_item = ft.PopupMenuItem(self.t("routes_menu"), icon=ft.Icons.ROUTE,
                                        on_click=lambda _e: nav_ui.open_routes(self.app))
+        self.adsb_item, self.adsb_check = check_item(self.t("adsb_menu"), ft.Icons.FLIGHT, self.engine.config.map_adsb,
+                                                     self._toggle_adsb)
+        self.adsb_item.visible = self.engine.config.adsb_source != "off"  # chosen in Settings › ADS-B aircraft
+        self.adsb_trails_item, self.adsb_trails_check = check_item(
+            self.t("adsb_trails_menu"), ft.Icons.TIMELINE, self.engine.config.map_adsb_trails, self._toggle_adsb_trails)
+        self.adsb_trails_item.visible = self.engine.config.adsb_source != "off" and self.engine.config.map_adsb
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, rf_direct, digi_cover, ways, iss_item, routes_item, locators, weather,
-                                                     self.radar_item, self.radar_strength_item, wx_shapes, count, legend])
+                                                     self.radar_item, self.radar_strength_item, wx_shapes, self.adsb_item, self.adsb_trails_item, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -1204,6 +1236,9 @@ class MapView(View):
             self._packet_way(data)
         if kind == "heard" and self.built:
             self.last_box.show(data)
+        if kind == "adsb" and self.built and not hidden and self.app.current_key == self.key:
+            if self._show_aircraft():
+                self.app.update_shown()
         if kind == "bulletin":  # a weather alert came, ended or was cancelled: its areas with the next refresh
             self._signature = None
         if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
@@ -1476,10 +1511,180 @@ class MapView(View):
                                      label=f"TAK {label}")))
         self.tak_net.markers = markers
 
+    def _toggle_adsb(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_adsb = not conf.map_adsb
+        self.adsb_check.value = conf.map_adsb
+        self.adsb_trails_item.visible = conf.map_adsb  # trails only matter while aircraft are drawn
+        self.app.save_config_soon()
+        self._show_aircraft()
+        self.app.update_shown()
+
+    def _toggle_adsb_trails(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_adsb_trails = not conf.map_adsb_trails
+        self.adsb_trails_check.value = conf.map_adsb_trails
+        self.app.save_config_soon()
+        self._show_aircraft()
+        self.app.update_shown()
+
+    def _show_aircraft(self) -> bool:
+        """ADS-B aircraft around the part of the map on screen: a plane turned the way it flies, coloured by its
+        altitude (red: squawking 7500, 7600 or 7700), its flight and a line with altitude and speed, a short
+        trail. An aircraft that is also an APRS station heard lately is left to the station. True if changed."""
+        conf = self.engine.config
+        if getattr(self, "adsb_item", None) is not None:
+            self.adsb_item.visible = conf.adsb_source != "off"
+            self.adsb_trails_item.visible = conf.adsb_source != "off" and conf.map_adsb
+        on = conf.adsb_source != "off" and conf.map_adsb
+        if getattr(self, "adsb_legend", None) is not None:
+            self.adsb_legend.visible = on
+        if on and self.app.current_key == self.key and not self.app.screen_hidden():
+            self.engine.adsb_want(*self._view_at[:2])  # asking goes on only while the map is looked at
+        store = self.engine.adsb
+        if on and store.error and store.error != self._ac_error_told and not store.aircraft:
+            self._ac_error_told = store.error
+            self.app.toast(self.t("adsb_error", err=store.error), error=True, seconds=8)
+        elif not store.error:
+            self._ac_error_told = ""
+        now = time.time()
+        shown: list[dict] = []
+        if on:
+            index = adsb.aprs_index(self.engine.station.heard.values(), now)
+            for ac in store.aircraft.values():
+                if (now - ac["time"] <= adsb.DROP_SECONDS and self._area.contains(ac["lat"], ac["lon"])
+                        and not adsb.aprs_match(ac, index)):
+                    shown.append(ac)
+            limit = MAX_AIRCRAFT_PHONE if self.app.mobile else MAX_AIRCRAFT
+            if len(shown) > limit:
+                lat, lon = self._view_at[:2]
+                shown.sort(key=lambda a: (not adsb.emergency(a), adsb.distance_km(lat, lon, a["lat"], a["lon"])))
+                shown = shown[:limit]
+        turn = self._map_rotation()
+        fields = adsb.tag_fields(conf.adsb_tag_fields)
+        wanted = []
+        for ac in sorted(shown, key=lambda a: a["hex"]):
+            heading = None if ac["track"] is None else round((ac["track"] + turn) / 5) * 5 % 360
+            wanted.append((ac["hex"], round(ac["lat"], 4), round(ac["lon"], 4), heading, adsb.name(ac),
+                           self._ac_sub(ac, fields, now), adsb.color(ac), bool(adsb.emergency(ac)),
+                           not adsb.emergency(ac) and now - ac["time"] > adsb.FADE_SECONDS, adsb.kind(ac),
+                           tuple((round(p[1], 4), round(p[2], 4), adsb.altitude_color(*p[3:5]) if len(p) > 3 else
+                                  adsb.color(ac)) for p in ac["trail"]) if conf.map_adsb_trails
+                           else ()))
+        key = tuple(wanted)
+        if key == self._ac_key:
+            return False
+        self._ac_key = key
+        cache, markers, lines = {}, [], []
+        for item in wanted:
+            mkey = item[:10]
+            marker = self._ac_cache.get(mkey) or self._ac_marker(*item[:10])
+            cache[mkey] = marker
+            markers.append(marker)
+            trail = item[10]
+            start = 0
+            for i in range(1, len(trail) + 1):  # one line per run of the same colour, joined at the change
+                if i == len(trail) or trail[i][2] != trail[start][2]:
+                    run = trail[start:i + 1]
+                    if len(run) >= 2:
+                        lines.append(fm.PolylineMarker(
+                            coordinates=[fm.MapLatitudeLongitude(a, b) for a, b, _c in run],
+                            color=ft.Colors.with_opacity(0.8, trail[start][2]), stroke_width=2.5))
+                    start = i
+        self._ac_cache = cache
+        self.aircraft_layer.markers = markers
+        self.aircraft_lines.polylines = lines
+        return True
+
+    @staticmethod
+    def _ac_sub(ac: dict, fields: set[str] | None = None, now: float | None = None) -> str:
+        """The aircraft's second line: what Settings › ADS-B aircraft › Aircraft tags chose; squawking an emergency,
+        the squawk first."""
+        line = adsb.tag(ac, fields, now)
+        if adsb.emergency(ac):
+            line = " · ".join(x for x in (f"⚠ {ac.get('squawk') or adsb.emergency(ac).upper()}", line) if x)
+        return line
+
+    def _ac_marker(self, hexid: str, lat: float, lon: float, heading: float | None, label: str, sub: str,
+                   color: str, alarm: bool, faded: bool, kind: str = "plane") -> fm.Marker:
+        k = max(1.0, self.text_scale)
+        turn = ft.Rotate(math.radians(heading)) if heading is not None and kind != "balloon" else None  # drifts
+        if kind == "plane":
+            picture = ft.Icon(ft.Icons.FLIGHT, size=22, color=color, rotate=turn)
+        else:  # Material has no helicopter, glider or balloon: our drawings, tinted like the icon
+            picture = ft.Image(src=f"aircraft_{kind}.svg", width=22, height=22, color=color,
+                               color_blend_mode=ft.BlendMode.SRC_IN, rotate=turn)
+        plane = ft.Container(
+            picture,
+            width=28, height=28, alignment=ft.Alignment.CENTER, border_radius=14,
+            bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
+            border=ft.Border.all(2 if alarm else 0.8, color if alarm else ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
+        wide = label_size(label, sub, k)[0] + 8
+        # the plane in the very middle of the marker – on the aircraft's position – and its tag below: as much empty
+        # room above it as the tag takes below (not tappable, so a tap there reaches the map)
+        tag_h = round(25 * k) + round(14 * k)
+        tag = ft.Container(map_label(label, bold=alarm, sub=sub or None, via="me" if alarm else None),  # red: alarm
+                           height=tag_h, alignment=ft.Alignment.TOP_CENTER)
+        return fm.Marker(
+            coordinates=fm.MapLatitudeLongitude(lat, lon),
+            width=round(max(110 * k, wide)), height=28 + 2 * (tag_h + 1),
+            content=ft.Semantics(label=f"{label} {sub}", button=True, content=ft.Column([
+                ft.Container(height=tag_h + 1),
+                ft.Container(
+                    opacity=GHOST_OPACITY if faded else 1.0,
+                    content=ft.Column([plane, tag], spacing=1, tight=True,
+                                      horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                    on_click=lambda _e, h=hexid: self._aircraft_tapped(h))],
+                spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)))
+
+    def _aircraft_tapped(self, hexid: str) -> None:
+        """What is known of a tapped aircraft (ADS-B), and where to see more of it."""
+        ac = self.engine.adsb.aircraft.get(hexid)
+        if ac is None:
+            return
+        t = self.t
+        ids = " · ".join(x for x in (ac["reg"], ac.get("model") or ac["type"], ac["hex"].upper())
+                         if x and x != adsb.name(ac))
+        lines: list[ft.Control] = []
+        alarm = adsb.emergency(ac)
+        if alarm:
+            what = t("adsb_" + ac["squawk"]) if ac.get("squawk") in adsb.EMERGENCY_SQUAWKS else alarm
+            lines.append(ft.Text(f"⚠ {ac.get('squawk') or ''} {what}".strip(), color=adsb.EMERGENCY_COLOR,
+                                 weight=ft.FontWeight.BOLD, size=16))
+        if ids:
+            lines.append(ft.Text(ids, selectable=True))
+
+        def row(label: str, value: str) -> None:
+            if value:
+                lines.append(ft.Row([ft.Text(label, color=ft.Colors.ON_SURFACE_VARIANT, width=110),
+                                     ft.Text(value, selectable=True, expand=True)], spacing=8))
+        rate = ac.get("rate")
+        row(t("st_altitude"), adsb.altitude_text(ac) + (f" ({round(rate):+} ft/min)" if rate and abs(rate) > 100 else ""))
+        row(t("st_speed"), "" if ac.get("speed") is None else f"{round(ac['speed'])} kt")
+        row(t("st_course"), "" if ac.get("track") is None else f"{round(ac['track']):03d}°")
+        row("Squawk", ac.get("squawk") or "")
+        here = self.engine.my_position()
+        if here:
+            km = adsb.distance_km(here[0], here[1], ac["lat"], ac["lon"])
+            row(t("disp_distance"), f"{units.current.distance_text(km)} {bearing(here[0], here[1], ac['lat'], ac['lon'])}")
+        lines.append(ft.Text(t("adsb_seen", when=clock(ac["time"])), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
+        source = self.engine.config.adsb_source
+        site = adsb.SITES.get(source, adsb.SITES["airplanes_live"])  # the own receiver: airplanes.live's map
+        if source in adsb.ONLINE:
+            lines.append(ft.Text(t("adsb_credit", site=site), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.FLIGHT, color=adsb.color(ac)), ft.Text(adsb.name(ac), expand=True)],
+                         spacing=8),
+            content=ft.Column(lines, tight=True, spacing=6, width=380),
+            actions=[ft.TextButton(t("adsb_open", site=site), icon=ft.Icons.OPEN_IN_NEW,
+                                   url=adsb.track_url(source, ac["hex"])),
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())]))
+
     def refresh(self) -> None:
         self._centre_on_first_fix()
         self._show_weather()
         self._show_tak_net()
+        self._show_aircraft()
         if (self.app.current_key == self.key and not self._camera_busy
                 and time.monotonic() - self._camera_asked > CAMERA_SECONDS):
             self._camera_asked = time.monotonic()
