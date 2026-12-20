@@ -297,6 +297,20 @@ around* (?WX?) – each at most once in 5 minutes. The app answers others' queri
 itself (can be switched off in *Settings › Messaging*), after a random wait and only so often, so it never floods the
 channel.
 
+**Tactical callsigns** (an event: the aid stations, the sag wagons, net control): in a station's details,
+*Tactical callsign › Set* gives it a name such as MEDIC1 or Aid 3 (up to 57 characters, without = or ;). The map's
+tag, the station list, the last-heard box and Messages then show the tactical; the real callsign stays in the
+details' header and under the tactical, and the search finds either. *Change* or *Clear* it the same way; they are
+kept across restarts. **Only stations with a tactical callsign**: a box in the filter (the same on the map and the
+list). The badge button above the list opens **all tactical callsigns**: tap one to change it.
+*Send to TACTICAL* sends the ones you set, as Xastir does – messages to `TACTICAL` saying `N0CALL-9=MEDIC1;N1CALL=AID 3`, at most 67
+characters each, so a long list takes several. They go once, without a message number (nobody acknowledges them),
+and only when you tap *Send* after seeing the exact text; the editor's *Also send it to others* does the same for one
+station (an empty one sends `N0CALL-9=`, which clears it). **Accept tactical callsigns from others** (off by
+default): messages to TACTICAL that others send set the stations' tacticals – `MEDIC1` alone names the sender itself
+– but never one you set here; those show "from" the station that sent them. From APRS-IS they come only if your own
+filter brings them in (the app adds nothing to it).
+
 ## Who hears me
 
 Menu › More › *Who hears me*, or a tap on your own station on the map. In the last hour or day: which **digipeaters**

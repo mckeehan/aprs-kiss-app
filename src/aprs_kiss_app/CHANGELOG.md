@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Tactical callsigns**: give a station a name for an event (MEDIC1, Aid 3) in its details. The map's tag, the
+  station list, the last-heard box and Messages show it, with the real callsign in the details; the search finds
+  either, and kept across restarts. *Only stations with a tactical callsign* in the filter (map and list). Xastir's
+  way over the air: *Send to TACTICAL* (the badge button above the station list, or one station from its editor)
+  sends them in messages to TACTICAL, split at 67 characters, once and only on your tap; *Accept tactical
+  callsigns from others* (off by default) applies the ones others send, never over one you set.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:

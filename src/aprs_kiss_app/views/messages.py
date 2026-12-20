@@ -15,7 +15,7 @@ from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
-from aprs_kiss_core import aprsfi, units, winlink
+from aprs_kiss_core import aprsfi, tactical, units, winlink
 from aprs_kiss_core import services as services_mod
 from aprs_kiss_core.services import Command, Service
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
@@ -323,7 +323,8 @@ class MessagesView(View):
         states = tuple((self.engine.message_state(m.get("msg_no")), bool(m.get("failed")))
                        for m in self.engine.messages if m["direction"] == "out")
         signature = (len(self.engine.messages), self.selected, states, tuple(sorted(self.unread.items())), self.only_unread, self._needle(),
-                     self.engine.aprsis is not None, self.engine.config.beacon_is)
+                     self.engine.aprsis is not None, self.engine.config.beacon_is,
+                     tuple(sorted(self.engine.tactical_names.items())))
         if signature == self._signature:
             return
         self._signature = signature
@@ -336,7 +337,8 @@ class MessagesView(View):
         if needle:  # only conversations whose callsign or some message has the text; that message shown
             for call, msgs in shown.items():
                 hit = next((m for m in reversed(msgs) if needle in self._fold(m["text"])), None)
-                if hit or needle in self._fold(call):
+                if hit or needle in self._fold(call) or needle in self._fold(
+                        self.engine.tactical_names.get(call, "")):  # or the station's tactical callsign
                     hits[call] = hit
             shown = {c: m for c, m in shown.items() if c in hits}
         self.conversations.controls = [self._conversation_tile(call, msgs, hits.get(call))
@@ -352,7 +354,7 @@ class MessagesView(View):
         self.cancel_pending.visible = waiting > 0
         self.cancel_pending.content = self.t("msg_cancel_pending", n=waiting)
         if self.selected:
-            self.title.value = self.selected
+            self.title.value = tactical.both(self.selected, self.engine.tactical_names)  # "MEDIC1 · N0CALL-9"
             self.thread.controls = with_days(self.t, groups.get(self.selected, []), self._bubble)
         elif self.to.visible:
             self.title.value = self.t("new_message")
@@ -447,7 +449,9 @@ class MessagesView(View):
         unread = self.unread.get(call, 0)
         letter = avatar_letter(call)
         group = self._is_group(call)
-        said = f"{last['from']}: {last['text']}" if group and last["direction"] == "in" else last["text"]
+        tacs = self.engine.tactical_names
+        said = (f"{tactical.label(last['from'], tacs)}: {last['text']}" if group and last["direction"] == "in"
+                else last["text"])
         return ft.ListTile(
             # a coloured circle with the letter (a group: the group icon); unread: a red count on it, bold text
             leading=ft.CircleAvatar(
@@ -456,7 +460,7 @@ class MessagesView(View):
                 bgcolor=ft.Colors.TEAL_700 if group else avatar_color(letter), radius=20,
                 badge=ft.Badge(label=str(unread) if unread < 100 else "99+", bgcolor=ft.Colors.RED,
                                text_color=ft.Colors.WHITE) if unread else None),
-            title=ft.Text(call, weight=ft.FontWeight.BOLD if unread else None, no_wrap=True,
+            title=ft.Text(tactical.both(call, tacs), weight=ft.FontWeight.BOLD if unread else None, no_wrap=True,
                           overflow=ft.TextOverflow.ELLIPSIS),
             subtitle=ft.Text(said, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
                              weight=ft.FontWeight.W_600 if unread else None,

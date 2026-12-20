@@ -19,7 +19,7 @@ from aprs_kiss_core.config import Config  # noqa: E402
 def fake_app(heard=None, tak=None):
     config = Config().validate()
     config.map_max_age_min, config.stations_sort = 0, "call"
-    engine = types.SimpleNamespace(config=config, tak_stations=tak or {}, my_position=lambda: (50.0, 14.4),
+    engine = types.SimpleNamespace(config=config, tak_stations=tak or {}, my_position=lambda: (50.0, 14.4), tactical_names={},
                                    station=types.SimpleNamespace(heard=heard or {}),
                                    set_is_radius=lambda km: setattr(config, "aprsis_radius_km", km))
     app = types.SimpleNamespace(t=i18n.Translator("en"), engine=engine, fit_width=None, tracked=lambda: set(),
@@ -100,6 +100,23 @@ class StationListTest(unittest.TestCase):
         view = self.view(self.app)
         view.refresh()
         self.assertEqual(self.titles(view), ["ALPHA", "BRAVO", "DIGI1", "HOME1", "WX1"])
+
+    def test_tactical_callsigns(self):
+        """A tactical callsign: the list's title (the callsign beside it), sorted and found by it; the filter's
+        "only tactical callsigns" leaves the rest out (TAK users too)."""
+        self.app.engine.tactical_names = {"HOME1": "MEDIC1"}
+        view = self.view(self.app)
+        view.refresh()
+        tile = next(t for t in view.list.controls if t.title.spans)
+        self.assertEqual([sp.text.strip() for sp in tile.title.spans], ["MEDIC1", "HOME1"])
+        self.app.engine.config.tactical_only = True
+        view.force()
+        self.assertEqual(len(view.list.controls), 1)
+        self.assertIs(view.list.controls[0].title.spans[0].text.strip() == "MEDIC1", True)
+        self.app.engine.config.tactical_only = False
+        view.search_row.visible, view.filter.value = True, "medic"
+        view.force()
+        self.assertEqual(len(view.list.controls), 1)
 
     def test_sources_and_types_hidden(self):
         conf = self.app.engine.config

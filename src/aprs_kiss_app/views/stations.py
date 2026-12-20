@@ -6,8 +6,9 @@ import time
 
 import flet as ft
 
-from aprs_kiss_core import units
+from aprs_kiss_core import tactical, units
 
+from .. import tactical_ui
 from ..legend import show_legend, station_color, visible
 from ..symbols import symbol_info
 from .base import View, bearing, distance_km, distance_short, menu_line, toggle
@@ -105,9 +106,12 @@ class StationsView(View):
         # all heard stations forgotten at once (a new place, a test): asked first
         forget = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("forget_heard"),
                                on_click=self._forget)
+        # the tactical callsigns (an event's MEDIC1, AID3…): all of them, sending them, others' let in or not
+        tactical_btn = ft.IconButton(ft.Icons.BADGE_OUTLINED, tooltip=self.t("tactical_list"),
+                                     on_click=lambda _e: tactical_ui.open_list(self.app))
         return ft.Column(
             [
-                ft.Row([self.search_btn, self.count_box, ft.Container(expand=True), self.sort_btn, ask, forget,
+                ft.Row([self.search_btn, self.count_box, ft.Container(expand=True), self.sort_btn, ask, tactical_btn, forget,
                         self.filters.button,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
@@ -199,7 +203,8 @@ class StationsView(View):
         tak = tak_users(self.engine, now)
         signature = (len(heard), next(reversed(heard), None), heard[next(reversed(heard))]["count"] if heard else 0,
                      tuple((e["tak"]["uid"], e["last_heard"]) for e in tak),
-                     int(now // 30), order, here if order == "distance" else None)
+                     int(now // 30), order, here if order == "distance" else None,
+                     tuple(sorted(self.engine.tactical_names.items())))
         if signature == self._signature:
             return
         self._signature = signature
@@ -207,15 +212,17 @@ class StationsView(View):
         max_age = int(self.engine.config.map_max_age_min or 0) * 60  # as on the map (its clock button)
         hidden_is = not self.engine.config.show_internet
         conf = self.engine.config
+        tacs = self.engine.tactical_names  # tactical callsigns: shown as the name, found by the search
         entries = [({**e, "last_heard": e.get("last_rf") or 0} if hidden_is else e) for e in reversed(heard.values())
-                   if (not needle or needle in e["call"].upper()) and visible(self.app, e)]  # internet hidden: by radio
+                   if (not needle or tactical.matches(e["call"], tacs, needle))
+                   and visible(self.app, e)]  # internet hidden: by radio
         entries += [e for e in tak if not needle or needle in e["call"].upper()]  # TAK users, on radio or network
-        entries = [e for e in entries if passes(e, conf, now, here)]  # the filter shared with the map
+        entries = [e for e in entries if passes(e, conf, now, here, tacs)]  # the filter shared with the map
         entries = [e for e in entries if not max_age or now - (e.get("last_heard") or 0) <= max_age]
         if order == "time":
             entries.sort(key=lambda e: e.get("last_heard") or 0, reverse=True)
-        elif order == "call":
-            entries.sort(key=lambda e: e["call"].upper())
+        elif order == "call":  # by the name shown: the tactical where there is one
+            entries.sort(key=lambda e: tactical.label(e["call"], tacs).upper())
         elif order == "distance":
             def far(e: dict) -> float:  # those with no position (or ours unknown) at the end, newest first there
                 if here and e.get("latitude") is not None and e.get("longitude") is not None:
@@ -246,9 +253,17 @@ class StationsView(View):
                 self.list.controls.append(self._tak_tile(e["tak"], now))
                 continue
             pic, name, _known = symbol_info(e.get("symbol_table"), e.get("symbol"), lang)
+            tac = tacs.get(e["call"].upper())
+            title = ft.Text(e["call"], weight=ft.FontWeight.BOLD, color=station_color(self.app, e))
+            if tac:  # the tactical callsign first, the real one beside it
+                title = ft.Text(spans=[ft.TextSpan(tac + "  "),
+                                       ft.TextSpan(e["call"], ft.TextStyle(weight=ft.FontWeight.NORMAL, size=12,
+                                                                           color=ft.Colors.ON_SURFACE_VARIANT))],
+                                weight=ft.FontWeight.BOLD, color=station_color(self.app, e),
+                                max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
             self.list.controls.append(ft.ListTile(
                 leading=ft.Text(pic, size=24, tooltip=name or None),
-                title=ft.Text(e["call"], weight=ft.FontWeight.BOLD, color=station_color(self.app, e)),
+                title=title,
                 subtitle=ft.Text(describe(self.app, e), max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
                 trailing=ft.Text(self.t.age(now - e["last_heard"]), size=12),
                 dense=True,
