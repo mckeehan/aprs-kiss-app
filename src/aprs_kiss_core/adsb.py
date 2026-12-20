@@ -297,6 +297,22 @@ KIND_BY_CATEGORY = {"A7": "helicopter", "B1": "glider", "B2": "balloon"}
 KIND_BY_TYPE = {"GLID": "glider", "BALL": "balloon", "SHIP": "balloon", "GYRO": "helicopter"}
 
 
+MONITOR_SECONDS = 30  # the frame monitor: a line when an aircraft is first heard, then at most this often
+
+
+def monitor_line(ac: dict[str, Any]) -> str:
+    """One aircraft for the frame monitor: '[ADS-B] 4B1234 SWR123 · HB-JXA · A320 · FL350 ↑ · 450 kt · 270° ·
+    47.12345,8.12345 · 1000', an emergency squawk marked."""
+    parts = [adsb_id for adsb_id in (ac.get("flight"), ac.get("reg"), ac.get("type") or ac.get("model")) if adsb_id]
+    parts.append(tag(ac, {"altitude", "speed", "track"}))
+    parts.append(f"{ac['lat']:.5f},{ac['lon']:.5f}")
+    if ac.get("squawk"):
+        parts.append(ac["squawk"])
+    if emergency(ac):
+        parts.append(f"⚠ {emergency(ac).upper()}")
+    return f"[ADS-B] {ac['hex'].upper()} " + " · ".join(p for p in parts if p)
+
+
 def kind(ac: dict[str, Any]) -> str:
     """"plane", "helicopter", "glider" or "balloon": how the aircraft is drawn."""
     return (KIND_BY_CATEGORY.get(ac.get("category") or "") or faa.kind(ac.get("faa_type") or "")

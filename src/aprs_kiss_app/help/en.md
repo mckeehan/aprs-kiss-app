@@ -361,7 +361,8 @@ offered smaller in several sizes (each with its transfer time), other files zipp
 
 Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; hide repeated copies (the
 same frame from more digipeaters within 30 s), the nodes' NODES, BEACON and ID broadcasts, and a connected link's
-acknowledgements (RR, RNR, REJ). TAK and NET/ROM frames
+acknowledgements (RR, RNR, REJ); with an ADS-B source, show or hide the aircraft (the plane button; Settings ›
+ADS-B aircraft). TAK and NET/ROM frames
 (the nodes' route lists, network packets) are decoded.
 
 **Search** (the magnifier): only the lines that match are shown, the new ones as they come; clearing the box (or ✕)
@@ -765,6 +766,19 @@ nearest to the map's middle first.
 An aircraft that also sends APRS is shown as its APRS station, not twice: an OGN/FLARM callsign (FLR…, ICA…, OGN…)
 carrying its ICAO address, or a callsign equal to its flight or registration when that station has an aircraft or
 balloon symbol, an SSID of -11, or is within 20 km of it.
+
+**More › Aircraft** lists them like the Stations list: the picture turned and coloured as on the map, the flight (or
+registration), distance and bearing, altitude, speed, heading, registration, squawk and model, how long ago heard. An
+emergency squawk is always on top; sort by time, distance or name, search by flight, registration, address, type or
+squawk. Tap one to see it on the map with its details. One also heard as an APRS station says so (APRS N0CALL-11). The
+entry is there only while a source is chosen.
+
+The **Monitor** shows them too, in their own colour: `[ADS-B] 4B1234 SWR123 · HB-JXA · A320 · FL350 · 450 kt · 270° ·
+47.12345,8.12345 · 1000` (address, flight, registration, type, altitude, speed, heading, position, squawk), a line when an
+aircraft is first heard and then at most every 30 s (every 5 s while squawking an emergency). The plane button in the
+Monitor hides them. They are kept apart from the frames, so many aircraft never push the frames out of the Monitor.
+
+Aircraft are asked for while the map, More › Aircraft, Settings or the Monitor (with the plane button on) is on screen.
 
 ## Settings › VARA · Data2G
 

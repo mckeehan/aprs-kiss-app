@@ -341,6 +341,54 @@ class ConfigTest(unittest.TestCase):
                          "off")  # a source this version doesn't offer
 
 
+class MonitorTest(unittest.TestCase):
+    def test_monitor_line(self):
+        ac = {"hex": "49b2c1", "flight": "TST101", "reg": "OK-ABC", "type": "A320", "model": "", "lat": 50.1,
+              "lon": 14.3, "alt": 35000, "ground": False, "speed": 450.4, "track": 270, "rate": 0, "squawk": "7700",
+              "emergency": "", "time": 0}
+        line = adsb.monitor_line(ac)
+        self.assertTrue(line.startswith("[ADS-B] 49B2C1 TST101 · OK-ABC · A320 · FL350 · 450 kt · 270°"))
+        self.assertIn("50.10000,14.30000 · 7700 · ⚠ EMERGENCY", line)
+        bare = adsb.monitor_line({**ac, "flight": "", "reg": "", "type": "", "squawk": "", "alt": None, "speed": None,
+                                  "track": None})
+        self.assertEqual(bare, "[ADS-B] 49B2C1 50.10000,14.30000")
+
+    def test_merged_by_the_clock(self):
+        from aprs_kiss_app.views.monitor import is_adsb, merge  # noqa: PLC0415
+
+        now = time.mktime((2026, 12, 20, 0, 5, 0, 0, 0, -1))  # just after midnight
+        frames = ["23:59:50 << N0CALL>APRS: a", "00:01:00 << N1CALL>APRS: b", "00:04:00 << N2CALL>APRS: c"]
+        air = ["23:59:59 << [ADS-B] 49B2C1 x", "00:01:00 << [ADS-B] 49B2C2 y", "00:04:30 << [ADS-B] 49B2C3 z"]
+        self.assertEqual(merge(frames, air, now), [frames[0], air[0], frames[1], air[1], frames[2], air[2]])
+        self.assertEqual(merge(frames, [], now), frames)
+        self.assertTrue(is_adsb(air[0]))
+        self.assertFalse(is_adsb(frames[0]))
+
+    def test_engine_writes_a_line_now_and_then(self):
+        from aprs_kiss_core.engine import Engine  # noqa: PLC0415
+
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = Config(callsign="N0CALL", tnc_enabled=False, aprsis_enabled=False, adsb_source="local").validate()
+            engine = Engine(conf, pathlib.Path(tmp))
+            events = []
+            engine.add_listener(lambda kind, data: events.append(kind))
+            base = {"hex": "49b2c1", "flight": "TST101", "reg": "", "type": "", "model": "", "lat": 50.1, "lon": 14.3,
+                    "alt": 3000, "ground": False, "speed": 100, "track": 90, "rate": 0, "squawk": "", "emergency": ""}
+            for t in (1000.0, 1010.0, 1020.0, 1031.0):
+                found = [{**base, "time": t}]
+                engine.adsb.update(found, t)
+                engine._adsb_monitor(found)
+            self.assertEqual(len(engine.monitor_adsb), 2)  # first heard, then 30 s later
+            self.assertEqual(events.count("adsb_line"), 2)
+            self.assertNotIn("monitor", events)  # not a frame: no radio activity, nothing in the frame lists
+            self.assertEqual(len(engine.monitor), 0)
+            found = [{**base, "time": 1036.0, "squawk": "7700"}]  # an emergency: every 5 s
+            engine.adsb.update(found, 1036.0)
+            engine._adsb_monitor(found)
+            self.assertEqual(len(engine.monitor_adsb), 3)
+            self.assertIn("EMERGENCY", engine.monitor_adsb[-1])
+
+
 class EngineAdsbTest(unittest.IsolatedAsyncioTestCase):
     async def test_asks_only_while_wanted_and_keeps_aircraft_apart(self):
         from aprs_kiss_core.engine import Engine  # noqa: PLC0415

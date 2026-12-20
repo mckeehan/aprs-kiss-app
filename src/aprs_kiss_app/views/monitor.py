@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import time
 from pathlib import Path
 
 import flet as ft
@@ -21,6 +22,35 @@ PACKET_ROWS = 300
 def is_internet(line: str) -> bool:
     """Engine monitor lines look like 'HH:MM:SS << [IS] ...' for APRS-IS traffic."""
     return line[12:17] == "[IS] "
+
+
+def is_adsb(line: str) -> bool:
+    """An ADS-B aircraft: 'HH:MM:SS << [ADS-B] 4B1234 ...'."""
+    return line[12:20] == "[ADS-B] "
+
+
+def merge(frames: list[str], aircraft: list[str], now: float | None = None) -> list[str]:
+    """The frames and the aircraft's lines (each list in order) in one, by the clock time each line starts with;
+    a time later than now is from yesterday. The same second: the frame first."""
+    tm = time.localtime(time.time() if now is None else now)
+    today = tm.tm_hour * 3600 + tm.tm_min * 60 + tm.tm_sec
+
+    def when(line: str) -> int:
+        try:
+            t = int(line[0:2]) * 3600 + int(line[3:5]) * 60 + int(line[6:8])
+        except ValueError:
+            return today
+        return t - 86400 if t > today + 60 else t
+
+    out, i, j = [], 0, 0
+    while i < len(frames) and j < len(aircraft):
+        if when(aircraft[j]) < when(frames[i]):
+            out.append(aircraft[j])
+            j += 1
+        else:
+            out.append(frames[i])
+            i += 1
+    return out + frames[i:] + aircraft[j:]
 
 
 class MonitorView(View):
@@ -48,6 +78,10 @@ class MonitorView(View):
                             self._quiet_changed)
         self.hide_s = toggle(ft.Icons.DONE_ALL, ft.Icons.REMOVE_DONE, conf.monitor_hide_s, self.t("monitor_hide_s"),
                              self._hide_s_changed)
+        # the ADS-B aircraft among the frames ([ADS-B]), while a source is chosen (Settings › ADS-B aircraft)
+        self.adsb_btn = toggle(ft.Icons.AIRPLANEMODE_INACTIVE, ft.Icons.FLIGHT, conf.monitor_adsb,
+                               self.t("monitor_adsb"), self._adsb_changed)
+        self.adsb_btn.visible = conf.adsb_source != "off"
         self.pause_btn = toggle(ft.Icons.PAUSE, ft.Icons.PLAY_ARROW, False, self.t("pause"), self._toggle)
         clear = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("clear"), on_click=self._clear)
         # searching: the magnifier opens a field; only the matching lines shown, or (the funnel off) all of
@@ -77,7 +111,7 @@ class MonitorView(View):
                                       padding=ft.Padding.symmetric(vertical=6, horizontal=8), border_radius=8,
                                       bgcolor=ft.Colors.SECONDARY_CONTAINER, visible=False)
         self.lines_box = ft.Column([
-            ft.Row([hint, self.search_btn, self.internet, self.dedupe, self.quiet, self.hide_s, self.pause_btn, clear],
+            ft.Row([hint, self.search_btn, self.internet, self.adsb_btn, self.dedupe, self.quiet, self.hide_s, self.pause_btn, clear],
                    spacing=0, alignment=ft.MainAxisAlignment.END),
             self.search_row,
             self.saved_box,
@@ -202,7 +236,8 @@ class MonitorView(View):
     def _line(self, line: str) -> ft.Text:
         outgoing = " >> " in line[:12]
         internet = is_internet(line)
-        color = ft.Colors.ORANGE if outgoing else (ft.Colors.BLUE_GREY if internet else None)
+        color = ft.Colors.ORANGE if outgoing else (ft.Colors.BLUE_GREY if internet else
+                                                   ft.Colors.INDIGO_300 if is_adsb(line) else None)
         text = ft.Text(line, font_family=MONO, size=12, color=color, no_wrap=False, data=line)
         if self.search and self.search.matches(line):
             self._seq = getattr(self, "_seq", 0) + 1
@@ -371,7 +406,27 @@ class MonitorView(View):
 
         self.app.page.run_task(scroll)
 
+    def _adsb_shown(self) -> bool:
+        conf = self.engine.config
+        return conf.adsb_source != "off" and conf.monitor_adsb
+
+    def refresh(self) -> None:
+        """While on screen with the aircraft shown, they are asked for (as on the map)."""
+        if not self.built:
+            return
+        self.adsb_btn.visible = self.engine.config.adsb_source != "off"
+        if self._adsb_shown() and self.app.current_key == self.key and not self.app.screen_hidden():
+            self.engine.adsb_check()
+
     def on_event(self, kind, data) -> None:
+        if kind == "adsb_line" and self.built and not self.paused and self._adsb_shown():
+            line = data["line"]
+            hit = bool(self.search) and self.search.matches(line)
+            if hit or not (self.search and self.only_hits):
+                capped_append(self.lines, self._line(line), LIMIT)
+                if hit and self.search_row.visible:
+                    self._search_ui()
+            return
         if kind == "monitor" and not self.paused and self._wanted(data["line"]):
             line = data["line"]
             hit = bool(self.search) and self.search.matches(line)
@@ -400,6 +455,8 @@ class MonitorView(View):
         source = self.engine.monitor if self.engine.config.monitor_internet else self.engine.monitor_rf
         self.filter.reset()
         lines = [line for line in source if self.filter.wanted(line)]
+        if self._adsb_shown():
+            lines = merge(lines, list(self.engine.monitor_adsb))
         if self.search and self.only_hits:
             lines = [line for line in lines if self.search.matches(line)]
         return [self._line(line) for line in lines[-LIMIT:]]
@@ -413,6 +470,14 @@ class MonitorView(View):
             self.lines.controls = self._all_lines()
         self._saved_ui()
         self.app.update_shown()
+
+    def _adsb_changed(self, _e) -> None:
+        """The aircraft among the frames, or not (saved; the lines already there filtered again)."""
+        conf = self.engine.config
+        conf.monitor_adsb = not conf.monitor_adsb
+        self.adsb_btn.selected = conf.monitor_adsb
+        self._refilter()
+        self.refresh()
 
     def _dedupe_changed(self, _e) -> None:
         """Copies of a frame heard again (from more digipeaters) left out, or shown."""
@@ -445,6 +510,7 @@ class MonitorView(View):
     def _clear(self, _e) -> None:
         self.engine.monitor.clear()
         self.engine.monitor_rf.clear()
+        self.engine.monitor_adsb.clear()
         self.engine.packet_log.clear()
         self.lines.controls.clear()
         self.packets.controls.clear()

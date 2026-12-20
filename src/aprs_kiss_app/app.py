@@ -53,6 +53,7 @@ from .views.messages import MessagesView
 from .views.monitor import MonitorView
 from .views.settings import SettingsView
 from .views.stations import StationsView
+from .views.aircraft import AircraftView
 from .views.terminal import TerminalView
 from .views.thursday import ThursdayView
 from .views.ota import OtaView
@@ -60,18 +61,18 @@ from .views.winlink import WinlinkView
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWS = [MapView, MessagesView, BulletinsView, WeatherAlertsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, MesnetView, FilesView, WinlinkView, MonitorView, BbsView,
+VIEWS = [MapView, MessagesView, BulletinsView, WeatherAlertsView, ThursdayView, OtaView, StationsView, AircraftView, TerminalView, ChatView, MesnetView, FilesView, WinlinkView, MonitorView, BbsView,
          TakView, SettingsView]
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
 KISS_VIEWS = [KissView, SettingsView]  # the network KISS TNC server alone: nothing else works
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
-SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "wxalerts": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
+SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "wxalerts": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs", "aircraft": "aprs",
             "terminal": "packet", "chat": "packet", "mesnet": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "kiss": "packet", "settings": "app"}
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
-MORE_KEYS = ("bulletins", "wxalerts", "thursday", "ota")
+MORE_KEYS = ("bulletins", "wxalerts", "thursday", "ota", "aircraft")
 FLUSH_DELAY = 0.25
 OTA_WATCH_SECONDS = 30 * 60  # APRS OTA watch: who is on the air, asked this often (gentle on the bot)
 OTA_WATCH_HOURS = 12  # …and for this long after it was switched on, then it ends by itself
@@ -461,7 +462,9 @@ class App:
                  "date_format", "clock_format")  # the screens are built again
         language_changed = (any(getattr(config, k) != getattr(self.engine.config, k) for k in shown)
                             # the EMERGENCY chip in the top bar (not another profile's Mic-E status)
-                            or (config.mic_e_status == "emergency") != (self.engine.config.mic_e_status == "emergency"))
+                            or (config.mic_e_status == "emergency") != (self.engine.config.mic_e_status == "emergency")
+                            # More › Aircraft comes or goes with an ADS-B source
+                            or (config.adsb_source == "off") != (self.engine.config.adsb_source == "off"))
         old = self.engine.config
         mode_changed = ((config.bbs_enabled, config.tak_enabled, config.kiss_server == "full")
                         != (old.bbs_enabled, old.tak_enabled, old.kiss_server == "full"))
@@ -928,6 +931,8 @@ class App:
             classes = [c for c in classes if c is not BbsView]
         if not self.engine.config.winlink_telnet:  # hidden until the Winlink servers let the app in
             classes = [c for c in classes if c is not WinlinkView]
+        if self.engine.config.adsb_source == "off":  # the aircraft list only with an ADS-B source chosen
+            classes = [c for c in classes if c is not AircraftView]
         self.views = [cls(self) for cls in classes]
         self.menu_views = [v for v in self.views if v.in_menu]  # the screens in the menu (rail, drawer)
         if key not in {v.key for v in self.views}:

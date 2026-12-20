@@ -161,6 +161,8 @@ class Config:
     aprsfi_key: str = ""
     aprsfi_calls: str = ""
     winlink_password: str = ""  # Winlink (APRSLink, WLNK-1): only characters of it go on air, never the password
+    aircraft_sort: str = "time"  # the Aircraft list (More): "time", "distance", "call" (flight or registration)
+    monitor_adsb: bool = True  # the frame monitor also shows the ADS-B aircraft ([ADS-B]) while a source is chosen
     stations_sort: str = "time"  # the Stations list: "time" (last heard first), "distance" (nearest first), "call"
     map_rf_direct: bool = False  # map: green lines to the stations heard straight (no digipeater)
     map_digi_cover: bool = False  # map: each digipeater's reach, lines to the stations it repeated first
@@ -370,6 +372,8 @@ class Config:
             self.telemetry_via = ""
         minutes = int(self.telemetry_minutes or 20)
         self.telemetry_minutes = minutes if minutes in (10, 20, 30, 60) else 20
+        if self.aircraft_sort not in ("time", "distance", "call"):
+            self.aircraft_sort = "time"
         if self.stations_sort not in ("time", "distance", "call"):
             self.stations_sort = "time"
         if self.units_distance not in ("", "km", "mi"):

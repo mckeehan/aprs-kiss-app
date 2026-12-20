@@ -5,6 +5,7 @@ nothing about any user interface: everything that happens is announced to the
 listeners added with `add_listener(callback)` as `callback(kind, data)`:
 
     "monitor"       {"line": str}                   one frame, TNC style
+    "adsb_line"     {"line": str}                   an ADS-B aircraft for the frame monitor ([ADS-B])
     "terminal"      {"entry": {...}}                text of a connected session
     "state"         {"remote": str, "state": str}   a session changed state
     "bell"          {"remote": str}                 the other side of a connected link sent :BELL
@@ -162,6 +163,9 @@ class Engine:
         self.monitor: deque[str] = deque(maxlen=MONITOR_LINES)
         self.packet_log = packetlog.PacketLog()  # the raw frames, for the packet log (hex) and a capture file
         self.monitor_rf: deque[str] = deque(maxlen=MONITOR_LINES)  # the same without APRS-IS lines
+        # the ADS-B aircraft's lines, kept apart so a sky full of them never pushes the frames out (merged on screen)
+        self.monitor_adsb: deque[str] = deque(maxlen=MONITOR_LINES)
+        self._adsb_logged: dict[str, float] = {}  # aircraft → when its last monitor line was written
         self.terminal: deque[dict[str, Any]] = deque(maxlen=TERMINAL_LINES)
         self.chat: deque[dict[str, Any]] = deque(maxlen=CHAT_LINES)
         # #APRSThursday: the HOTG group's traffic and ANSRVR's answers, kept out of the inbox.
@@ -1065,6 +1069,22 @@ class Engine:
                 "aircraft": len(self.adsb.aircraft),
                 "where": self.adsb.local_url if source == "local" else adsb.SITES.get(source, source)}
 
+    def _adsb_monitor(self, found: list[dict[str, Any]]) -> None:
+        """The aircraft for the frame monitor: a line when one is first heard, then at most every
+        adsb.MONITOR_SECONDS while it keeps sending (an emergency squawk at once)."""
+        logged = self._adsb_logged
+        for ac in found:
+            before = logged.get(ac["hex"])
+            every = 5 if adsb.emergency(ac) else adsb.MONITOR_SECONDS
+            if before is not None and ac["time"] - before < every:
+                continue
+            logged[ac["hex"]] = ac["time"]
+            entry = f"{time.strftime('%H:%M:%S')} << {adsb.monitor_line(ac)}"
+            self.monitor_adsb.append(entry)
+            self._emit("adsb_line", {"line": entry})
+        for hexid in [h for h in logged if h not in self.adsb.aircraft]:
+            del logged[hexid]
+
     async def _adsb_loop(self) -> None:
         agent = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
         failures = 0
@@ -1097,6 +1117,7 @@ class Engine:
                 found = adsb.parse(payload, now)
                 if conf.adsb_source == source:  # not changed while asking
                     self.adsb.update(found, now)
+                    self._adsb_monitor(found)
                 failures = 0
             except adsb.AdsbError as err:
                 failures = min(failures + 1, 6)

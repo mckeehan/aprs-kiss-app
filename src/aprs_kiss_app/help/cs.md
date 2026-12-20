@@ -351,7 +351,7 @@ v několika velikostech (s časem přenosu každé), ostatní soubory zabalené 
 
 Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; skrýt opakované
 kopie (stejný rámec z více digipeaterů do 30 s), vysílání uzlů NODES, BEACON a ID a potvrzovací rámce spojení
-(RR, RNR, REJ). TAK a NET/ROM rámce (seznamy
+(RR, RNR, REJ); se zdrojem ADS-B ukázat nebo skrýt letadla (tlačítko s letadlem; Nastavení › Letadla ADS-B). TAK a NET/ROM rámce (seznamy
 tras uzlů, síťové pakety) jsou dekódované.
 
 **Hledání** (lupa): zobrazí se jen odpovídající řádky, i ty nově příchozí; vymazáním pole (nebo ✕) se zase ukáže
@@ -747,6 +747,19 @@ ukážou podrobnosti a odkaz na mapu dané služby. Kreslí se nejvýš 200 leta
 Letadlo, které vysílá i APRS, se ukáže jako jeho stanice APRS, ne dvakrát: značka OGN/FLARM (FLR…, ICA…, OGN…) s
 jeho adresou ICAO, nebo značka stejná jako číslo letu či registrace, když má ta stanice symbol letadla nebo balonu,
 SSID -11, nebo je do 20 km od něj.
+
+**Ostatní › Letadla** je vypíše jako seznam Stanic: obrázek natočený a obarvený jako na mapě, číslo letu (nebo
+registrace), vzdálenost a směr, výška, rychlost, kurz, registrace, squawk a model, před jakou dobou slyšeno. Nouzový
+squawk je vždy nahoře; řadit lze podle času, vzdálenosti nebo jména, hledat podle čísla letu, registrace, adresy, typu
+nebo squawku. Klepnutím se letadlo ukáže na mapě s podrobnostmi. Letadlo slyšené i jako stanice APRS to řekne (APRS
+N0CALL-11). Položka je v menu, jen když je zvolený zdroj.
+
+Ukazuje je i **Monitor**, vlastní barvou: `[ADS-B] 4B1234 SWR123 · HB-JXA · A320 · FL350 · 450 kt · 270° ·
+47.12345,8.12345 · 1000` (adresa, let, registrace, typ, výška, rychlost, kurz, poloha, squawk), řádek, když se letadlo
+poprvé ozve, a pak nejvýš každých 30 s (s nouzovým squawkem každých 5 s). Tlačítko s letadlem v Monitoru je skryje.
+Jsou uložené zvlášť od rámců, takže ani spousta letadel rámce z Monitoru nevytlačí.
+
+Letadla se stahují, když je na obrazovce mapa, Ostatní › Letadla, Nastavení nebo Monitor (se zapnutým tlačítkem letadla).
 
 ## Nastavení › VARA · Data2G
 
