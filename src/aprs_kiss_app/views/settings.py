@@ -462,6 +462,13 @@ class SettingsView(View):
         self.adsb_receiver = ft.TextField(label=t("adsb_receiver"), value=c.adsb_receiver, width=440,
                                           hint_text="http://raspberrypi.local/tar1090")
         self.adsb_receiver_hint = ft.Text(t("adsb_receiver_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.adsb_receiver_user = ft.TextField(label=t("adsb_receiver_user"), value=c.adsb_receiver_user, width=215,
+                                               autocorrect=False, enable_suggestions=False)
+        self.adsb_receiver_password = ft.TextField(label=t("adsb_receiver_password"), value=c.adsb_receiver_password,
+                                                   width=215, password=True, can_reveal_password=True)
+        self.adsb_receiver_login = ft.Row([self.adsb_receiver_user, self.adsb_receiver_password], width=440,
+                                          spacing=10, wrap=True)
+        self.adsb_login_hint = ft.Text(t("adsb_login_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self.adsb_radius = ft.Dropdown(label=t("adsb_radius"), width=440,
                                        value=str(min(adsb.RADIUS_CHOICES_KM, key=lambda k: abs(k - c.adsb_radius_km))),
                                        options=[ft.DropdownOption(key=str(km), text=units.current.whole(km))
@@ -834,7 +841,8 @@ class SettingsView(View):
                          ft.Text(t("tak_iconset_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("adsb_section"), ft.Icons.FLIGHT,
                          ft.Text(t("adsb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.adsb_source, self.adsb_state_row, self.adsb_receiver, self.adsb_receiver_hint, self.adsb_key, self.adsb_key_hint,
+                         self.adsb_source, self.adsb_state_row, self.adsb_receiver, self.adsb_receiver_hint,
+                         self.adsb_receiver_login, self.adsb_login_hint, self.adsb_key, self.adsb_key_hint,
                          self.adsb_adsbx_key, self.adsb_adsbx_hint, self.adsb_radius, self.adsb_terms,
                          self.adsb_tags_title, *self.adsb_tags.values(), self.adsb_tags_hint),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
@@ -2008,6 +2016,8 @@ class SettingsView(View):
             "tak_uvcore": bool(self.tak_uvcore.value),
             "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
             "adsb_source": self.adsb_source.value or "off", "adsb_receiver": (self.adsb_receiver.value or "").strip(),
+            "adsb_receiver_user": (self.adsb_receiver_user.value or "").strip(),
+            "adsb_receiver_password": self.adsb_receiver_password.value or "",
             "adsb_radius_km": self.adsb_radius.value or "100", "adsb_key": (self.adsb_key.value or "").strip(),
             "adsb_adsbx_key": (self.adsb_adsbx_key.value or "").strip(),
             "adsb_tag_fields": adsb.tag_joined({k for k, box in self.adsb_tags.items() if box.value}),
@@ -2135,6 +2145,7 @@ class SettingsView(View):
         t = self.t
         source = self.adsb_source.value or "off"
         self.adsb_receiver.visible = self.adsb_receiver_hint.visible = source == "local"
+        self.adsb_receiver_login.visible = self.adsb_login_hint.visible = source == "local"
         self.adsb_key.visible = self.adsb_key_hint.visible = source == "airplanes_live"
         self.adsb_adsbx_key.visible = self.adsb_adsbx_hint.visible = source == "adsbexchange"
         self.adsb_radius.visible = self.adsb_terms.visible = source in adsb.ONLINE

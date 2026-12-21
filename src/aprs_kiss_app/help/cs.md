@@ -719,6 +719,11 @@ stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na 
   Funguje i původní dump1090 (od antireze, je i v EmComm Tools): zadej jeho počítač a port HTTP, třeba
   `etc-laptop.local:1090` (EmComm Tools ho spouští s `--net-http-port 1090`); aplikace si najde jeho `/data.json`.
   Tahle verze neposílá squawk, takže nouzové kódy z ní zvýraznit nejde.
+- **Zvenku, mimo tvou síť**: dej přijímač za webový server (například Apache nebo nginx jako reverzní proxy s HTTPS)
+  a napiš celou adresu, třeba `https://adsb.example.org/adsb/data.json`. Když proxy chce heslo (basic authentication),
+  vyplň pod adresou **Uživatelské jméno** a **Heslo**. Zůstávají v tomto zařízení a posílají se jen na tu adresu (ne
+  při přesměrování na jiný server); použij `https://`, ať po internetu nejdou čitelně. Bez nich přijímač, který chce
+  heslo, ukáže *the receiver asks for a username and password*.
 - **Letadla z USA** (z jakéhokoli zdroje): registrace (N-číslo) se dopočítá z adresy letadla a výrobce, model a druh
   (vrtulník, kluzák, balon) se vezmou z kopie leteckého rejstříku FAA, která je součástí aplikace (nic se nestahuje;
   jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.

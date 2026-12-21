@@ -19,6 +19,7 @@ alt_baro, gs, track, squawk, emergency, …
 
 from __future__ import annotations
 
+import base64
 import colorsys
 import json
 import math
@@ -109,9 +110,26 @@ def _retry_after(err: urllib.error.HTTPError) -> float:
     return 60.0
 
 
-def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | None = None) -> Any:
-    """GET JSON. `key`: airplanes.live's X-API-Key; `headers`: others (a key in them is a secret too). An error
-    never carries a key: they go in headers only, never in the address."""
+class _Redirect(urllib.request.HTTPRedirectHandler):
+    """A redirect to another host, port or scheme goes without the keys and passwords: only to the address the
+    user gave them for."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN201 - urllib's own
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            was, now = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(new.full_url)
+            if (was.scheme.lower(), (was.netloc or "").lower()) != (now.scheme.lower(), (now.netloc or "").lower()):
+                for name in list(new.headers):
+                    if name.lower() not in ("user-agent", "accept"):
+                        del new.headers[name]
+        return new
+
+
+def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | None = None,
+         refused: str = "API key refused") -> Any:
+    """GET JSON. `key`: airplanes.live's X-API-Key; `headers`: others (a key or password in them is a secret too);
+    `refused`: what a 401/403 then says. An error never carries a secret: they go in headers only, never in the
+    address, and not along a redirect to another host."""
     sent = {"User-Agent": user_agent, "Accept": "application/json", **(headers or {})}
     if key:
         sent["X-API-Key"] = key
@@ -119,7 +137,8 @@ def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | Non
     req = urllib.request.Request(url, headers=sent)
     try:
         ctx = _tls() if url.lower().startswith("https:") else None
-        with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as resp:  # noqa: S310 - http(s) only, checked
+        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx), _Redirect())
+        with opener.open(req, timeout=TIMEOUT) as resp:  # http(s) only, checked
             data = resp.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as err:
         if err.code == 429:
@@ -127,7 +146,7 @@ def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | Non
             raise AdsbError(f"too many requests or credits used up: again in {round(wait / 60) or 1} min",
                             retry_after=wait) from None
         if secret and err.code in (401, 403):
-            raise AdsbError("API key refused") from None
+            raise AdsbError(refused) from None
         raise AdsbError(f"{err.code} {err.reason}") from None
     except OSError as err:
         raise AdsbError(str(getattr(err, "reason", None) or err) or type(err).__name__) from None
@@ -150,7 +169,7 @@ def local_urls(text: str) -> list[str]:
     parts = urllib.parse.urlsplit(text)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return []
-    base = f"{parts.scheme}://{parts.netloc}"
+    base = f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"  # a user:password@ typed in: sent apart
     path = parts.path.rstrip("/")
     if path.endswith(".json"):
         return [base + path]
@@ -161,8 +180,31 @@ def local_urls(text: str) -> list[str]:
     return [base + p for p in LOCAL_PATHS]
 
 
-def fetch_local(address: str, user_agent: str, known: str = "") -> tuple[Any, str]:
-    """(the receiver's answer, the address that answered). `known`: the one that answered last time, tried first."""
+LOGIN_REFUSED = "username or password refused"
+LOGIN_NEEDED = "the receiver asks for a username and password"
+
+
+def login(address: str, user: str = "", password: str = "") -> tuple[str, str]:
+    """The receiver's username and password: those given, else a user:password@ typed in its address."""
+    if user or password:
+        return user, password
+    text = (address or "").strip()
+    parts = urllib.parse.urlsplit(text if "://" in text else "http://" + text)
+    return urllib.parse.unquote(parts.username or ""), urllib.parse.unquote(parts.password or "")
+
+
+def basic_auth(user: str, password: str) -> dict[str, str]:
+    """HTTP basic authentication (a password-protected proxy in front of the receiver), or none."""
+    if not (user or password):
+        return {}
+    return {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode("ascii")}
+
+
+def fetch_local(address: str, user_agent: str, known: str = "", user: str = "",
+                password: str = "") -> tuple[Any, str]:
+    """(the receiver's answer, the address that answered). `known`: the one that answered last time, tried first.
+    `user`, `password`: for a receiver behind a password (sent only to it, as basic authentication)."""
+    headers = basic_auth(*login(address, user, password))
     urls = local_urls(address)
     if not urls:
         raise AdsbError("no receiver address")
@@ -172,8 +214,12 @@ def fetch_local(address: str, user_agent: str, known: str = "") -> tuple[Any, st
     last: AdsbError | None = None
     for url in urls:
         try:
-            payload = _get(url, user_agent)
+            payload = _get(url, user_agent, headers=headers, refused=LOGIN_REFUSED)
         except AdsbError as err:
+            if str(err) == LOGIN_REFUSED:  # the host is there and said no: no guessing at other paths
+                raise
+            if str(err).startswith("401 "):
+                raise AdsbError(LOGIN_NEEDED) from None
             last = err
             continue
         if (isinstance(payload, dict) and isinstance(payload.get("aircraft"), list)) or isinstance(payload, list):

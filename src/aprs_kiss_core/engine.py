@@ -1106,7 +1106,8 @@ class Engine:
                 lat, lon = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
                 if source == "local":
                     payload, self.adsb.local_url = await asyncio.to_thread(
-                        adsb.fetch_local, conf.adsb_receiver, agent, self.adsb.local_url)
+                        adsb.fetch_local, conf.adsb_receiver, agent, self.adsb.local_url,
+                        conf.adsb_receiver_user, conf.adsb_receiver_password)
                 elif source == "adsbexchange":
                     payload = await asyncio.to_thread(adsb.fetch_adsbx, lat, lon, conf.adsb_radius_km, agent,
                                                       conf.adsb_adsbx_key)

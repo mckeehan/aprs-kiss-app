@@ -2,6 +2,7 @@
 trails and ages, the APRS stations that are the same aircraft, and the engine asking only while the map wants."""
 
 import asyncio
+import base64
 import http.server
 import json
 import pathlib
@@ -205,6 +206,79 @@ class FetchLocalTest(unittest.TestCase):
         with self.assertRaises(adsb.AdsbError):
             adsb.fetch_local("", "ua")
 
+
+    def test_a_receiver_behind_a_password(self):
+        seen = []
+
+        class Locked(_Receiver):
+            path_ok = "/adsb/data.json"
+            payload = []
+
+            def do_GET(self):  # noqa: N802
+                seen.append(self.headers.get("Authorization"))
+                if self.headers.get("Authorization") != "Basic " + base64.b64encode(b"n0call:s3cret").decode():
+                    self.send_response(401)
+                    self.send_header("WWW-Authenticate", 'Basic realm="adsb"')
+                    self.end_headers()
+                    return
+                super().do_GET()
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Locked)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}/adsb/data.json"
+        try:
+            payload, answered = adsb.fetch_local(url, "ua", user="n0call", password="s3cret")
+            self.assertEqual((payload, answered), ([], url))
+            # typed into the address: sent apart, never part of the address that answered
+            typed = url.replace("http://", "http://n0call:s3cret@")
+            self.assertEqual(adsb.fetch_local(typed, "ua")[1], url)
+            with self.assertRaises(adsb.AdsbError) as wrong:
+                adsb.fetch_local(url, "ua", user="n0call", password="nope")
+            self.assertEqual(str(wrong.exception), adsb.LOGIN_REFUSED)
+            self.assertNotIn("nope", str(wrong.exception))
+            with self.assertRaises(adsb.AdsbError) as none:
+                adsb.fetch_local(f"127.0.0.1:{server.server_address[1]}", "ua")  # no guessing past the 401
+            self.assertEqual(str(none.exception), adsb.LOGIN_NEEDED)
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertEqual(seen[-1], None)
+
+    def test_no_password_along_a_redirect_to_another_host(self):
+        seen = {}
+
+        class Elsewhere(_Receiver):
+            def do_GET(self):  # noqa: N802
+                seen["auth"] = self.headers.get("Authorization")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"[]")
+
+        class Moved(_Receiver):
+            def do_GET(self):  # noqa: N802
+                self.send_response(302)
+                self.send_header("Location", f"http://localhost:{other.server_address[1]}/data.json")
+                self.end_headers()
+
+        other = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Elsewhere)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Moved)
+        for s in (other, server):
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            adsb.fetch_local(f"http://127.0.0.1:{server.server_address[1]}/data.json", "ua", user="u", password="p")
+        finally:
+            for s in (other, server):
+                s.shutdown()
+                s.server_close()
+        self.assertEqual(seen, {"auth": None})
+
+    def test_login_from_the_address(self):
+        self.assertEqual(adsb.login("https://n0call:p%40ss@h/x.json"), ("n0call", "p@ss"))
+        self.assertEqual(adsb.login("https://a:b@h/x.json", "u", "p"), ("u", "p"))
+        self.assertEqual(adsb.login("h:1090"), ("", ""))
+        self.assertEqual(adsb.local_urls("https://u:p@h/x.json"), ["https://h/x.json"])
+        self.assertEqual(adsb.basic_auth("", ""), {})
 
     def test_the_original_dump1090(self):
         # antirez's dump1090 (EmComm Tools: --net-http-port 1090): /data.json, a bare list in its own fields

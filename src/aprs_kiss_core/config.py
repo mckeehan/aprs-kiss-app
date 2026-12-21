@@ -208,6 +208,8 @@ class Config:
     # ADS-B aircraft on the map (aprs_kiss_core/adsb.py): shown only, never sent, never in the station list
     adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), "airplanes_live", "adsbexchange"
     adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL)
+    adsb_receiver_user: str = ""  # a receiver behind a password (e.g. a web server's proxy): basic authentication
+    adsb_receiver_password: str = ""
     adsb_radius_km: int = 100  # online sources: aircraft within this distance of the map's middle
     adsb_key: str = ""  # airplanes.live: the user's own API key (its X-API-Key header)
     adsb_adsbx_key: str = ""  # ADS-B Exchange: the user's own RapidAPI key (x-rapidapi-key)
@@ -365,6 +367,8 @@ class Config:
             self.adsb_source = "off"
         self.adsb_radius_km = min(460, max(10, int(self.adsb_radius_km or 100)))
         self.adsb_receiver = (self.adsb_receiver or "").strip()
+        self.adsb_receiver_user = str(self.adsb_receiver_user or "").strip()
+        self.adsb_receiver_password = str(self.adsb_receiver_password or "")
         self.adsb_key = str(self.adsb_key or "").strip()
         self.adsb_adsbx_key = str(self.adsb_adsbx_key or "").strip()
         self.adsb_tag_fields = adsb.tag_joined(adsb.tag_fields(self.adsb_tag_fields))
