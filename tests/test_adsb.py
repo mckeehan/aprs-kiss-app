@@ -428,15 +428,13 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(bare, "[ADS-B] 49B2C1 50.10000,14.30000")
 
     def test_merged_by_the_clock(self):
-        from aprs_kiss_app.views.monitor import is_adsb, merge  # noqa: PLC0415
-
         now = time.mktime((2026, 12, 20, 0, 5, 0, 0, 0, -1))  # just after midnight
         frames = ["23:59:50 << N0CALL>APRS: a", "00:01:00 << N1CALL>APRS: b", "00:04:00 << N2CALL>APRS: c"]
         air = ["23:59:59 << [ADS-B] 49B2C1 x", "00:01:00 << [ADS-B] 49B2C2 y", "00:04:30 << [ADS-B] 49B2C3 z"]
-        self.assertEqual(merge(frames, air, now), [frames[0], air[0], frames[1], air[1], frames[2], air[2]])
-        self.assertEqual(merge(frames, [], now), frames)
-        self.assertTrue(is_adsb(air[0]))
-        self.assertFalse(is_adsb(frames[0]))
+        self.assertEqual(adsb.merge_monitor(frames, air, now), [frames[0], air[0], frames[1], air[1], frames[2], air[2]])
+        self.assertEqual(adsb.merge_monitor(frames, [], now), frames)
+        self.assertTrue(adsb.is_adsb(air[0]))
+        self.assertFalse(adsb.is_adsb(frames[0]))
 
     def test_engine_writes_a_line_now_and_then(self):
         from aprs_kiss_core.engine import Engine  # noqa: PLC0415

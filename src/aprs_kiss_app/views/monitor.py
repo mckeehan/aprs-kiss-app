@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
-import time
 from pathlib import Path
 
 import flet as ft
 
 from aprs_kiss_core import packetlog
 from aprs_kiss_core import monitorsearch
+from aprs_kiss_core.adsb import is_adsb, merge_monitor
 from aprs_kiss_core.monitorfilter import MonitorFilter
 
 from .base import MONO, View, capped_append, clock, toggle
@@ -22,35 +22,6 @@ PACKET_ROWS = 300
 def is_internet(line: str) -> bool:
     """Engine monitor lines look like 'HH:MM:SS << [IS] ...' for APRS-IS traffic."""
     return line[12:17] == "[IS] "
-
-
-def is_adsb(line: str) -> bool:
-    """An ADS-B aircraft: 'HH:MM:SS << [ADS-B] 4B1234 ...'."""
-    return line[12:20] == "[ADS-B] "
-
-
-def merge(frames: list[str], aircraft: list[str], now: float | None = None) -> list[str]:
-    """The frames and the aircraft's lines (each list in order) in one, by the clock time each line starts with;
-    a time later than now is from yesterday. The same second: the frame first."""
-    tm = time.localtime(time.time() if now is None else now)
-    today = tm.tm_hour * 3600 + tm.tm_min * 60 + tm.tm_sec
-
-    def when(line: str) -> int:
-        try:
-            t = int(line[0:2]) * 3600 + int(line[3:5]) * 60 + int(line[6:8])
-        except ValueError:
-            return today
-        return t - 86400 if t > today + 60 else t
-
-    out, i, j = [], 0, 0
-    while i < len(frames) and j < len(aircraft):
-        if when(aircraft[j]) < when(frames[i]):
-            out.append(aircraft[j])
-            j += 1
-        else:
-            out.append(frames[i])
-            i += 1
-    return out + frames[i:] + aircraft[j:]
 
 
 class MonitorView(View):
@@ -456,7 +427,7 @@ class MonitorView(View):
         self.filter.reset()
         lines = [line for line in source if self.filter.wanted(line)]
         if self._adsb_shown():
-            lines = merge(lines, list(self.engine.monitor_adsb))
+            lines = merge_monitor(lines, list(self.engine.monitor_adsb))
         if self.search and self.only_hits:
             lines = [line for line in lines if self.search.matches(line)]
         return [self._line(line) for line in lines[-LIMIT:]]
