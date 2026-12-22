@@ -341,7 +341,7 @@ class Engine:
             self.takgate = takgate.TakGateway(
                 takgate.targets(conf.tak_net_targets, self.on_phone), conf.tak_net_in,
                 lambda: list(self.station.heard.values()), self._tak_net_event, send=conf.tak_net_out,
-                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons)
+                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons, names=lambda: self.tactical_names)
         self.vara = None
         # VARA and Data2G run on a computer: a phone never talks to them (a setting from a computer's backup stays)
         if conf.vara_host and conf.configured and not self.exclusive_mode and not self.on_phone:
@@ -1761,6 +1761,8 @@ class Engine:
         self.tactical_names = tactical.names(self.tacticals)
         self._schedule_save()
         self._emit("tactical", {"calls": calls, "from": sender})
+        if self.takgate:
+            self.takgate.renamed(calls)  # TAK shows the new name now, not at the next resend
         self._on_update()
 
     async def send_tacticals(self, pairs: list[tuple[str, str]], via: str = "both") -> int:

@@ -105,6 +105,16 @@ class TacticalEngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.engine.set_tactical("N1CALL-9", ""))
         self.assertEqual(self.engine.tactical_names, {})
 
+    async def test_tak_gateway_hears_renames(self):
+        class Gate:
+            renames = []
+
+            def renamed(self, calls):
+                self.renames.append(calls)
+        self.engine.takgate = Gate()
+        self.engine.set_tactical("N1CALL-9", "MEDIC1")
+        self.assertEqual(Gate.renames, [["N1CALL-9"]])
+
     async def test_kept_across_restarts(self):
         self.engine.set_tactical("N1CALL-9", "MEDIC1")
         await self.engine.save()

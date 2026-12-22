@@ -300,7 +300,8 @@ textu klepneš na *Odeslat*; v editoru totéž pro jednu stanici udělá *Poslat
 `N0CALL-9=`, což ji smaže). **Přijímat taktické značky od ostatních** (výchozí vypnuto): zprávy na TACTICAL od
 ostatních nastaví taktické značky stanic – samotné `MEDIC1` pojmenuje odesílatele – ale nikdy ne značku nastavenou
 tady; ty ukazují „od“ stanice, která je poslala. Z APRS-IS přijdou jen tehdy, když je přinese tvůj vlastní filtr
-(aplikace do něj nic nepřidává).
+(aplikace do něj nic nepřidává). Se zapnutým *TAK v síti* ukazují taktickou jako jméno stanice i ATAK, WinTAK a
+iTAK, se skutečnou značkou na začátku poznámky; nové jméno přejmenuje tutéž značku na mapě.
 
 ## Kdo mě slyší
 

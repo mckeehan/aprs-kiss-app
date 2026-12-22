@@ -7,7 +7,7 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 ## Unreleased
 
 - **Tactical callsigns**: give a station a name for an event (MEDIC1, Aid 3) in its details. The map's tag, the
-  station list, the last-heard box and Messages show it, with the real callsign in the details; the search finds
+  station list, the last-heard box, Messages and TAK show it, with the real callsign in the details; the search finds
   either, and kept across restarts. *Only stations with a tactical callsign* in the filter (map and list). Xastir's
   way over the air: *Send to TACTICAL* (the badge button above the station list, or one station from its editor)
   sends them in messages to TACTICAL, split at 67 characters, once and only on your tap; *Accept tactical
