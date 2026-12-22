@@ -26,6 +26,7 @@ from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, sta
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer
 from ..symbols import emoji, picture
 from ..declutter import label_size, from_px, spread, spreads, to_px
+from .aircraft import aircraft_picture
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
@@ -1608,14 +1609,8 @@ class MapView(View):
     def _ac_marker(self, hexid: str, lat: float, lon: float, heading: float | None, label: str, sub: str,
                    color: str, alarm: bool, faded: bool, kind: str = "plane") -> fm.Marker:
         k = max(1.0, self.text_scale)
-        turn = ft.Rotate(math.radians(heading)) if heading is not None and kind != "balloon" else None  # drifts
-        if kind == "plane":
-            picture = ft.Icon(ft.Icons.FLIGHT, size=22, color=color, rotate=turn)
-        else:  # Material has no helicopter, glider or balloon: our drawings, tinted like the icon
-            picture = ft.Image(src=f"aircraft_{kind}.svg", width=22, height=22, color=color,
-                               color_blend_mode=ft.BlendMode.SRC_IN, rotate=turn)
         plane = ft.Container(
-            picture,
+            aircraft_picture(kind, color, 22, heading),
             width=28, height=28, alignment=ft.Alignment.CENTER, border_radius=14,
             bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
             border=ft.Border.all(2 if alarm else 0.8, color if alarm else ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
@@ -1673,7 +1668,7 @@ class MapView(View):
         if source in adsb.ONLINE:
             lines.append(ft.Text(t("adsb_credit", site=site), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
         self.app.show_dialog(ft.AlertDialog(
-            title=ft.Row([ft.Icon(ft.Icons.FLIGHT, color=adsb.color(ac)), ft.Text(adsb.name(ac), expand=True)],
+            title=ft.Row([aircraft_picture(adsb.kind(ac), adsb.color(ac), 24), ft.Text(adsb.name(ac), expand=True)],
                          spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=380),
             actions=[ft.TextButton(t("adsb_open", site=site), icon=ft.Icons.OPEN_IN_NEW,

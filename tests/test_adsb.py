@@ -571,6 +571,26 @@ class EngineAdsbTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(adsb_waiting(t, {"connecting": False, "error": "refused", "retry_in": 16}),
                          "not connected – refused · again in 16 s")
 
+    @unittest.skipIf(importlib.util.find_spec("flet") is None, "flet is not installed")
+    def test_a_tapped_helicopter_is_drawn_as_one(self):
+        import flet as ft  # noqa: PLC0415
+        from aprs_kiss_app.i18n import Translator  # noqa: PLC0415
+        from aprs_kiss_app.views.map import MapView  # noqa: PLC0415
+
+        def title_picture(category: str):
+            ac = {"hex": "a00001", "reg": "", "type": "", "flight": "TST101", "category": category,
+                  "lat": 50.0, "lon": 14.0, "time": 0.0}
+            view = mock.Mock(t=Translator("en"))
+            view.engine.adsb.aircraft = {"a00001": ac}
+            view.engine.my_position.return_value = None
+            view.engine.config.adsb_source = "local"
+            MapView._aircraft_tapped(view, "a00001")
+            return view.app.show_dialog.call_args[0][0].title.controls[0]
+
+        self.assertEqual(title_picture("A7").src, "aircraft_helicopter.svg")
+        self.assertEqual(title_picture("B1").src, "aircraft_glider.svg")
+        self.assertEqual(title_picture("A3").icon, ft.Icons.FLIGHT)
+
     async def test_adsbexchange_and_waiting_when_told(self):
         from aprs_kiss_core.engine import Engine  # noqa: PLC0415
 

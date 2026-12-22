@@ -30,6 +30,17 @@ def search_text(ac: dict) -> str:
     return " ".join(str(ac.get(k) or "") for k in ("flight", "reg", "hex", "type", "model", "squawk")).upper()
 
 
+def aircraft_picture(ac_kind: str, color, size: float, heading: float | None = None) -> ft.Control:
+    """An aircraft of a kind (adsb.kind) in its colour, turned the way it flies (a balloon drifts: never turned).
+    The same on the map, in the list and in what a tap on it shows."""
+    turn = ft.Rotate(math.radians(heading)) if heading is not None and ac_kind != "balloon" else None
+    if ac_kind == "plane":
+        return ft.Icon(ft.Icons.FLIGHT, size=size, color=color, rotate=turn)
+    # Material has no helicopter, glider or balloon: our drawings, tinted like the icon
+    return ft.Image(src=f"aircraft_{ac_kind}.svg", width=size, height=size, color=color,
+                    color_blend_mode=ft.BlendMode.SRC_IN, rotate=turn)
+
+
 def adsb_waiting(t, st: dict) -> str:
     """The aircraft source not connected, in words: "connecting…" while it is asked, then how that ended and when
     the next try comes ("not connected – Connection refused · again in 16 s")."""
@@ -155,14 +166,7 @@ class AircraftView(View):
     def _tile(self, ac: dict, now: float, station: str | None) -> ft.ListTile:
         """An aircraft: its picture turned the way it flies and coloured by altitude, as on the map; a tap shows it
         there with what is known of it."""
-        kind = adsb.kind(ac)
-        color = adsb.color(ac)
-        turn = ft.Rotate(math.radians(ac["track"])) if ac.get("track") is not None and kind != "balloon" else None
-        if kind == "plane":
-            picture = ft.Icon(ft.Icons.FLIGHT, size=24, color=color, rotate=turn)
-        else:
-            picture = ft.Image(src=f"aircraft_{kind}.svg", width=24, height=24, color=color,
-                               color_blend_mode=ft.BlendMode.SRC_IN, rotate=turn)
+        picture = aircraft_picture(adsb.kind(ac), adsb.color(ac), 24, ac.get("track"))
         alarm = adsb.emergency(ac)
         title = adsb.name(ac) + (f"  ⚠ {ac.get('squawk') or alarm.upper()}" if alarm else "")
         line = describe(self.app, ac)
