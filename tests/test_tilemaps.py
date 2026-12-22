@@ -1,6 +1,8 @@
 import contextlib
+import socket
 import sqlite3
 import tempfile
+import threading
 import unittest
 import urllib.request
 import zipfile
@@ -239,6 +241,30 @@ class ServerTest(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError):
                     urllib.request.urlopen(url.format(z=99, x=0, y=0))
             finally:
+                server.close()
+
+    def test_a_screenful_of_requests_waits_its_turn(self):
+        # Accepting is stopped while the connections come in, so all of them have to fit in the backlog,
+        # however fast this computer is.
+        with tempfile.TemporaryDirectory() as tmp:
+            make_mbtiles(Path(tmp) / "a.mbtiles")
+            server = tilemaps.TileServer()
+            clients = []
+            try:
+                [(url, _src)], _failed = server.set_maps([str(Path(tmp) / "a.mbtiles")])
+                path = url.format(z=8, x=137, y=87).split(str(server.port), 1)[1]
+                server._server.shutdown()  # the socket keeps listening
+                for _ in range(60):
+                    client = socket.create_connection(("127.0.0.1", server.port), timeout=10)
+                    clients.append(client)
+                    client.sendall(f"GET {path} HTTP/1.0\r\n\r\n".encode())
+                threading.Thread(target=server._server.serve_forever, daemon=True).start()
+                for client in clients:
+                    with client.makefile("rb") as answer:
+                        self.assertTrue(answer.read().endswith(PNG))
+            finally:
+                for client in clients:
+                    client.close()
                 server.close()
 
 

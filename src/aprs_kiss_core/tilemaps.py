@@ -627,6 +627,9 @@ class TileServer:
 
         class Server(ThreadingHTTPServer):
             daemon_threads = True
+            # the map asks for a whole screen of tiles at once, for every open map; connections beyond
+            # Python's default backlog of 5 are reset, and those tiles stay missing until the next zoom
+            request_queue_size = 128
 
             def handle_error(self, request, client_address) -> None:
                 pass  # the map gave up on a tile (panned away): nothing to report
