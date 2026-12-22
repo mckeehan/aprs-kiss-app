@@ -227,13 +227,10 @@ class FetchLocalTest(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}/adsb/data.json"
         try:
-            payload, answered = adsb.fetch_local(url, "ua", user="n0call", password="s3cret")
-            self.assertEqual((payload, answered), ([], url))
-            # typed into the address: sent apart, never part of the address that answered
-            typed = url.replace("http://", "http://n0call:s3cret@")
-            self.assertEqual(adsb.fetch_local(typed, "ua")[1], url)
+            # http://user:password@host/…: sent as a header, never part of the address that answered (it is shown)
+            self.assertEqual(adsb.fetch_local(url.replace("//", "//n0call:s3cret@"), "ua"), ([], url))
             with self.assertRaises(adsb.AdsbError) as wrong:
-                adsb.fetch_local(url, "ua", user="n0call", password="nope")
+                adsb.fetch_local(url.replace("//", "//n0call:nope@"), "ua")
             self.assertEqual(str(wrong.exception), adsb.LOGIN_REFUSED)
             self.assertNotIn("nope", str(wrong.exception))
             with self.assertRaises(adsb.AdsbError) as none:
@@ -266,7 +263,7 @@ class FetchLocalTest(unittest.TestCase):
         for s in (other, server):
             threading.Thread(target=s.serve_forever, daemon=True).start()
         try:
-            adsb.fetch_local(f"http://127.0.0.1:{server.server_address[1]}/data.json", "ua", user="u", password="p")
+            adsb.fetch_local(f"http://u:p@127.0.0.1:{server.server_address[1]}/data.json", "ua")
         finally:
             for s in (other, server):
                 s.shutdown()
@@ -274,11 +271,21 @@ class FetchLocalTest(unittest.TestCase):
         self.assertEqual(seen, {"auth": None})
 
     def test_login_from_the_address(self):
-        self.assertEqual(adsb.login("https://n0call:p%40ss@h/x.json"), ("n0call", "p@ss"))
-        self.assertEqual(adsb.login("https://a:b@h/x.json", "u", "p"), ("u", "p"))
-        self.assertEqual(adsb.login("h:1090"), ("", ""))
-        self.assertEqual(adsb.local_urls("https://u:p@h/x.json"), ["https://h/x.json"])
-        self.assertEqual(adsb.basic_auth("", ""), {})
+        def sent(address):
+            return base64.b64decode(adsb.login(address)["Authorization"].removeprefix("Basic ")).decode()
+
+        self.assertEqual(sent("https://n0call:p%40s%2Fs@h/x.json"), "n0call:p@s/s")
+        self.assertEqual(sent("https://n0call:p@ss@h/x.json"), "n0call:p@ss")  # a bare @ works too
+        self.assertEqual(sent("n0call:pw@h:1090"), "n0call:pw")  # no http://
+        self.assertEqual(adsb.login("h:1090"), {})
+        self.assertEqual(adsb.local_urls("https://u:p@h:8443/x.json"), ["https://h:8443/x.json"])
+
+    def test_an_address_that_cannot_be_read(self):
+        # a bare / or # ends the host early: said so, without the password and without stopping the polling
+        for address in ("http://n0call:s3/cret@h/x.json", "http://n0call:s3#cret@h/x.json", "http://[h/x.json"):
+            with self.subTest(address), self.assertRaises(adsb.AdsbError) as err:
+                adsb.fetch_local(address, "ua")
+            self.assertEqual(str(err.exception), adsb.BAD_ADDRESS)
 
     def test_the_original_dump1090(self):
         # antirez's dump1090 (EmComm Tools: --net-http-port 1090): /data.json, a bare list in its own fields

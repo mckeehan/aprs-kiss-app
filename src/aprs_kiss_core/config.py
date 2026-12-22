@@ -207,9 +207,8 @@ class Config:
     tak_net_in: bool = False  # show TAK users heard on the network (multicast 239.2.3.1:6969) on the map
     # ADS-B aircraft on the map (aprs_kiss_core/adsb.py): shown only, never sent, never in the station list
     adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), "airplanes_live", "adsbexchange"
-    adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL)
-    adsb_receiver_user: str = ""  # a receiver behind a password (e.g. a web server's proxy): basic authentication
-    adsb_receiver_password: str = ""
+    adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL;
+    # http://user:password@host/… for one behind a password, so a secret too: never shown or logged)
     adsb_radius_km: int = 100  # online sources: aircraft within this distance of the map's middle
     adsb_key: str = ""  # airplanes.live: the user's own API key (its X-API-Key header)
     adsb_adsbx_key: str = ""  # ADS-B Exchange: the user's own RapidAPI key (x-rapidapi-key)
@@ -367,8 +366,6 @@ class Config:
             self.adsb_source = "off"
         self.adsb_radius_km = min(460, max(10, int(self.adsb_radius_km or 100)))
         self.adsb_receiver = (self.adsb_receiver or "").strip()
-        self.adsb_receiver_user = str(self.adsb_receiver_user or "").strip()
-        self.adsb_receiver_password = str(self.adsb_receiver_password or "")
         self.adsb_key = str(self.adsb_key or "").strip()
         self.adsb_adsbx_key = str(self.adsb_adsbx_key or "").strip()
         self.adsb_tag_fields = adsb.tag_joined(adsb.tag_fields(self.adsb_tag_fields))

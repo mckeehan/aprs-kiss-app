@@ -721,9 +721,10 @@ stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na 
   Tahle verze neposílá squawk, takže nouzové kódy z ní zvýraznit nejde.
 - **Zvenku, mimo tvou síť**: dej přijímač za webový server (například Apache nebo nginx jako reverzní proxy s HTTPS)
   a napiš celou adresu, třeba `https://adsb.example.org/adsb/data.json`. Když proxy chce heslo (basic authentication),
-  vyplň pod adresou **Uživatelské jméno** a **Heslo**. Zůstávají v tomto zařízení a posílají se jen na tu adresu (ne
-  při přesměrování na jiný server); použij `https://`, ať po internetu nejdou čitelně. Bez nich přijímač, který chce
-  heslo, ukáže *the receiver asks for a username and password*.
+  napiš ho obvyklým způsobem do adresy: `https://user:password@adsb.example.org/adsb/data.json`. V hesle piš `/` jako
+  `%2F`, `#` jako `%23`, `?` jako `%3F` a `%` jako `%25`. Heslo zůstává v tomto zařízení a posílá se jen na tu adresu
+  (ne při přesměrování na jiný server) a stav pod *Letadla z* ho neukazuje; použij `https://`, ať po internetu nejde
+  čitelně.
 - **Letadla z USA** (z jakéhokoli zdroje): registrace (N-číslo) se dopočítá z adresy letadla a výrobce, model a druh
   (vrtulník, kluzák, balon) se vezmou z kopie leteckého rejstříku FAA, která je součástí aplikace (nic se nestahuje;
   jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.

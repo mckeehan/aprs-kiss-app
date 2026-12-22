@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import colorsys
+import http.client
 import json
 import math
 import re
@@ -150,6 +151,8 @@ def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | Non
         raise AdsbError(f"{err.code} {err.reason}") from None
     except OSError as err:
         raise AdsbError(str(getattr(err, "reason", None) or err) or type(err).__name__) from None
+    except http.client.HTTPException as err:  # an address or an answer that is not HTTP; its text may quote the address
+        raise AdsbError(type(err).__name__) from None
     if len(data) > MAX_BYTES:
         raise AdsbError("answer too large")
     try:
@@ -158,18 +161,30 @@ def _get(url: str, user_agent: str, key: str = "", headers: dict[str, str] | Non
         raise AdsbError("not JSON") from None
 
 
+LOGIN_REFUSED = "username or password refused"
+LOGIN_NEEDED = "the receiver asks for a username and password (http://user:password@host/…)"
+BAD_ADDRESS = "the receiver's address can't be read (in a password write / as %2F, # as %23, ? as %3F, % as %25)"
+
+
+def _split(address: str) -> urllib.parse.SplitResult | None:
+    """The receiver's address taken apart ("host" alone: http), None when it is not an http(s) one."""
+    text = (address or "").strip()
+    try:
+        parts = urllib.parse.urlsplit(text if "://" in text else "http://" + text)
+        _ = parts.port  # a port that is no number (a password with a bare / or # in it): ValueError
+    except ValueError:
+        return None
+    return parts if parts.scheme in ("http", "https") and parts.hostname else None
+
+
 def local_urls(text: str) -> list[str]:
     """Where to ask the user's receiver: the address as typed when it names a .json file, else the usual paths
-    on that host (and port). "192.0.2.5", "piaware.local:8080", "http://host/tar1090" all work."""
-    text = (text or "").strip()
-    if not text:
+    on that host (and port). "192.0.2.5", "piaware.local:8080", "http://host/tar1090" all work. Without the
+    user:password@ (login() has those): these addresses are shown and logged."""
+    parts = _split(text)
+    if parts is None:
         return []
-    if "://" not in text:
-        text = "http://" + text
-    parts = urllib.parse.urlsplit(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return []
-    base = f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"  # a user:password@ typed in: sent apart
+    base = f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"
     path = parts.path.rstrip("/")
     if path.endswith(".json"):
         return [base + path]
@@ -180,34 +195,22 @@ def local_urls(text: str) -> list[str]:
     return [base + p for p in LOCAL_PATHS]
 
 
-LOGIN_REFUSED = "username or password refused"
-LOGIN_NEEDED = "the receiver asks for a username and password"
-
-
-def login(address: str, user: str = "", password: str = "") -> tuple[str, str]:
-    """The receiver's username and password: those given, else a user:password@ typed in its address."""
-    if user or password:
-        return user, password
-    text = (address or "").strip()
-    parts = urllib.parse.urlsplit(text if "://" in text else "http://" + text)
-    return urllib.parse.unquote(parts.username or ""), urllib.parse.unquote(parts.password or "")
-
-
-def basic_auth(user: str, password: str) -> dict[str, str]:
-    """HTTP basic authentication (a password-protected proxy in front of the receiver), or none."""
-    if not (user or password):
+def login(address: str) -> dict[str, str]:
+    """The header for the user:password@ in the receiver's address (HTTP basic authentication: a web server's
+    proxy in front of it), or none."""
+    parts = _split(address)
+    if parts is None or not (parts.username or parts.password):
         return {}
-    return {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode("ascii")}
+    pair = f"{urllib.parse.unquote(parts.username or '')}:{urllib.parse.unquote(parts.password or '')}"
+    return {"Authorization": "Basic " + base64.b64encode(pair.encode()).decode("ascii")}
 
 
-def fetch_local(address: str, user_agent: str, known: str = "", user: str = "",
-                password: str = "") -> tuple[Any, str]:
-    """(the receiver's answer, the address that answered). `known`: the one that answered last time, tried first.
-    `user`, `password`: for a receiver behind a password (sent only to it, as basic authentication)."""
-    headers = basic_auth(*login(address, user, password))
-    urls = local_urls(address)
+def fetch_local(address: str, user_agent: str, known: str = "") -> tuple[Any, str]:
+    """(the receiver's answer, the address that answered, without a password). `known`: the one that answered
+    last time, tried first."""
+    urls, headers = local_urls(address), login(address)
     if not urls:
-        raise AdsbError("no receiver address")
+        raise AdsbError(BAD_ADDRESS if (address or "").strip() else "no receiver address")
     if known in urls:
         urls.remove(known)
         urls.insert(0, known)

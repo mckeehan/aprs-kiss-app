@@ -737,10 +737,11 @@ the station list or the last-heard box. They are asked for only while the map is
   That version sends no squawk, so emergencies can't be highlighted from it.
 - **From outside your network**: put the receiver behind a web server (for example Apache or nginx as a reverse proxy
   with HTTPS) and type the full address, such as `https://adsb.example.org/adsb/data.json`. If the proxy asks for a
-  password (basic authentication), fill in **Username** and **Password** under the address. They are kept on this
-  device and sent only to that address (not along a redirect to another host); use `https://` so they don't cross the
-  internet readable. Without them, a receiver that asks for a password shows *the receiver asks for a username and
-  password*.
+  password (basic authentication), put it in the address the usual way:
+  `https://user:password@adsb.example.org/adsb/data.json`. In a password write `/` as `%2F`, `#` as `%23`, `?` as
+  `%3F` and `%` as `%25`. The password is kept on this device and sent only to that address (not along a redirect to
+  another host), and the status under *Aircraft from* leaves it out; use `https://` so it doesn't cross the internet
+  readable.
 - **US aircraft** (any source): the registration (N-number) is worked out from the aircraft's address, and its make,
   model and kind (helicopter, glider, balloon) come from a copy of the FAA's aircraft registry that comes with the
   app (no download; only aircraft and models, nothing about owners). So even the original dump1090 shows "N12345 ·
