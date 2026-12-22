@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import connection, diskguard, startmode, trails
+from aprs_kiss_core import connection, diskguard, maplist, startmode, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme, titlebar, window_place
@@ -203,7 +203,8 @@ class App:
             Engine.on_phone = self.mobile  # TAK on the network: to ATAK on this phone, not the multicast group
             self.engine = Engine(config, self.folder)
         if config.map_paths:  # imported offline maps: opened before the map is drawn
-            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order)
+            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order,
+                                             maplist.MapList.load(config.map_list).hidden)
             for path, err in failed:
                 _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
         self.sounds = Sounds(self)
@@ -1861,13 +1862,32 @@ class App:
     async def set_map_files(self, paths: list[str]) -> list:
         """The imported offline maps changed (settings): reopen them and redraw the maps."""
         self.engine.config.map_files = "\n".join(paths)
-        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths, self.engine.config.map_auto_order)
+        kept = maplist.MapList.load(self.engine.config.map_list)
+        kept.keep(paths)  # a removed map: its name and place in the list forgotten too
+        self.engine.config.map_list = kept.dump()
+        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths, self.engine.config.map_auto_order,
+                                         kept.hidden)
         self.base_maps_changed()
         self.save_config_soon()
         return failed
 
+    def set_map_list(self, kept: maplist.MapList) -> None:
+        """An imported map shown, hidden, renamed or moved in the list (settings): saved, and drawn at once when
+        what is shown changed. The files stay open."""
+        hidden = maplist.MapList.load(self.engine.config.map_list).hidden
+        self.engine.config.map_list = kept.dump()
+        if kept.hidden != hidden:
+            offline_map.set_hidden(kept.hidden)
+            self.base_maps_changed()
+        self.save_config_soon()
+
     def has_imported_maps(self) -> bool:
+        """An imported map to show (not hidden in Settings › Offline maps)."""
         return bool(offline_map.custom_maps() or offline_map.dos_maps())
+
+    def imported_maps_hidden(self) -> bool:
+        """There are imported maps, all of them hidden: offline the basic map shows."""
+        return bool(offline_map.opened_maps()) and not self.has_imported_maps()
 
     def wanted_map_mode(self) -> str:
         """What the user chose in the map menu."""

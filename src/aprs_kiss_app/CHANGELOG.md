@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Offline maps: show, hide, rename and arrange them** (*Settings › Offline maps*): an eye for each imported map says
+  whether it is used – a hidden one stays imported, and among the shown ones the most detailed is still on top as
+  before. ⋮ › *Rename…* gives a map a name of your own (the file keeps its name), and maps are dragged by their handles
+  into any order, which is for this list only. With every imported map hidden the basic offline map shows. *Remove* is
+  now in the same ⋮ menu.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:

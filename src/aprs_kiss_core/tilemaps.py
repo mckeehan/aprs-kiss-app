@@ -80,7 +80,13 @@ class TileSource:
         pass
 
     def describe(self) -> str:
-        return f"{self.name or self.path.name} (zoom {self.min_zoom}–{self.max_zoom})"
+        return f"{self.title()} ({self.details()})"
+
+    def title(self) -> str:
+        return self.name or self.path.name
+
+    def details(self) -> str:
+        return f"zoom {self.min_zoom}–{self.max_zoom}"
 
 
 def _bounds(text: str | None) -> tuple[float, float, float, float] | None:

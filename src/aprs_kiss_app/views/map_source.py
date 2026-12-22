@@ -55,8 +55,9 @@ class MapSourceButton:
     def refresh(self) -> None:
         mode = self.app.map_mode()
         has_imported = self.app.has_imported_maps()
-        texts = {"online": "map_src_online", "topo": "map_src_topo", "imported": "map_src_imported" if has_imported else "map_src_none",
-                 "basic": "map_src_basic"}
+        imported = ("map_src_imported" if has_imported else
+                    "map_src_hidden" if self.app.imported_maps_hidden() else "map_src_none")
+        texts = {"online": "map_src_online", "topo": "map_src_topo", "imported": imported, "basic": "map_src_basic"}
         for key, box in self.boxes.items():
             box.content = ft.Row([_choice_icon(ICONS[key], key == self.app.wanted_map_mode()),
                                   _label(self.app.t(texts[key]))], spacing=12, tight=True,

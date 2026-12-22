@@ -736,9 +736,17 @@ Locus), a ZIP of z/x/y tiles or a ZIP/7z of such files (7z on a computer with 7-
 Vector maps are not supported. They are chosen with the map button; where an imported map has no tiles the basic map
 shows.
 
-The list shows each map with what it covers; the arrows move it up or down, the bin removes it. **The most detailed
-map on top**: where maps overlap, the one with most detail shows (off: the first in the list is on top). **APRSdos
-look**: black background and nothing else under APRSdos maps.
+The list shows each map with its zooms. **The eye** says whether a map is used: a crossed-out one stays imported, but
+nothing of it is drawn. With several shown, the choice between them works as below; with all of them hidden, the basic
+offline map shows and the map button says *Imported map (all hidden)*. **⋮ › Rename…** gives a map a name of your own,
+for this list only (the file keeps its name; an empty one brings the original back), and *Remove* removes it. **Drag a
+map by its handle** (⋮⋮ at its left) to another place: the order only helps you find it here and does not change which
+map is drawn. All this applies at once, without *Save*.
+
+**The most detailed map on top**: where maps overlap, the one with most detail shows. Off, you choose: the list then
+shows the order the maps are drawn in, the first on top, set by the handles or the arrows. The two orders are kept
+apart, so your own comes back when it is on again. **APRSdos look**: black background and nothing else under APRSdos
+maps.
 
 ## Settings › Routes and markers
 

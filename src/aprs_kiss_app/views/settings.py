@@ -19,6 +19,7 @@ from aprs_kiss_core import aprsfi, objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, maptags, pirecover, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM
 from aprs_kiss_core.aprsis import licence_confirmed
+from aprs_kiss_core import maplist
 from aprs_kiss_core.config import Config, is_placeholder_call
 from aprs_kiss_core.startmode import MODES as START_MODES
 
@@ -1708,7 +1709,12 @@ class SettingsView(View):
 
     def _maps_section(self) -> ft.Control:
         t = self.t
-        self.maps_list = ft.Column(spacing=0)
+        self.maps_list = ft.ReorderableListView(spacing=4, show_default_drag_handles=False,
+                                                build_controls_on_demand=False, on_reorder=self._reorder_maps)
+        self.maps_built = 0  # how many times the list was built (see _list_maps)
+        self.maps_empty = ft.Text(t("maps_none"), size=13, italic=True)
+        self.maps_all_hidden = ft.Text(t("maps_all_hidden"), size=13, color=ft.Colors.TERTIARY)
+        self.maps_list_hint = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text(t("maps_importing"))],
                                 visible=False)
         # several maps over one place: the most detailed one on top by itself, or in the list's order (issue #1)
@@ -1721,36 +1727,111 @@ class SettingsView(View):
         return _section(t("maps_section"), ft.Icons.TERRAIN,
                         ft.Text(t("maps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         ft.Text(t("maps_dos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                        self.maps_list, self.maps_busy, self.maps_auto,
+                        self.maps_list, self.maps_empty, self.maps_all_hidden, self.maps_list_hint,
+                        self.maps_busy, self.maps_auto,
                         ft.Text(t("maps_auto_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         self.dos_retro,
                         ft.Row([ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)],
                                wrap=True))
 
+    def _maps_kept(self) -> maplist.MapList:
+        return maplist.MapList.load(self.engine.config.map_list)
+
+    def _maps_by_hand(self) -> bool:
+        """The most detailed map is not put on top by itself: the list shows (and sets) the order of drawing."""
+        return not self.engine.config.map_auto_order
+
     def _list_maps(self) -> None:
-        opened = {str(source.path): source for _, source in offline_map.custom_maps()}
-        opened.update({str(m.path): m for m in offline_map.dos_maps()})  # APRSdos maps: describe() too
-        rows = []
-        paths = self.engine.config.map_paths
-        manual = not self.engine.config.map_auto_order and len(paths) > 1
-        for i, path in enumerate(paths):
-            source = opened.get(path)
-            arrows = [
-                ft.IconButton(ft.Icons.ARROW_UPWARD, tooltip=self.t("maps_up"), disabled=i == 0,
-                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, -1)),
-                ft.IconButton(ft.Icons.ARROW_DOWNWARD, tooltip=self.t("maps_down"), disabled=i == len(paths) - 1,
-                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, 1)),
-            ] if manual else []
-            text = source.describe() if source else f"{Path(path).name} – {self.t('maps_broken')}"
-            rows.append(ft.Row([
-                ft.Icon(ft.Icons.TERRAIN if source else ft.Icons.ERROR_OUTLINE, size=18,
-                        color=ft.Colors.PRIMARY if source else ft.Colors.ERROR),
-                ft.Text(text, size=13, expand=True, tooltip=path),
-                *arrows,
-                ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=self.t("maps_remove"),
-                              on_click=lambda _e, p=path: self.app.page.run_task(self._remove_map, p)),
-            ], vertical_alignment=ft.CrossAxisAlignment.CENTER))
-        self.maps_list.controls = rows or [ft.Text(self.t("maps_none"), size=13, italic=True)]
+        """The imported maps: in the user's own order, which is for this list only – or, when the most detailed one
+        is not on top by itself, in the order they are drawn. The two are kept apart."""
+        paths, kept = self.engine.config.map_paths, self._maps_kept()
+        manual = self._maps_by_hand()
+        listed = paths if manual else kept.listed(paths)
+        opened = offline_map.opened_maps()
+        self.maps_built += 1  # new keys: Flet takes a new row with an old one's key for the old one, then frozen
+        self.maps_list.controls = [
+            self._map_row(path, opened.get(str(Path(path))), kept, manual and len(paths) > 1, i, len(listed))
+            for i, path in enumerate(listed)]
+        self.maps_list.visible = bool(listed)
+        self.maps_empty.visible = not listed
+        self.maps_all_hidden.visible = bool(listed) and all(p in kept.hidden for p in listed)
+        self.maps_list_hint.value = self.t("maps_order_draw" if manual else "maps_list_hint")
+        self.maps_list_hint.visible = bool(listed) and (len(listed) > 1 or not manual)
+
+    def _map_row(self, path: str, source, kept: maplist.MapList, arrows: bool, i: int, n: int) -> ft.Control:
+        t, dim = self.t, ft.Colors.ON_SURFACE_VARIANT
+        shown = path not in kept.hidden
+        own = source.title() if source else Path(path).name
+        name = kept.names.get(path) or own
+        about = source.details() if source else t("maps_broken")
+        if name != own:
+            about += f" · {own}"
+        eye = nav_ui._eye(self.app, lambda _e: self._show_map(path, not shown))
+        nav_ui._set_eye(self.app, eye, shown)
+        by_step = [
+            ft.IconButton(ft.Icons.ARROW_UPWARD, tooltip=t("maps_up"), disabled=i == 0, icon_size=20, width=36,
+                          height=36, style=ft.ButtonStyle(padding=4),
+                          on_click=lambda _e: self.app.page.run_task(self._move_map, i, i - 1)),
+            ft.IconButton(ft.Icons.ARROW_DOWNWARD, tooltip=t("maps_down"), disabled=i == n - 1, icon_size=20, width=36,
+                          height=36, style=ft.ButtonStyle(padding=4),
+                          on_click=lambda _e: self.app.page.run_task(self._move_map, i, i + 1)),
+        ] if arrows else []
+        return ft.Container(
+            ft.Row([
+                ft.ReorderableDragHandle(  # taken at once by a finger or the mouse; the rest of the row scrolls
+                    ft.Container(ft.Icon(ft.Icons.DRAG_INDICATOR, size=20, color=dim), width=40, height=44,
+                                 alignment=ft.Alignment.CENTER),
+                    tooltip=t("routes_drag"), mouse_cursor=ft.MouseCursor.GRAB),
+                eye,
+                ft.Column([ft.Text(name, size=13, weight=ft.FontWeight.BOLD, max_lines=2,
+                                   overflow=ft.TextOverflow.ELLIPSIS, color=None if shown else dim, tooltip=path),
+                           ft.Text(about, size=12, color=dim if source else ft.Colors.ERROR)],
+                          spacing=0, tight=True, expand=True),
+                *by_step,
+                ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, items=[
+                    ft.PopupMenuItem(t("maps_rename"), icon=ft.Icons.EDIT_OUTLINED,
+                                     on_click=lambda _e: self._rename_map(path, own)),
+                    ft.PopupMenuItem(t("maps_remove"), icon=ft.Icons.DELETE_OUTLINE,
+                                     on_click=lambda _e: self.app.page.run_task(self._remove_map, path)),
+                ]),
+            ], spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            key=f"map-{self.maps_built}-{i}", border_radius=10, padding=ft.Padding.symmetric(vertical=4),
+            bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE))
+
+    def _show_map(self, path: str, on: bool) -> None:
+        kept = self._maps_kept()
+        kept.show(path, on)
+        self._maps_changed(kept)
+
+    def _maps_changed(self, kept: maplist.MapList) -> None:
+        self.app.set_map_list(kept)  # at once, like everything in this block: no Save
+        self._list_maps()
+        self.app.update_shown()
+
+    def _rename_map(self, path: str, own: str) -> None:
+        """A name for the list only: the file keeps its own."""
+        name = self._maps_kept().names.get(path, own)
+        field = ft.TextField(value=name, hint_text=own, autofocus=True, max_length=maplist.NAME_MAX,
+                             selection=ft.TextSelection(0, len(name)))  # typing replaces it
+
+        def go(_e) -> None:
+            kept = self._maps_kept()
+            name = field.value or ""
+            kept.rename(path, "" if name.strip() == own else name)
+            self.app.pop_dialog()
+            self._maps_changed(kept)
+        field.on_submit = go
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("maps_rename").rstrip("…")),
+            content=ft.Column([field, ft.Text(self.t("maps_rename_hint"), size=12,
+                                              color=ft.Colors.ON_SURFACE_VARIANT)], tight=True, spacing=4, width=420),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
+                     ft.FilledButton(self.t("save"), on_click=go)]))
+
+    async def _reorder_maps(self, e) -> None:
+        """A map dragged to another place (the list on the screen has moved it already)."""
+        if e.old_index is not None and e.new_index is not None and e.old_index != e.new_index:
+            await self._move_map(e.old_index, e.new_index)
 
     async def _import_maps(self, _e) -> None:
         try:
@@ -1781,6 +1862,10 @@ class SettingsView(View):
         paths = self.engine.config.map_paths
         paths += [p for p in added if p not in paths]
         if added:
+            kept = self._maps_kept()
+            for p in added:  # one of them imported before and hidden since: shown again
+                kept.show(p, True)
+            self.app.set_map_list(kept)
             await self.app.set_map_files(paths)
         self.maps_busy.visible = False
         self._list_maps()
@@ -1796,16 +1881,17 @@ class SettingsView(View):
         self._list_maps()
         self.app.update_shown()
 
-    async def _move_map(self, i: int, step: int) -> None:
-        """The list's order is the drawing order when it is not automatic: the first map on top."""
+    async def _move_map(self, old: int, new: int) -> None:
+        """In the list only, or (not automatic) in the order of drawing: the first map on top."""
         paths = self.engine.config.map_paths
-        j = i + step
-        if not (0 <= i < len(paths) and 0 <= j < len(paths)):
+        if self._maps_by_hand():
+            await self.app.set_map_files(maplist.moved(paths, old, new))
+            self._list_maps()
+            self.app.update_shown()
             return
-        paths[i], paths[j] = paths[j], paths[i]
-        await self.app.set_map_files(paths)
-        self._list_maps()
-        self.app.update_shown()
+        kept = self._maps_kept()
+        kept.move(paths, old, new)
+        self._maps_changed(kept)
 
     def _dos_retro_changed(self, e) -> None:
         self.engine.config.map_dos_retro = bool(e.control.value)

@@ -721,9 +721,16 @@ Locus), ZIP s dlaždicemi z/x/y nebo ZIP/7z s takovými soubory (7z na počíta�
 Vektorové mapy podporované nejsou. Vybírají se tlačítkem zdroje mapy; kde importovaná mapa dlaždice nemá, ukáže se
 základní mapa.
 
-Seznam ukazuje každou mapu a co pokrývá; šipky ji posunou výš nebo níž, koš ji odebere. **Nejpodrobnější mapa
-nahoře**: kde se mapy překrývají, ukáže se ta nejpodrobnější (vypnuto: nahoře je první v seznamu). **Vzhled APRSdos**:
-černé pozadí a pod mapami APRSdos nic dalšího.
+Seznam ukazuje každou mapu a její zoomy. **Oko** říká, jestli se mapa používá: přeškrtnutá zůstává nahraná, ale nic
+z ní se nekreslí. Mezi několika zobrazenými se vybírá tak, jak je popsáno níž; když jsou skryté všechny, ukáže se
+základní offline mapa a tlačítko mapy hlásí *Stažená mapa (všechny skryté)*. **⋮ › Přejmenovat…** dá mapě vlastní
+název, jen pro tento seznam (soubor si svůj nechá, prázdný název vrátí původní), *Odebrat* ji odebere. **Mapu přetáhni
+za úchyt** (⋮⋮ vlevo) na jiné místo: pořadí jen pomáhá mapu tady najít a nemění, která se kreslí. To všechno platí
+hned, bez *Uložit*.
+
+**Nejpodrobnější mapa nahoře**: kde se mapy překrývají, ukáže se ta nejpodrobnější. Vypnuto: rozhoduje pořadí –
+seznam pak ukazuje, jak se mapy kreslí, první nahoře, a mění se úchyty nebo šipkami. Obě pořadí se pamatují zvlášť,
+takže po zapnutí se vrátí to tvoje. **Vzhled APRSdos**: černé pozadí a pod mapami APRSdos nic dalšího.
 
 ## Nastavení › Trasy a značky
 
