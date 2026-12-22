@@ -7,6 +7,9 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 import json  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from aprs_kiss_core.tilemaps import TileSource  # noqa: E402
 
 try:
     from aprs_kiss_app import offline_map  # needs flet
@@ -85,6 +88,26 @@ class OfflineMapTest(unittest.TestCase):
         region = offline_map.Region(0, 10, 0, 10, 0.01, 5)
         pieces = offline_map.clip([[[5, -5], [5, 5], [5, 15], [5, 25]]], region)
         self.assertEqual(pieces, [[[5, -5], [5, 5], [5, 15]]])
+
+
+@unittest.skipIf(offline_map is None, "flet is not installed")
+class ImportedMapLayerTest(unittest.TestCase):
+    def layer(self):
+        source = TileSource(pathlib.Path("a.mbtiles"), min_zoom=8, max_zoom=12)
+        return offline_map._custom_layer("http://127.0.0.1:1/m1x0/{z}/{x}/{y}", source)
+
+    def test_a_failed_tile_is_asked_for_again(self):
+        self.assertEqual(self.layer().fallback_url, "http://127.0.0.1:1/m1x0/{z}/{x}/{y}?again")
+
+    def test_failed_tiles_are_logged_but_not_the_missing_ones(self):
+        failed = self.layer().on_image_error
+        with self.assertLogs("aprs_kiss_app.offline_map", "WARNING") as log:
+            failed(SimpleNamespace(data="HTTP request failed, statusCode: 404, http://127.0.0.1:1/m1x0/8/1/1?again"))
+            for _ in range(offline_map.TILE_ERRORS_LOGGED + 5):
+                failed(SimpleNamespace(data="ClientException: Connection reset by peer"))
+        self.assertEqual(len(log.output), offline_map.TILE_ERRORS_LOGGED)
+        self.assertIn("a.mbtiles", log.output[0])
+        self.assertIn("reset by peer", log.output[0])
 
 
 class MapKeysTest(unittest.TestCase):

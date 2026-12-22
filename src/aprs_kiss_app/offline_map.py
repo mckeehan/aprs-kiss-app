@@ -8,14 +8,18 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 import math
 import pathlib
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import flet as ft
 import flet_map as fm
 
 from aprs_kiss_core import aprsdos, radar, tilemaps, units
+
+_LOGGER = logging.getLogger(__name__)
 
 DATA = pathlib.Path(__file__).with_name("offline") / "world.json"
 ATTRIBUTION = "Natural Earth, GeoNames"
@@ -312,15 +316,39 @@ def custom_maps() -> list[tuple[str, tilemaps.TileSource]]:
     return list(_custom)
 
 
+TILE_ERRORS_LOGGED = 20  # for each map: enough to see why, without filling the log
+
+
+def _tile_error_logger(name: str) -> Callable[[ft.Event], None]:
+    """Says in the log which tiles could not be loaded, also the second time. A tile the map file does not have
+    (404) is no error: maps have holes and ragged edges."""
+    count = 0
+
+    def failed(e: ft.Event) -> None:
+        nonlocal count
+        error = str(e.data)
+        if "statusCode: 404" in error:
+            return
+        count += 1
+        if count <= TILE_ERRORS_LOGGED:
+            _LOGGER.warning("Offline map %s: a tile did not load: %s", name, error)
+
+    return failed
+
+
 def _custom_layer(url: str, source: tilemaps.TileSource) -> fm.TileLayer:
     bounds = None
     if source.bounds:
         w, s, e, n = source.bounds
         bounds = fm.MapLatitudeLongitudeBounds(fm.MapLatitudeLongitude(n, w), fm.MapLatitudeLongitude(s, e))
     # past its most detailed zoom the map's own tiles are enlarged; where it has none the bundled map shows
-    return fm.TileLayer(url_template=url, user_agent_package_name="aprs_kiss_app", tile_bounds=bounds,
-                        min_native_zoom=source.min_zoom, max_native_zoom=source.max_zoom, max_zoom=20,
-                        min_zoom=max(0, source.min_zoom - 1), keep_buffer=1, pan_buffer=0)
+    # fallback_url: the same tile once more. The map library never repeats a request whose connection failed, and
+    # may take over the blank picture of one it cancelled while the map moved: the tile stayed empty from then on.
+    # With a fallback it asks again after a failure and does not share pictures between requests.
+    return fm.TileLayer(url_template=url, fallback_url=f"{url}?again",
+                        on_image_error=_tile_error_logger(source.path.name), user_agent_package_name="aprs_kiss_app",
+                        tile_bounds=bounds, min_native_zoom=source.min_zoom, max_native_zoom=source.max_zoom,
+                        max_zoom=20, min_zoom=max(0, source.min_zoom - 1), keep_buffer=1, pan_buffer=0)
 
 
 RADAR_OPACITY = 0.35  # the map still shows through the rain (config.radar_opacity, the map menu's slider)

@@ -8,7 +8,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 - **Offline maps: no missing tiles** when the map asks for many at once (several maps on top of each other, a big
   window): the app's own tile server refused the requests it had no room for, and those parts of the map stayed
-  empty until the next zoom.
+  empty until the next zoom. A tile that did not load is asked for once more, and one that fails again is written
+  to app.log.
 
 ## 2.15.0 – 2026-12-21
 

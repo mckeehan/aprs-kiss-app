@@ -236,6 +236,8 @@ class ServerTest(unittest.TestCase):
                 self.assertEqual(len(failed), 1)
                 with urllib.request.urlopen(url.format(z=8, x=137, y=87)) as r:
                     self.assertEqual((r.read(), r.headers["Content-Type"]), (PNG, "image/png"))
+                with urllib.request.urlopen(url.format(z=8, x=137, y=87) + "?again") as r:  # the map's second try
+                    self.assertEqual(r.read(), PNG)
                 with self.assertRaises(urllib.error.HTTPError):
                     urllib.request.urlopen(url.format(z=8, x=1, y=1))
                 with self.assertRaises(urllib.error.HTTPError):
