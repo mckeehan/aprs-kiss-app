@@ -50,6 +50,9 @@ def open_editor(app: App, call: str, after=None) -> None:
                          max_length=tactical.MAX_LEN, helper=t("tactical_hint"), helper_max_lines=4,
                          on_submit=lambda _e: save(None))
     send_too = ft.Checkbox(label=t("tactical_send_too"), value=False)
+    way = app.engine.clear_sends(call)  # ours went to TACTICAL: Clear sends the clearing the same way
+    notes = [ft.Text(t("tactical_clear_sends", way=t(f"via_{way}")), size=12, color=ft.Colors.ON_SURFACE_VARIANT)] \
+        if way else []
 
     def done(tac: str) -> None:
         if not app.engine.set_tactical(call, tac):
@@ -63,6 +66,18 @@ def open_editor(app: App, call: str, after=None) -> None:
         if send_too.value:
             confirm_send(app, [(call.upper(), tac)])
 
+    async def clear(_e) -> None:
+        if not way:
+            done("")
+            return
+        app.pop_dialog()
+        sent = await app.guard(app.engine.clear_tactical(call))  # cleared here even when it could not go
+        tactical_changed(app)
+        if after:
+            after()
+        if sent:
+            app.toast(t("tactical_sent", n=1))
+
     def save(_e) -> None:
         tac = tactical.clean(field.value)
         if tac is None:
@@ -73,8 +88,8 @@ def open_editor(app: App, call: str, after=None) -> None:
 
     app.show_dialog(ft.AlertDialog(
         title=ft.Text(call),
-        content=ft.Column([field, send_too], tight=True, width=380, spacing=8),
-        actions=[*([ft.TextButton(t("clear"), on_click=lambda _e: done(""))] if old else []),
+        content=ft.Column([field, send_too, *notes], tight=True, width=380, spacing=8),
+        actions=[*([ft.TextButton(t("clear"), on_click=clear)] if old else []),
                  ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog()),
                  ft.FilledButton(t("save"), on_click=save)],
     ))

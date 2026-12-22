@@ -306,7 +306,8 @@ list). The badge button above the list opens **all tactical callsigns**: tap one
 *Send to TACTICAL* sends the ones you set, as Xastir does – messages to `TACTICAL` saying `N0CALL-9=MEDIC1;N1CALL=AID 3`, at most 67
 characters each, so a long list takes several. They go once, without a message number (nobody acknowledges them),
 and only when you tap *Send* after seeing the exact text; the editor's *Also send it to others* does the same for one
-station (an empty one sends `N0CALL-9=`, which clears it). **Accept tactical callsigns from others** (off by
+station (an empty one sends `N0CALL-9=`, which clears it). Once one you set has been sent, *Clear* sends
+the clearing on its own, the same way it went (radio, internet or both); the editor says so. **Accept tactical callsigns from others** (off by
 default): messages to TACTICAL that others send set the stations' tacticals – `MEDIC1` alone names the sender itself
 – but never one you set here; those show "from" the station that sent them. From APRS-IS they come only if your own
 filter brings them in (the app adds nothing to it). With *TAK on the network* on, ATAK, WinTAK and iTAK show the

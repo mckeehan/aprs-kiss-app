@@ -52,6 +52,12 @@ class TacticalTextTest(unittest.TestCase):
         self.assertEqual(tactical.from_state(saved), tacs)
         self.assertEqual(tactical.from_state({"bad call": {"tac": "X"}, "N3CALL": {"tac": "A=B"}, "N4CALL": 5}), {})
         self.assertEqual(tactical.from_state(None), {})
+        sent = {"N1CALL": {"tac": "MINE", "from": "", "sent": "internet"}}
+        self.assertEqual(tactical.to_state(sent)["N1CALL"], {"tac": "MINE", "sent": "internet"})
+        self.assertEqual(tactical.from_state(tactical.to_state(sent)), sent)
+        self.assertNotIn("sent", tactical.from_state({"N1CALL": {"tac": "X", "sent": "carrier pigeon"}})["N1CALL"])
+        self.assertNotIn("sent", tactical.from_state({"N1CALL": {"tac": "X", "from": "N4CALL", "sent": "radio"}})
+                         ["N1CALL"])  # someone else's: we never sent it
 
     def test_labels_and_search(self):
         names = {"N1CALL-9": "MEDIC1"}
@@ -166,6 +172,51 @@ class TacticalEngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.engine.station.outgoing or any(
             m.state == "pending" for m in self.engine.station.outgoing.values()))
 
+
+    def record_sends(self):
+        sends = []
+
+        async def send(to, text, via="both", path=None, want_ack=True):
+            sends.append((to, text, via, want_ack))
+        self.engine.send_aprs_message = send
+        return sends
+
+    async def test_clear_goes_the_way_it_was_sent(self):
+        sends = self.record_sends()
+        self.engine.set_tactical("N1CALL-9", "MEDIC1")
+        self.assertEqual(await self.engine.clear_tactical("N1CALL-9"), "")  # never sent: cleared quietly
+        self.assertEqual(sends, [])
+        self.engine.set_tactical("N1CALL-9", "MEDIC1")
+        await self.engine.send_tacticals([("N1CALL-9", "MEDIC1")], via="internet")
+        self.assertEqual(self.engine.clear_sends("N1CALL-9"), "internet")
+        self.engine.set_tactical("N1CALL-9", "MEDIC2")  # renamed, not sent: others still know MEDIC1
+        self.assertEqual(self.engine.clear_sends("N1CALL-9"), "internet")
+        self.assertEqual(await self.engine.clear_tactical("n1call-9"), "internet")
+        self.assertEqual(sends[-1], ("TACTICAL", "N1CALL-9=", "internet", False))
+        self.assertEqual(self.engine.tactical_names, {})
+        self.assertEqual(await self.engine.clear_tactical("N1CALL-9"), "")  # nothing left to clear
+        self.assertEqual(len(sends), 2)
+
+    async def test_way_kept_across_restarts(self):
+        self.record_sends()
+        self.engine.set_tactical("N1CALL-9", "SAG1")
+        await self.engine.send_tacticals([("N1CALL-9", "SAG1")], via="radio")
+        await self.engine.save()
+        again = Engine(Config(callsign="N0CALL-7").validate(), self.folder)
+        await again.start()
+        try:
+            self.assertEqual(again.clear_sends("N1CALL-9"), "radio")
+        finally:
+            await again.stop()
+
+    async def test_received_clears_quietly(self):
+        self.engine.config.tactical_receive = True
+        sends = self.record_sends()
+        self.radio("N9CALL", ":TACTICAL :N1CALL-9=AID 3")
+        self.assertEqual(self.engine.tactical_names, {"N1CALL-9": "AID 3"})
+        self.assertEqual(self.engine.clear_sends("N1CALL-9"), "")
+        self.assertEqual(await self.engine.clear_tactical("N1CALL-9"), "")
+        self.assertEqual((sends, self.engine.tactical_names), ([], {}))
 
 
 class TacticalFilterTest(unittest.TestCase):

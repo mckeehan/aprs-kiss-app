@@ -1747,9 +1747,11 @@ class Engine:
             return False
         old = self.tacticals.get(key)
         if tac_ok:
-            if old == {"tac": tac_ok, "from": ""}:
+            if old and old["tac"] == tac_ok and not old.get("from"):
                 return True
             self.tacticals[key] = {"tac": tac_ok, "from": ""}
+            if old and not old.get("from") and old.get("sent"):  # others still know the old name: a clear must go
+                self.tacticals[key]["sent"] = old["sent"]
         elif old:
             del self.tacticals[key]
         else:
@@ -1768,11 +1770,36 @@ class Engine:
     async def send_tacticals(self, pairs: list[tuple[str, str]], via: str = "both") -> int:
         """Send tactical assignments ("CALL=TAC", "CALL=" to clear) to TACTICAL: only ever on the user's own
         tap. Each message at most 67 characters, unnumbered (nobody acknowledges TACTICAL, so it goes once).
-        How many messages went."""
+        The way is remembered with each one of ours, for its clearing later. How many messages went."""
         texts = tactical.message_texts(pairs)
         for text in texts:
             await self.send_aprs_message(tactical.ADDRESSEE, text, via=via, want_ack=False)
+        marked = False
+        for call, tac in pairs:
+            item = self.tacticals.get(call.upper())
+            if tac and item and item["tac"] == tac and not item.get("from") and via in tactical.WAYS:
+                item["sent"], marked = via, True
+        if marked:
+            self._schedule_save()
         return len(texts)
+
+    def clear_sends(self, call: str) -> str:
+        """The way clearing this station's tactical goes to TACTICAL: how ours was last sent; "" when it never
+        went (or is someone else's)."""
+        item = self.tacticals.get(str(call).upper())
+        return item.get("sent", "") if item and not item.get("from") else ""
+
+    async def clear_tactical(self, call: str) -> str:
+        """The user clears a station's tactical; when ours had been sent to TACTICAL, the clearing ("CALL=") goes
+        the same way – the user's own tap on Clear. Cleared here even when the sending fails. The way, or ""."""
+        key = tactical.valid_call(call)
+        way = self.clear_sends(key) if key else ""
+        if not key or key not in self.tacticals:
+            return ""
+        self.set_tactical(key, "")
+        if way:
+            await self.send_tacticals([(key, "")], via=way)
+        return way
 
     # ─── bulletins ───────────────────────────────────────────────────────
 

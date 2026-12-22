@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 
 ADDRESSEE = "TACTICAL"
+WAYS = ("radio", "internet", "both")  # how one of ours was last sent ("sent"), so clearing it goes the same way
 MAX_LEN = 57  # Xastir's MAX_TACTICAL_CALL
 MESSAGE_LEN = 67  # APRS 1.2 ch. 14: the most text in a message
 FORBIDDEN = set("=;{|~")
@@ -43,7 +44,8 @@ def valid_call(call: str | None) -> str | None:
 
 
 def from_state(data: object) -> dict[str, dict[str, str]]:
-    """The assignments as saved (state.json "tactical"): callsign → {"tac": …, "from": …}; anything broken left out."""
+    """The assignments as saved (state.json "tactical"): callsign → {"tac": …, "from": …} (and "sent": the way
+    one set here last went to TACTICAL); anything broken left out."""
     out: dict[str, dict[str, str]] = {}
     if not isinstance(data, dict):
         return out
@@ -55,13 +57,18 @@ def from_state(data: object) -> dict[str, dict[str, str]]:
         key, tac = valid_call(call), clean(item.get("tac"))
         if key and tac:
             out[key] = {"tac": tac, "from": str(item.get("from") or "").strip().upper()}
+            if not out[key]["from"] and item.get("sent") in WAYS:
+                out[key]["sent"] = item["sent"]
     return out
 
 
 def to_state(assignments: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
-    """For state.json: a local one without its empty "from"."""
-    return {call: ({"tac": item["tac"], "from": item["from"]} if item.get("from") else {"tac": item["tac"]})
-            for call, item in sorted(assignments.items()) if item.get("tac")}
+    """For state.json: a local one without its empty "from" (with "sent" once it went to TACTICAL)."""
+    def one(item: dict[str, str]) -> dict[str, str]:
+        if item.get("from"):
+            return {"tac": item["tac"], "from": item["from"]}
+        return {"tac": item["tac"], **({"sent": item["sent"]} if item.get("sent") in WAYS else {})}
+    return {call: one(item) for call, item in sorted(assignments.items()) if item.get("tac")}
 
 
 def names(assignments: dict[str, dict[str, str]]) -> dict[str, str]:
