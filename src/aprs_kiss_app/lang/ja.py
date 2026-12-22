@@ -109,6 +109,7 @@ TEXTS = {
     'chat': "チャット",
     'monitor': "モニター",
     'settings': "設定",
+    "links_title": "接続", "links_gps_fixed": "オフ – 入力した位置を使用", "links_gps_none": "オフ – 位置なし", "links_setup": "まだ設定されていません。ここでポートまたは機器を選び、保存してください。",
     'tnc': "TNC",
     'connected': "接続済み",
     'disconnected': "未接続",

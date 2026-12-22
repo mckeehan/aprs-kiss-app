@@ -186,6 +186,7 @@ class Config:
     map_offline: bool = False  # the bundled offline map (borders, cities) instead of OpenStreetMap tiles
     gps_source: str = "manual"  # "manual" (latitude/longitude above), "usb" (an NMEA GPS module), "phone", "gpsd"
     gps_type: str = ""  # the GPS for profiles that use one ("phone", "usb", "gpsd"); gps_source is what is in use
+    gps_off: bool = False  # switched off in the top bar: a phone with no position typed in keeps it off after a restart
     gps_device: str = ""  # its serial port
     gps_baudrate: int = 0  # 0 = find it automatically
     gpsd_host: str = "localhost"  # gpsd: where it runs (usually this computer)
@@ -381,6 +382,7 @@ class Config:
             self.watch_silent_min = 0
         if self.gps_source not in ("manual", "usb", "phone", "gpsd"):
             self.gps_source = "manual"
+        self.gps_off = bool(self.gps_off) and self.gps_source == "manual"  # a GPS chosen since: not off
         self.gpsd_host = str(self.gpsd_host or "").strip() or "localhost"
         self.gpsd_port = int(self.gpsd_port or 2947)
         if not 0 < self.gpsd_port < 65536:

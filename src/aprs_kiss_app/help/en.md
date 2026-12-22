@@ -34,8 +34,13 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
   Mic-E, the start of its **position comment**, as much as there is room for.
   A tap switches the profile (each with its own name, SSID, icon, comment and tracker) – from then on everything goes
   out under it; *Edit profiles* there opens Settings › Station.
-- **TNC, IS and GPS lamps** are green when they work. A tap (on a computer, the mouse over them) tells their state.
-  IS turns red for a second when something goes to the internet.
+- **TNC, IS and GPS lamps** are green when they work; IS and GPS are hidden while they are off. IS turns red for a
+  second when something goes to the internet. On a computer the mouse over them tells their state. A **tap on any
+  of them** opens *Connections*: the state of all three, a **switch** for each – it takes effect at once and is saved –
+  and a **⚙** to its settings. What is not set up yet (the licence sentence for APRS-IS, the TNC's or the GPS's
+  port) opens its settings instead: fill it in and save. The other connections run on; only switching
+  the TNC off ends an open packet connection. The GPS switch is for the active profile: with it off the
+  position typed in is used (none typed in: no position), and switched on again it is the same GPS as before.
 - **The position button**: a **tap sends your position** at once (by radio when transmitting is on, over the
   internet when chosen). **Hold it** (or right-click) for its menu: *Send my position now*, start or stop the
   **tracker** (▶ / ■), the tracker's warnings and settings; a tap anywhere outside closes the menu.

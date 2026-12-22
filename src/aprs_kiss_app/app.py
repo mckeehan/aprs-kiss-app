@@ -37,6 +37,7 @@ from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
+from .links_ui import LinksDialog
 from .symbols import symbol_info
 from . import legend
 from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text, wrapped_menu
@@ -456,7 +457,8 @@ class App:
         async with self._save_lock:
             await asyncio.to_thread(save_config, config, self.folder)
 
-    async def apply_config(self, config: Config) -> None:
+    async def apply_config(self, config: Config, link: str | None = None) -> None:
+        """New settings saved and in use. link: only that one was switched ("tnc", "is", "gps"), the others run on."""
         shown = ("language", "units_distance", "units_temperature", "units_pressure",
                  "date_format", "clock_format")  # the screens are built again
         language_changed = (any(getattr(config, k) != getattr(self.engine.config, k) for k in shown)
@@ -467,7 +469,10 @@ class App:
                         != (old.bbs_enabled, old.tak_enabled, old.kiss_server == "full"))
         t0 = time.monotonic()
         await self._save_config(config)
-        await self.engine.reconfigure(config)
+        if link:
+            await self.engine.switch_link(config, link)
+        else:
+            await self.engine.reconfigure(config)
         self.phone_gps.sync()
         await self.apply_screen()
         t1 = time.monotonic()
@@ -656,14 +661,15 @@ class App:
         """On a phone: how wide a field or box inside a dialog may be."""
         return max(200.0, (self.page.width or 400) - 120)
 
-    def _tnc_info(self, _e=None) -> None:
-        """A phone has no hover: a tap on "TNC" tells what is going on with it."""
-        st = self.engine.status()
-        if st.get("tnc_off"):
-            self.toast(self.t("tnc_off_state"))
+    links_dialog: LinksDialog | None = None  # open now: kept up to date with the top bar
+
+    def _open_links(self, _e=None) -> None:
+        """A tap on the TNC, IS or GPS lamp: the state of all three, switches, and the way to their settings."""
+        if self.links_dialog and self.links_dialog.dialog.open:
             return
-        self.toast(self.tnc_text.value if st["tnc_connected"] else (self._tnc_why(st) or self.tnc_text.value or ""),
-                   error=not st["tnc_connected"])
+        self._update_status()
+        self.links_dialog = LinksDialog(self)
+        self.show_dialog(self.links_dialog.dialog)
 
     @staticmethod
     def _lamp(content: str | ft.Control, on_click, tooltip: str | None = None, small: bool = False,
@@ -729,11 +735,6 @@ class App:
         self.toast(self.t("tx_on") if self.engine.station.tx_enabled else self.t("tx_off"),
                    error=self.engine.station.tx_enabled)
         self.refresh_now()
-
-    def _gps_info(self, _e=None) -> None:
-        """A tap on "GPS": its state, or why there is no position."""
-        gps = self.engine.status().get("gps") or {}
-        self.toast(gps.get("error") or self.gps_text.value or "", error=not gps.get("fix"))
 
     def show_dialog(self, dialog: ft.DialogControl) -> None:
         """A dialog or message bar that fits the screen."""
@@ -1070,15 +1071,15 @@ class App:
         self.callsign.size = 16 if self.compact else 18
         self.tnc_text.visible = self.gps_text.visible = not self.compact
         # a phone: TNC, IS, GPS and TX as lamps on a dashboard - green when working, grey when not,
-        # TX red while transmitting is on; a tap tells the state (TX: switches it)
+        # TX red while transmitting is on (a tap switches it); a tap on the others opens their states and switches
         # On a phone TNC, IS and GPS share one block the height of a lamp (IS and GPS above, TNC below),
         # so the callsign with its SSID has room.
         # A computer: the same lamps, larger and side by side.
         small, large = self.compact, not self.compact
         self.lamps = {key: self._lamp(text, on_click, small=small and key != "tx", large=large)
                       for key, text, on_click in (
-            ("tnc", "TNC", self._tnc_info), ("is", "IS", None),
-            ("gps", ft.Icon(ft.Icons.SATELLITE_ALT, size=9 if small else 20), self._gps_info),  # a satellite, not a word
+            ("tnc", "TNC", self._open_links), ("is", "IS", self._open_links),
+            ("gps", ft.Icon(ft.Icons.SATELLITE_ALT, size=9 if small else 20), self._open_links),  # a satellite, not a word
             ("tx", "TX", self._tx_tap))}
         # "send my position" (once, or again and again: the tracker), a lamp in the same frame on a phone
         self.position_btn = PositionButton(self, self.compact)
@@ -1099,6 +1100,9 @@ class App:
             for lamp in ("is", "gps"):
                 self.lamps[lamp].width = 20
             self.lamps["tnc"].width = 42
+            # the lamps are tiny: the whole block takes the tap, with some room around it
+            links = ft.Semantics(label=self.t("links_title"), button=True, content=ft.Container(
+                links, on_click=self._open_links, height=42, alignment=ft.Alignment.CENTER))
             row = [self.menu_btn, self.callsign_btn, links, self.sos_chip, self.update_btn, self.position_btn.control,
                    self.lamps["tx"]]
         status = ft.Container(
@@ -1710,6 +1714,8 @@ class App:
         self.lamps["tx"].tooltip = self.t("tx_on") if st["tx_enabled"] else self.t("tx_off")
         if hasattr(self, "position_btn"):
             self.position_btn.refresh()
+        if self.links_dialog:
+            self.links_dialog.refresh()
         ota_new = 0
         if self.has_view("ota"):  # the bot's answers while away (a chaser on our op, a QSL…)
             ota_new = 0 if self.current_key == "ota" else self.engine.ota_unread()

@@ -109,6 +109,7 @@ TEXTS = {
     'chat': "चैट",
     'monitor': "मॉनिटर",
     'settings': "सेटिंग्स",
+    "links_title": "कनेक्शन", "links_gps_fixed": "बंद – दर्ज की गई स्थिति उपयोग होगी", "links_gps_none": "बंद – कोई स्थिति नहीं", "links_setup": "अभी सेट नहीं है: यहाँ पोर्ट या डिवाइस चुनें, फिर सहेजें।",
     'tnc': "TNC",
     'connected': "जुड़ा हुआ",
     'disconnected': "जुड़ा नहीं",

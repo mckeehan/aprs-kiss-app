@@ -299,20 +299,7 @@ class Engine:
         self.accept_incoming = (conf.accept_incoming or conf.files_accept) and not bbs
         self.igate_rx = conf.igate_rx and not bbs
         self.igate_tx = conf.igate_tx and not bbs
-        if conf.connection == "direwolf":  # the sound-card modem: started by the connection, stopped with us
-            direwolf.MODEM.configure(direwolf.find_binary(conf.direwolf_path) or "",
-                                     direwolf.make_config(conf.callsign, conf.direwolf_adevice, conf.direwolf_ptt,
-                                                          conf.direwolf_port), self._folder)
-        self.connection = KissConnection(
-            TncSettings(kind=conf.connection, host=conf.host,
-                        port=int(conf.direwolf_port if conf.connection == "direwolf" else conf.port), device=conf.device,
-                        baudrate=int(conf.baudrate), txdelay_ms=conf.txdelay_ms or None,
-                        persistence=conf.kiss_persistence or None, slottime_ms=conf.kiss_slottime_ms or None,
-                        init_commands=conf.tnc_init_commands() if conf.connection in ("serial", "usb") else (),
-                        exit_kiss=conf.tnc_exit_kiss and conf.connection in ("serial", "usb")),
-            self._on_frame,
-            self._on_connection_state,
-        )
+        self._build_tnc()
         self.station = Station(
             StationConfig(str(self.me), conf.paths(), conf.symbol, conf.comment),
             self.send_frame, parse, self._on_packet, self._on_message, self._on_update, self._next_msg_number,
@@ -345,6 +332,28 @@ class Engine:
                                             self._vara_state, self._vara_text, self._on_update)
             self.vara.listen = self.accept_incoming  # a file (or a chat) from another station over VARA too
             self.vara.on_data = self._vara_data
+        self._build_is()
+
+    def _build_tnc(self) -> None:
+        conf = self.config
+        if conf.connection == "direwolf":  # the sound-card modem: started by the connection, stopped with us
+            direwolf.MODEM.configure(direwolf.find_binary(conf.direwolf_path) or "",
+                                     direwolf.make_config(conf.callsign, conf.direwolf_adevice, conf.direwolf_ptt,
+                                                          conf.direwolf_port), self._folder)
+        self.connection = KissConnection(
+            TncSettings(kind=conf.connection, host=conf.host,
+                        port=int(conf.direwolf_port if conf.connection == "direwolf" else conf.port), device=conf.device,
+                        baudrate=int(conf.baudrate), txdelay_ms=conf.txdelay_ms or None,
+                        persistence=conf.kiss_persistence or None, slottime_ms=conf.kiss_slottime_ms or None,
+                        init_commands=conf.tnc_init_commands() if conf.connection in ("serial", "usb") else (),
+                        exit_kiss=conf.tnc_exit_kiss and conf.connection in ("serial", "usb")),
+            self._on_frame,
+            self._on_connection_state,
+        )
+
+    def _build_is(self) -> None:
+        conf = self.config
+        self.station.send_is = None
         self.aprsis: AprsIsClient | None = None
         if conf.aprsis_on and conf.callsign and not self.exclusive_mode:
             code = conf.aprsis_passcode or passcode(str(self.me))
@@ -889,6 +898,20 @@ class Engine:
         self.aprsfi_wanted()
         self._on_update()
 
+    def _drop_sessions(self) -> None:
+        """The packet links and their file transfers, ours and the BBS's: gone with the TNC."""
+        for s in self.sessions.values():
+            s.close()
+        self.sessions.clear()
+        for key in list(self._yapp):
+            self._transfer_link_gone(key, "stopped")
+        self._offers.clear()
+        for s in self.bbs_sessions.values():
+            s.close()
+        self.bbs_sessions.clear()
+        if self.bbs:
+            self.bbs.conns.clear()
+
     async def stop(self) -> None:
         self.running = False
         self.mesnet.close()
@@ -897,12 +920,7 @@ class Engine:
         if self.api:
             await self.api.stop()
             self.api = None
-        for s in self.sessions.values():
-            s.close()
-        self.sessions.clear()
-        for key in list(self._yapp):
-            self._transfer_link_gone(key, "stopped")
-        self._offers.clear()
+        self._drop_sessions()
         if self.gps:
             await self.gps.stop()
         if self.vara:
@@ -914,11 +932,6 @@ class Engine:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._tak_task
             self._tak_task = None
-        for s in self.bbs_sessions.values():
-            s.close()
-        self.bbs_sessions.clear()
-        if self.bbs:
-            self.bbs.conns.clear()
         if self._bbs_task:
             self._bbs_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -969,6 +982,35 @@ class Engine:
         self._build(tx_enabled=tx)
         self.station.heard = heard  # the stations heard stay on the map and in the list
         await self.start()
+
+    async def switch_link(self, config: Config, link: str) -> None:
+        """New settings in which only this link was switched on or off ("tnc", "is", "gps"; the top bar): the others
+        run on – the radio stays connected and its packet links open when APRS-IS or the GPS is switched."""
+        if not (self.running and self.config.configured):
+            await self.reconfigure(config)
+            return
+        self.config = config
+        if link == "tnc":
+            self._drop_sessions()  # nothing carries them any more
+            await self.connection.stop()
+            await direwolf.MODEM.stop()
+            self._build_tnc()
+            if config.tnc_enabled:
+                await self.connection.start()
+        elif link == "is":
+            if self.aprsis:
+                await self.aprsis.stop()
+            self._build_is()
+            if self.aprsis:
+                await self.aprsis.start()
+        else:
+            if self.gps:
+                await self.gps.stop()
+            self._build_gps()
+            if self.gps:
+                await self.gps.start()
+            self._follow_is_area()  # the position typed in may be elsewhere
+        self._on_update()
 
     def forget_heard(self) -> int:
         """All heard stations forgotten (a new place, a test, an event): the list and the map start empty and
