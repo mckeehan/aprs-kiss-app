@@ -4,6 +4,7 @@ trails and ages, the APRS stations that are the same aircraft, and the engine as
 import asyncio
 import base64
 import http.server
+import importlib.util
 import json
 import pathlib
 import sys
@@ -503,6 +504,73 @@ class EngineAdsbTest(unittest.IsolatedAsyncioTestCase):
                 await engine.stop()
 
 
+    async def test_says_connecting_then_how_it_ended(self):
+        from aprs_kiss_core.engine import Engine  # noqa: PLC0415
+
+        go, answer = threading.Event(), []
+
+        def fetch(address, *_args):
+            go.wait(10)
+            go.clear()
+            if isinstance(answer[0], Exception):
+                raise answer[0]
+            return answer[0], f"http://{address}/data.json"
+
+        async def until(check):
+            for _ in range(200):
+                if check(engine.adsb_status()):
+                    return engine.adsb_status()
+                await asyncio.sleep(0.01)
+            self.fail(engine.adsb_status())
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(adsb, "fetch_local", side_effect=fetch), \
+                mock.patch.object(adsb, "LOCAL_SECONDS", 0.2):
+            conf = Config(callsign="N0CALL", tnc_enabled=False, aprsis_enabled=False, adsb_source="local",
+                          adsb_receiver="one").validate()
+            engine = Engine(conf, pathlib.Path(tmp))
+            shown = []
+            engine.add_listener(lambda kind, _d: shown.append(engine.adsb_status()) if kind == "adsb" else None)
+            await engine.start()
+            try:
+                answer[:] = [adsb.AdsbError("refused")]
+                engine.adsb_check()
+                st = await until(lambda _st: engine.adsb.trying)
+                self.assertEqual((st["connecting"], st["error"], st["retry_in"]), (True, "", None))
+                go.set()
+                st = await until(lambda st: st["error"])
+                self.assertEqual((st["connecting"], st["connected"], st["retry_in"]), (False, False, 0))
+                st = await until(lambda st: st["connecting"])  # the next try: said again
+                self.assertIsNone(st["retry_in"])
+                answer[:] = [LOCAL]
+                go.set()
+                st = await until(lambda st: st["connected"])
+                self.assertEqual((st["connecting"], st["error"], st["retry_in"]), (False, "", None))
+                self.assertEqual([(s["connecting"], s["connected"]) for s in shown[:4]],
+                                 [(True, False), (False, False), (True, False), (False, True)])
+                await until(lambda _st: engine.adsb.trying)  # asked again while connected: stays connected
+                self.assertTrue(engine.adsb_status()["connected"])
+                go.set()
+                same = Config(**{**conf.to_dict(), "comment": "x"}).validate()
+                await engine.reconfigure(same)
+                self.assertTrue(engine.adsb_status()["connected"])  # something else saved: nothing lost
+                other = Config(**{**conf.to_dict(), "adsb_receiver": "two"}).validate()
+                await engine.reconfigure(other)
+                st = engine.adsb_status()  # another address: not the old one's answer
+                self.assertEqual((st["connected"], st["connecting"], st["aircraft"], st["where"]), (False, True, 0, ""))
+            finally:
+                go.set()
+                await engine.stop()
+
+    @unittest.skipIf(importlib.util.find_spec("flet") is None, "flet is not installed")
+    def test_state_in_words(self):
+        from aprs_kiss_app.i18n import Translator  # noqa: PLC0415
+        from aprs_kiss_app.views.aircraft import adsb_waiting  # noqa: PLC0415
+
+        t = Translator("en")
+        self.assertEqual(adsb_waiting(t, {"connecting": True, "error": "old", "retry_in": None}), "connecting…")
+        self.assertEqual(adsb_waiting(t, {"connecting": False, "error": "refused", "retry_in": 16}),
+                         "not connected – refused · again in 16 s")
+
     async def test_adsbexchange_and_waiting_when_told(self):
         from aprs_kiss_core.engine import Engine  # noqa: PLC0415
 
@@ -528,6 +596,7 @@ class EngineAdsbTest(unittest.IsolatedAsyncioTestCase):
                 st = engine.adsb_status()
                 self.assertFalse(st["connected"])
                 self.assertIn("2 min", st["error"])
+                self.assertGreater(st["retry_in"], 100)  # as told, not our own pause
                 self.assertEqual(st["where"], "ADS-B Exchange")
             finally:
                 await engine.stop()

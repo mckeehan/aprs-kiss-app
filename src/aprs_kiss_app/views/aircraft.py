@@ -30,6 +30,15 @@ def search_text(ac: dict) -> str:
     return " ".join(str(ac.get(k) or "") for k in ("flight", "reg", "hex", "type", "model", "squawk")).upper()
 
 
+def adsb_waiting(t, st: dict) -> str:
+    """The aircraft source not connected, in words: "connecting…" while it is asked, then how that ended and when
+    the next try comes ("not connected – Connection refused · again in 16 s")."""
+    if st["connecting"]:
+        return t("tnc_connecting")
+    again = t("tnc_retry_in", s=st["retry_in"]) if st["retry_in"] is not None else ""
+    return f"{t('disconnected')} – {st['error']}" + (f" · {again}" if again else "")
+
+
 class AircraftView(View):
     key = "aircraft"
     lazy = True
@@ -104,12 +113,10 @@ class AircraftView(View):
         st = self.engine.adsb_status()
         if st is None:
             self.state.value, self.state_icon.color = "", ft.Colors.OUTLINE
-        elif st["error"]:
-            self.state.value, self.state_icon.color = st["error"], ft.Colors.ORANGE
         elif st["connected"]:
             self.state.value, self.state_icon.color = st["where"], ft.Colors.GREEN
         else:
-            self.state.value, self.state_icon.color = self.t("tnc_connecting"), ft.Colors.ORANGE
+            self.state.value, self.state_icon.color = adsb_waiting(self.t, st), ft.Colors.ORANGE
 
     def refresh(self) -> None:
         if not self.built:
@@ -123,7 +130,7 @@ class AircraftView(View):
         here = self.engine.my_position()
         needle = (self.filter.value or "").strip().upper() if self.search_row.visible else ""
         signature = (store.updated, len(store.aircraft), int(now // 10), order, needle,
-                     here if order == "distance" else None, self.state.value)
+                     here if order == "distance" else None)
         if signature == self._signature:
             return
         self._signature = signature

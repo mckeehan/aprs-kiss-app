@@ -972,6 +972,9 @@ class Engine:
         tx = self.station.tx_enabled and config.configured
         heard = self.station.heard
         await self.stop()
+        asked = ("adsb_source", "adsb_receiver", "adsb_key", "adsb_adsbx_key")
+        if any(getattr(config, k) != getattr(self.config, k) for k in asked):
+            self.adsb.clear()  # another source, address or key: not the old one's answer (or error) any more
         self.config = config
         self._build(tx_enabled=tx)
         self.station.heard = heard  # the stations heard stay on the map and in the list
@@ -1060,12 +1063,17 @@ class Engine:
         self.adsb_want(*where)
 
     def adsb_status(self) -> dict[str, Any] | None:
-        """How the aircraft source (as saved) answers: None while it is off."""
+        """How the aircraft source (as saved) answers: None while it is off. `connecting`: asked and not answered
+        yet (asking again while connected is not said); `error`: how the last try ended, `retry_in`: seconds to
+        the next one."""
         source = self.config.adsb_source
         if source == "off":
             return None
         fresh = self.adsb.updated and time.time() - self.adsb.updated < max(30.0, 3 * adsb.interval(source))
-        return {"source": source, "error": self.adsb.error, "connected": bool(fresh) and not self.adsb.error,
+        connected = bool(fresh) and not self.adsb.error
+        return {"source": source, "error": self.adsb.error, "connected": connected,
+                "connecting": not connected and (self.adsb.trying or not self.adsb.error),
+                "retry_in": self.adsb.retry_in(),
                 "aircraft": len(self.adsb.aircraft),
                 "where": self.adsb.local_url if source == "local" else adsb.SITES.get(source, source)}
 
@@ -1102,6 +1110,9 @@ class Engine:
             if time.monotonic() < hold_until:
                 await asyncio.sleep(1)  # waiting as asked; a change of source is noticed within a second
                 continue
+            self.adsb.trying, self.adsb.next_try_at = True, None
+            if self.adsb_status()["connecting"]:
+                self._emit("adsb")  # shown while the answer is awaited (up to adsb.TIMEOUT)
             try:
                 lat, lon = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
                 if source == "local":
@@ -1127,9 +1138,13 @@ class Engine:
                 self.adsb.expire(time.time())
                 if err.retry_after:
                     hold_until = time.monotonic() + err.retry_after
+            finally:
+                self.adsb.trying = False
+            pause = adsb.interval(source) * (2 ** max(0, failures - 1))  # failing: less and less often (at most 32×)
+            if failures:
+                self.adsb.next_try_at = time.time() + max(pause, hold_until - time.monotonic())
             self._emit("adsb")
-            # failing: less and less often (at most 32×)
-            await asyncio.sleep(adsb.interval(source) * (2 ** max(0, failures - 1)))
+            await asyncio.sleep(pause)
 
     def _spawn(self, coro) -> None:
         task = asyncio.get_running_loop().create_task(coro)

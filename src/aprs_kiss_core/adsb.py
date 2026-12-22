@@ -517,6 +517,14 @@ class Aircraft:
         self.wanted_at = 0.0  # monotonic: when the map last asked for aircraft
         self.wanted_where: tuple[float, float] | None = None  # the middle of the map then
         self.local_url = ""  # the receiver's address that answered
+        self.trying = False  # a question is out, its answer not here yet
+        self.next_try_at: float | None = None  # after a failure: time.time() of the next question
+
+    def retry_in(self) -> int | None:
+        """Whole seconds to the next question after a failure, as the TNC's; None while asking or answered."""
+        if self.trying or self.next_try_at is None:
+            return None
+        return max(0, round(self.next_try_at - time.time()))
 
     def want(self, lat: float, lon: float) -> None:
         self.wanted_at = time.monotonic()
@@ -555,6 +563,8 @@ class Aircraft:
         self.aircraft.clear()
         self.error = ""
         self.updated = 0.0
+        self.local_url = ""
+        self.next_try_at = None
 
 
 def _ident(text: str) -> str:

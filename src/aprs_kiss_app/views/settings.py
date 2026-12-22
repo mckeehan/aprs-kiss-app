@@ -27,6 +27,7 @@ from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbol_picker import SymbolPicker
 from ..symbols import symbol_info
+from .aircraft import adsb_waiting
 from .base import View, edit_templates, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
@@ -1287,21 +1288,20 @@ class SettingsView(View):
         self.tune_btn.tooltip = None if connected else self.t("radio_freq_need_tnc")
 
     def _show_adsb(self) -> None:
-        """How the aircraft source (as saved) answers: connected with how many aircraft and from where, still
-        asking, or its error. Asking goes on while this is on screen, as on the map."""
+        """How the aircraft source (as saved) answers, as the TNC's line: connecting while it is asked, then how it
+        ended – connected with how many aircraft and from where, or why not and when the next try comes. Asking
+        goes on while this is on screen, as on the map."""
+        self.engine.adsb_check()
         st = self.engine.adsb_status()
         self.adsb_state_row.visible = st is not None
         if st is None:
             return
-        self.engine.adsb_check()
-        if st["error"]:
-            text, color = st["error"], ft.Colors.ORANGE
-        elif st["connected"]:
+        if st["connected"]:
             where = f" · {st['where']}" if st["where"] else ""
             text = f"{self.t('connected')} · {self.t('adsb_count', n=st['aircraft'])}{where}"
             color = ft.Colors.GREEN
         else:
-            text, color = self.t("tnc_connecting"), ft.Colors.ORANGE
+            text, color = adsb_waiting(self.t, st), ft.Colors.ORANGE
         self.adsb_state.value = f"ADS-B: {text}"
         self.adsb_state_icon.color = color
 

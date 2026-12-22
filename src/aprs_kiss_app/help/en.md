@@ -725,8 +725,10 @@ Aircraft around you on the map, from ADS-B. They are only shown: never transmitt
 the station list or the last-heard box. They are asked for only while the map is on screen (not in the background).
 
 - **Aircraft from**: *Off*, *My own receiver*, *airplanes.live* or *ADS-B Exchange*. Under it, as under the TNC, how the
-  saved source answers: a green dot with *connected*, how many aircraft and from where (the receiver's address that
-  answered), or an orange one with *connecting…* or the error. It is asked while Settings is open, too.
+  saved source answers: an orange dot with *connecting…* while it is asked, then a green one with *connected*, how many
+  aircraft and from where (the receiver's address that answered), or an orange one with *not connected*, the reason
+  and when the next try comes. It is asked while Settings is open, too; saving another source, address or key asks
+  again at once.
 - **My own receiver**: a program that decodes ADS-B from an RTL-SDR stick – readsb, dump1090-fa, tar1090, PiAware or a
   feeder image. Type its **address** in your network: `raspberrypi.local`, `192.168.1.20:8080`, `http://host/tar1090`,
   or the full address of its `aircraft.json`. Given only a host, the app tries the usual places (`/tar1090/data/`,

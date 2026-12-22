@@ -709,8 +709,9 @@ Letadla kolem tebe na mapě, z ADS-B. Jen se zobrazují: nikdy se nevysílají, 
 stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na obrazovce (ne na pozadí).
 
 - **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
-  zdroj odpovídá: zelená tečka s *připojeno*, kolik letadel a odkud (adresa přijímače, která odpověděla), nebo oranžová
-  s *připojuji…* či chybou. Ptá se i tehdy, když je otevřené Nastavení.
+  zdroj odpovídá: oranžová tečka s *připojuji…*, dokud se čeká na odpověď, pak zelená s *připojeno*, kolik letadel a
+  odkud (adresa přijímače, která odpověděla), nebo oranžová s *nepřipojeno*, důvodem a kdy přijde další pokus. Ptá se
+  i tehdy, když je otevřené Nastavení; po uložení jiného zdroje, adresy nebo klíče hned znovu.
 - **Vlastní přijímač**: program, který dekóduje ADS-B z RTL-SDR – readsb, dump1090-fa, tar1090, PiAware nebo obraz
   pro feedery. Napiš jeho **adresu** ve tvé síti: `raspberrypi.local`, `192.168.1.20:8080`, `http://host/tar1090`
   nebo celou adresu jeho `aircraft.json`. Když zadáš jen počítač, aplikace zkusí obvyklá místa (`/tar1090/data/`,
