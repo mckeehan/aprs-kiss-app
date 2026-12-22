@@ -796,6 +796,8 @@ TEXTS = {
     'trk_smart': "智能（SmartBeaconing）",
     'trk_minutes': "间隔",
     'trk_profile': "出行方式",
+    "sb_hint": "按每种出行方式设置 SmartBeaconing 何时发送您的位置。配置文件使用哪一种，在“电台”（出行方式）中选择。静止时使用“追踪器”中设置的时间。", "sb_slow_speed": "低速", "sb_slow_speed_hint": "低于此速度视为静止。", "sb_slow_rate": "低速时的间隔", "sb_slow_rate_hint": "移动时，至少按此间隔发送位置。", "sb_fast_speed": "高速", "sb_fast_speed_hint": "达到此速度后，位置发送得最频繁。介于两者之间时，越快越频繁。", "sb_fast_rate": "高速时的间隔", "sb_fast_rate_hint": "最短的间隔：至少一分钟，以免占满信道。", "sb_turn_min": "最小转弯角度", "sb_turn_min_hint": "方向变化超过此角度时立即发送位置。", "sb_turn_slope": "低速时加大角度", "sb_turn_slope_hint": "此数除以速度后加到最小转弯角度上：速度越慢，需要的转弯越急。", "sb_turn_time": "转弯之间的等待", "sb_turn_time_hint": "距上次发送不足此时间时，转弯不会发送位置。", "sb_changed": "已更改", "sb_reset": "恢复默认值", "sb_range": "{low} 到 {high}", "sb_err_speeds": "必须高于低速", "sb_err_rates": "不能长于低速时的间隔",
+    "sb_copy": "创建副本", "sb_name": "出行方式的名称", "sb_err_name": "每种出行方式都需要一个不同的名称", "sb_removed": "已移除“{name}”。以下配置文件现在使用“{to}”：{profiles}",
     'trk_walk': "步行",
     'trk_bike': "骑车",
     'trk_car': "开车",

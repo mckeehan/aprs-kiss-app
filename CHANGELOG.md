@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **SmartBeaconing's values can be set** (*Settings › SmartBeaconing*): the speeds, the intervals and the turns of *On
+  foot*, *By bike* and *By car*, each explained, in km/h or mph, with a way back to the defaults. Values that would
+  crowd the channel or go against each other are refused with the reason.
+- **Travel types of your own**: copy any of them, name it and change it; every station profile's *I travel* list
+  offers it.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:

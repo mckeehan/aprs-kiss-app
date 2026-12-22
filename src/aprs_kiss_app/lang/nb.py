@@ -107,6 +107,8 @@ TEXTS = {
     "trk_smart": "Smart (SmartBeaconing)",
     "trk_minutes": "Hvert",
     "trk_profile": "Jeg beveger meg",
+    "sb_hint": "Når SmartBeaconing sender posisjonen din, for hver måte å ferdes på. Hvilken en profil bruker, velges under Stasjon (Jeg beveger meg). Når du står stille, gjelder tiden som er valgt under Tracker.", "sb_slow_speed": "Lav hastighet", "sb_slow_speed_hint": "Saktere enn dette regnes som å stå stille.", "sb_slow_rate": "Intervall ved lav hastighet", "sb_slow_rate_hint": "I bevegelse sendes posisjonen minst så ofte.", "sb_fast_speed": "Høy hastighet", "sb_fast_speed_hint": "Fra denne hastigheten sendes posisjonen oftest. Imellom: jo fortere, jo oftere.", "sb_fast_rate": "Intervall ved høy hastighet", "sb_fast_rate_hint": "Det korteste intervallet: minst ett minutt, så kanalen ikke overbelastes.", "sb_turn_min": "Minste sving", "sb_turn_min_hint": "En større retningsendring sender posisjonen straks.", "sb_turn_slope": "Større sving i lav fart", "sb_turn_slope_hint": "Dette tallet delt på hastigheten legges til den minste svingen: jo saktere du kjører, jo skarpere må svingen være.", "sb_turn_time": "Pause mellom svinger", "sb_turn_time_hint": "En sving sender tidligst posisjonen så lenge etter den forrige.", "sb_changed": "endret", "sb_reset": "Tilbake til standardverdiene", "sb_range": "fra {low} til {high}", "sb_err_speeds": "må være over den lave hastigheten", "sb_err_rates": "kan ikke være lengre enn intervallet ved lav hastighet",
+    "sb_copy": "Lag en kopi", "sb_name": "Navn på måten å ferdes på", "sb_err_name": "hver måte å ferdes på må ha sitt eget navn", "sb_removed": "«{name}» fjernet. Nå satt til «{to}»: {profiles}",
     "trk_walk": "Til fots",
     "trk_bike": "På sykkel",
     "trk_car": "Med bil",

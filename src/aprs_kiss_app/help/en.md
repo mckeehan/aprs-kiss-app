@@ -514,7 +514,7 @@ Each profile has:
 - **Sends my position**: *Only when I send it* (nothing by itself; the position button still sends it once);
   *Beacon* – every N minutes (at least 10), the typed-in position or the GPS's, for a station that stays put (Home);
   *Tracker – fixed interval* – the GPS position every N minutes (from 1); or *Tracker – SmartBeaconing* by how you
-  travel (**I travel**: on foot, by bike, by car) – rarely when standing, more often when moving fast, at once in a
+  travel (**I travel**: on foot, by bike, by car, or a type of your own – *Settings › SmartBeaconing*) – rarely when standing, more often when moving fast, at once in a
   turn. Switching to the profile starts or stops the tracker as chosen here; the position button in the top bar still
   starts and stops it in between (while the tracker runs, the beacon waits).
 - **My position from**: *Fixed* – its **latitude and longitude** in degrees, or *Pick on the map* (also: right-click
@@ -565,6 +565,29 @@ The tracker's own settings (how often and how it sends is per profile, in Settin
 - **Offer to switch the tracker off when I have stood still for 1.5 hours**.
 
 Alerts for warnings and stations ahead are in Settings › Notifications.
+
+## Settings › SmartBeaconing
+
+What SmartBeaconing does for each way of travelling (*On foot*, *By bike*, *By car*); which one a profile uses is **I
+travel** in *Settings › Station*. Speeds are in your units (km/h or mph). Everything applies with **Save**, to a
+running tracker too.
+
+- **Slow speed**: slower counts as standing still, and the time in *Settings › Tracker* applies.
+- **Interval at the slow speed**: moving, the position goes out at least this often.
+- **Fast speed** and the **interval at the fast speed**: from this speed up, the position goes out this often. Between
+  the two speeds the interval gets shorter the faster you go.
+- **Smallest turn** and **Bigger turn when slow**: a change of direction sends the position at once when it is bigger
+  than the smallest turn plus the second number divided by your speed. By car (10° and 80 at km/h) that is 12° at
+  50 km/h and 18° at 10 km/h. A big second number keeps a slow walk from sending at every step aside.
+- **Wait between turns**: a turn sends the position no sooner than this after the last one.
+
+The app does not take values that would crowd the channel or go against each other: an interval is a minute at least, a
+turn 10° at least and 15 seconds after the last position, the fast speed is above the slow one, and its interval is not
+the longer one. What is wrong is said under the field. **Back to the default values** shows on a type that was changed.
+
+**Make a copy** makes a travel type of your own (a motorcycle, a boat…) from any other: give it a name and change its
+values. It is then in every profile's **I travel** list. **Remove** takes it away; profiles that used it go back to the
+type it comes from (*By car* for a copy of By car), and the app says which ones.
 
 ## Settings › TNC connection
 

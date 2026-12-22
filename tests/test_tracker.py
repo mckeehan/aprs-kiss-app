@@ -1,6 +1,10 @@
 import unittest
 
-from aprs_kiss_core.tracker import PROFILES, Tracker, course_speed
+import json
+from dataclasses import replace
+
+from aprs_kiss_core.config import Config
+from aprs_kiss_core.tracker import LIMITS, PROFILES, Tracker, course_speed, dump_types, load_types, problem
 
 
 class FixedTest(unittest.TestCase):
@@ -42,6 +46,89 @@ class SmartTest(unittest.TestCase):
         p = PROFILES["car"]
         self.assertEqual(self.t.why(p.slow_rate, None, None, (50.02, 14.0)), "moved")
         self.assertIsNone(self.t.why(p.slow_rate, None, None, (50.001, 14.0)))
+
+
+class TravelTypesTest(unittest.TestCase):
+    """The values of each travel type as the user set them (Config.tracker_types)."""
+
+    def test_nothing_changed_is_nothing_stored(self):
+        for text in ("", "{}", "junk", "[1]", '{"car": 5}', '{"car": {}}', '{"boat": {"fast_rate": 90}}'):
+            with self.subTest(text=text):
+                self.assertEqual(load_types(text), PROFILES)
+                self.assertEqual(dump_types(load_types(text)), "")
+
+    def test_the_defaults_are_within_the_limits(self):
+        for key, p in PROFILES.items():
+            self.assertIsNone(problem(p), key)
+
+    def test_only_what_was_changed_is_stored(self):
+        types = {**PROFILES, "car": replace(PROFILES["car"], fast_rate=90)}
+        self.assertEqual(json.loads(dump_types(types)), {"car": {"fast_rate": 90}})
+        self.assertEqual(load_types(dump_types(types)), types)
+
+    def test_what_is_wrong(self):
+        car = PROFILES["car"]
+        self.assertEqual(problem(replace(car, fast_rate=59)), ("fast_rate", "range"))
+        self.assertEqual(problem(replace(car, turn_time=14)), ("turn_time", "range"))
+        self.assertEqual(problem(replace(car, turn_min=9)), ("turn_min", "range"))
+        self.assertEqual(problem(replace(car, slow_speed=90)), ("fast_speed", "speeds"))
+        self.assertEqual(problem(replace(car, fast_rate=181)), ("fast_rate", "rates"))
+        self.assertIsNone(problem(replace(car, fast_rate=180)))
+
+    def test_no_stored_values_can_flood_the_channel(self):
+        """A file edited by hand, or from another version."""
+        for values in ({k: 0 for k in LIMITS}, {k: -5 for k in LIMITS}, {k: 10 ** 400 for k in LIMITS},
+                       {k: float("nan") for k in LIMITS}, {k: "1" for k in LIMITS}, {k: True for k in LIMITS},
+                       {"slow_speed": 100, "fast_speed": 50}, {"slow_rate": 60, "fast_rate": 600}):
+            with self.subTest(values=str(values)[:60]):
+                p = load_types(json.dumps({"car": values}))["car"]
+                self.assertIsNone(problem(p))
+                t = Tracker(mode="smart", types={"car": p})
+                self.assertGreaterEqual(min(t.rate(speed) for speed in range(0, 1100)), 60)
+                t.sent(0, 0, None)
+                self.assertIsNone(t.why(14, 50, 180))
+
+    def test_the_tracker_uses_them(self):
+        t = Tracker(mode="smart", types=load_types('{"car": {"slow_speed": 20, "fast_rate": 120, "turn_min": 60}}'))
+        self.assertEqual(t.rate(100), 120)
+        self.assertEqual(t.rate(15), 3600)  # slower than the slow speed: standing
+        t.sent(0, 90, None)
+        self.assertIsNone(t.why(60, 50, 140))
+        self.assertEqual(t.why(60, 50, 160), "turn")
+
+    def test_config_keeps_them_and_an_old_one_loads_unchanged(self):
+        self.assertEqual(Config.from_dict({"callsign": "N0CALL", "tracker_profile": "bike"}).validate().tracker_types, "")
+        conf = Config.from_dict({"tracker_types": '{"bike": {"fast_rate": 1, "slow_rate": 240}}'}).validate()
+        self.assertEqual(conf.tracker_types, "")  # 1 s: the shortest allowed, which is the default
+        conf = Config.from_dict({"tracker_types": '{"bike": {"fast_rate": 100}}'}).validate()
+        self.assertEqual(Config.from_dict(conf.to_dict()).validate(), conf)
+        self.assertEqual(load_types(conf.tracker_types)["bike"].fast_rate, 100)
+
+
+class OwnTravelTypesTest(unittest.TestCase):
+    OWN = json.dumps({"own1": {"name": "Motorcycle", "base": "bike", "slow_speed": 10, "fast_speed": 110}})
+
+    def test_name_values_and_base(self):
+        p = load_types(self.OWN)["own1"]
+        self.assertEqual((p.name, p.base, p.slow_speed, p.fast_speed), ("Motorcycle", "bike", 10, 110))
+        self.assertEqual(p.turn_min, PROFILES["bike"].turn_min)
+        self.assertEqual(load_types(dump_types(load_types(self.OWN))), load_types(self.OWN))
+
+    def test_junk(self):
+        types = load_types('{"own1": {}, "own2": {"name": 5, "base": ["car"]}, "own0": {}, "ownx": {}, "own3": 1}')
+        self.assertEqual(list(types), ["walk", "bike", "car", "own1", "own2"])
+        self.assertEqual((types["own2"].name, types["own2"].base), ("own2", "car"))
+
+    def test_a_station_profile_with_one(self):
+        profiles = json.dumps([{"name": "Ride", "ssid": 9, "symbol": "/<", "tracker_profile": "own1"}])
+        conf = Config.from_dict({"callsign": "N0CALL", "tracker_types": self.OWN, "profiles": profiles}).validate()
+        self.assertEqual(conf.tracker_profile, "own1")
+        self.assertEqual(json.loads(conf.profiles)[0]["tracker_profile"], "own1")
+        # the type is not there (removed, or a version that does not know it): by car, and nothing fails
+        gone = Config.from_dict({**conf.to_dict(), "tracker_types": ""}).validate()
+        self.assertEqual(gone.tracker_profile, "car")
+        self.assertEqual(json.loads(gone.profiles)[0]["tracker_profile"], "car")
+        self.assertEqual(Tracker(mode="smart", profile="own1").rate(120), PROFILES["car"].fast_rate)
 
 
 class CourseSpeedTest(unittest.TestCase):
@@ -141,6 +228,27 @@ class EngineTrackerTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(eng.can_send_position())
             self.assertIsNone(await eng.tracker_tick(1100))  # just switched on: the GPS gets its moment
             self.assertEqual(await eng.tracker_tick(1130), "start")
+
+
+    async def test_changed_values_apply_to_a_running_tracker(self):
+        import pathlib
+        import tempfile
+        from unittest import mock
+
+        from aprs_kiss_core.engine import Engine
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        conf = Config(callsign="N0CALL-7", gps_source="phone", tracker_mode="smart").validate()
+        eng = Engine(conf, pathlib.Path(tmp.name))
+        eng.station.send_position = mock.AsyncMock()
+        eng.station.tx_enabled = True
+        eng.set_tracking(True)
+        eng.gps.push(10.0, 20.0, speed_ms=30.0, course=88.0)  # 108 km/h
+        self.assertEqual(await eng.tracker_tick(1000), "start")
+        eng.config = replace(conf, tracker_on=True, tracker_types='{"car": {"fast_rate": 120}}').validate()
+        self.assertIsNone(await eng.tracker_tick(1060))  # the default would send now
+        self.assertEqual(await eng.tracker_tick(1120), "time")
 
 
 class SendNowTest(unittest.IsolatedAsyncioTestCase):

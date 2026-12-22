@@ -30,6 +30,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from .aprs import MIC_E_STATUS
+from .tracker import load_types
 
 if TYPE_CHECKING:
     from .config import Config
@@ -42,7 +43,6 @@ OWN = ("comment", "send", "beacon_minutes", "tracker_mode", "tracker_minutes", "
        "pos_format", "mic_e_status", "gps_source", "latitude", "longitude")
 SENDS = ("off", "beacon", "tracker")  # nothing by itself, the beacon, the tracker
 TRACKER_MODES = ("fixed", "smart")
-MOVING = ("walk", "bike", "car")
 FORMATS = ("plain", "compressed", "mic_e")
 STATUSES = tuple(k for k in MIC_E_STATUS if k != "emergency")  # EMERGENCY is for all profiles, never stored
 SOURCES = ("manual", "gps")  # a fixed position, or the GPS (which one: Config.gps_type)
@@ -69,6 +69,7 @@ def load(conf: Config) -> list[dict[str, Any]]:
         raw = json.loads(conf.profiles) if conf.profiles else []
     except ValueError:
         raw = []
+    travel = load_types(conf.tracker_types)
     for p in raw if isinstance(raw, list) else []:
         try:
             ssid, symbol = int(p.get("ssid", 0)), str(p.get("symbol") or "/-")
@@ -85,7 +86,7 @@ def load(conf: Config) -> list[dict[str, Any]]:
                 item["tracker_mode"] = p["tracker_mode"]
             if isinstance(p.get("tracker_minutes"), int) and 1 <= p["tracker_minutes"] <= 60:
                 item["tracker_minutes"] = p["tracker_minutes"]
-            if p.get("tracker_profile") in MOVING:
+            if isinstance(p.get("tracker_profile"), str) and p["tracker_profile"] in travel:
                 item["tracker_profile"] = p["tracker_profile"]
             if p.get("send") in SENDS:
                 item["send"] = p["send"]
@@ -139,7 +140,7 @@ def _current(conf: Config) -> dict[str, Any]:
             "beacon_minutes": min(BEACON_MAX, max(BEACON_MIN, beacon)) if beacon else BEACON_DEFAULT,
             "tracker_mode": conf.tracker_mode if conf.tracker_mode in TRACKER_MODES else "fixed",
             "tracker_minutes": min(60, max(1, int(conf.tracker_minutes or 2))),
-            "tracker_profile": conf.tracker_profile if conf.tracker_profile in MOVING else "car",
+            "tracker_profile": conf.tracker_profile if conf.tracker_profile in load_types(conf.tracker_types) else "car",
             "pos_format": "mic_e" if conf.mic_e else "compressed" if conf.compressed else "plain",
             "mic_e_status": status,
             "gps_source": _source(conf.gps_source),

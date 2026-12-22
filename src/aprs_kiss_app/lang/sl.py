@@ -107,6 +107,8 @@ TEXTS = {
     "trk_smart": "Pametno (SmartBeaconing)",
     "trk_minutes": "Vsakih",
     "trk_profile": "Premikam se",
+    "sb_hint": "Kdaj SmartBeaconing pošlje tvoj položaj, za vsak način premikanja. Katerega uporablja profil, se izbere v razdelku Postaja (Premikam se). Ko stojiš, velja čas, nastavljen v razdelku Sledilnik.", "sb_slow_speed": "Nizka hitrost", "sb_slow_speed_hint": "Počasneje od tega šteje kot mirovanje.", "sb_slow_rate": "Interval pri nizki hitrosti", "sb_slow_rate_hint": "Med premikanjem se položaj pošlje vsaj tako pogosto.", "sb_fast_speed": "Visoka hitrost", "sb_fast_speed_hint": "Od te hitrosti se položaj pošilja najpogosteje. Vmes toliko pogosteje, kolikor hitreje greš.", "sb_fast_rate": "Interval pri visoki hitrosti", "sb_fast_rate_hint": "Najkrajši interval: vsaj minuta, da se kanal ne preobremeni.", "sb_turn_min": "Najmanjši ovinek", "sb_turn_min_hint": "Večja sprememba smeri takoj pošlje položaj.", "sb_turn_slope": "Večji ovinek pri počasni vožnji", "sb_turn_slope_hint": "To število, deljeno s hitrostjo, se prišteje najmanjšemu ovinku: počasneje ko greš, ostrejši mora biti ovinek.", "sb_turn_time": "Premor med ovinki", "sb_turn_time_hint": "Ovinek pošlje položaj najprej toliko časa po prejšnjem.", "sb_changed": "spremenjeno", "sb_reset": "Nazaj na privzete vrednosti", "sb_range": "od {low} do {high}", "sb_err_speeds": "mora biti višja od nizke hitrosti", "sb_err_rates": "ne sme biti daljši od intervala pri nizki hitrosti",
+    "sb_copy": "Ustvari kopijo", "sb_name": "Ime načina premikanja", "sb_err_name": "vsak način premikanja mora imeti svoje ime", "sb_removed": "»{name}« odstranjeno. Zdaj »{to}«: {profiles}",
     "trk_walk": "Peš",
     "trk_bike": "S kolesom",
     "trk_car": "Z avtom",

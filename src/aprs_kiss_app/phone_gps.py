@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 
 from aprs_kiss_core import takgate
 from aprs_kiss_core.gps import PushedGps
-from aprs_kiss_core.tracker import PROFILES, Tracker, distance_m
+from aprs_kiss_core.tracker import Tracker, distance_m
 
 if TYPE_CHECKING:
     from .app import App
@@ -386,9 +386,8 @@ class PhoneGps:
         """Smart beaconing: a sign of moving keeps (or brings back) GPS-class fixes for a while – the speed
         of a GPS fix, or, while saving, a fix far from where saving started (Wi-Fi fixes have no speed)."""
         tracker = self.app.engine.tracker
-        profile = PROFILES.get(tracker.profile, PROFILES["car"])
         speed_kmh = (fix["speed_ms"] or 0) * 3.6
-        if speed_kmh >= profile.slow_speed:
+        if speed_kmh >= tracker.travel.slow_speed:
             self._moving_until = time.time() + MOVING_HOLD_SECONDS
         elif self._mode_on and self._mode_on[-1]:  # saving
             here = (fix["latitude"], fix["longitude"], fix["accuracy_m"] or 0)

@@ -11,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.gps import PushedGps  # noqa: E402
-from aprs_kiss_core.tracker import Tracker  # noqa: E402
+from aprs_kiss_core.tracker import Tracker, load_types  # noqa: E402
 from aprs_kiss_app import phone_gps  # noqa: E402
 
 
@@ -503,6 +503,14 @@ class IosSavingTest(unittest.TestCase):
         self.pg._push(types.SimpleNamespace(latitude=50.0, longitude=14.0, altitude=0.0, speed=15.0,
                                             heading=90.0, accuracy=5.0))
         self.assertFalse(self.pg.saving)
+
+    def test_the_users_slow_speed_counts(self):
+        tracker = self.app.engine.tracker
+        tracker.mode, tracker.profile, tracker.still_minutes = "smart", "car", 30
+        tracker.types = load_types('{"car": {"slow_speed": 60}}')
+        self.pg._push(types.SimpleNamespace(latitude=50.0, longitude=14.0, altitude=0.0, speed=15.0,
+                                            heading=90.0, accuracy=5.0))  # 54 km/h: standing, for this user
+        self.assertTrue(self.pg.saving)
 
     def test_a_quiet_saving_stream_keeps_the_fix_fresh(self):
         pushed = []

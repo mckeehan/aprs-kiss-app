@@ -43,7 +43,7 @@ class ManualTest(unittest.TestCase):
                     self.assertIsNotNone(i)
                     self.assertIn(TEXTS["cs" if lang == "cs" else "en"][key].split(" (")[0],
                                   manual.chapters(lang)[i][0])
-            for literal in ("VARA · Data2G",):  # blocks named the same in every language
+            for literal in ("VARA · Data2G", "SmartBeaconing"):  # blocks named the same in every language
                 self.assertIsNotNone(manual.section_chapter(lang, literal))
         self.assertIsNone(manual.section_chapter("cs", "Nic takového"))
 

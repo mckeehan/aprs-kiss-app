@@ -44,7 +44,7 @@ from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, U_SABM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
 from . import digipeater, diskguard, netrom, packetlog, pirecover, tak, uvcore, yapp
-from .tracker import Tracker, course_speed, distance_m
+from .tracker import Tracker, course_speed, distance_m, load_types
 from . import routes
 from .station import MY_TRACK_POINTS, _track as station_track
 from . import takgate
@@ -1387,6 +1387,7 @@ class Engine:
         c, t = self.config, self.tracker
         t.mode, t.fixed_minutes, t.profile, t.still_minutes = (c.tracker_mode, c.tracker_minutes,
                                                                c.tracker_profile, c.tracker_still_minutes)
+        t.types = load_types(c.tracker_types)
 
     def set_tracking(self, on: bool) -> None:
         """Start (the first position goes out at once) or stop the tracker."""

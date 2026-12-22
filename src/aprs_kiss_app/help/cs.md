@@ -502,7 +502,7 @@ pořadí; v tom pořadí je ukazuje i seznam v horní liště (po **Uložit**). 
 - **Posílá moji polohu**: *Jen když ji pošlu* (sama nic; tlačítko polohy ji dál pošle jednou); *Maják* – každých
   N minut (nejméně 10), zadanou polohu nebo z GPS, pro stanici, která stojí (Doma); *Tracker – pevný interval* –
   polohu z GPS každých N minut (od 1); nebo *Tracker – SmartBeaconing* podle toho, jak se pohybuješ (**Pohybuji se**:
-  pěšky, na kole, autem) – vstoje zřídka, při rychlé jízdě častěji, v zatáčce hned. Přepnutím na profil se tracker
+  pěšky, na kole, autem, nebo vlastní způsob – *Nastavení › SmartBeaconing*) – vstoje zřídka, při rychlé jízdě častěji, v zatáčce hned. Přepnutím na profil se tracker
   spustí nebo zastaví podle této volby; tlačítkem polohy v horní liště ho mezitím dál spouštíš a zastavuješ (když
   tracker běží, maják čeká).
 - **Moje poloha z**: *Pevná* – její **zeměpisná šířka a délka** ve stupních, nebo *Vybrat na mapě* (také: pravé
@@ -554,6 +554,29 @@ Vlastní nastavení trackeru (jak často a jak posílá, má každý profil v Na
 - **Nabídnout vypnutí trackeru, když hodinu a půl stojím**.
 
 Upozornění na výstrahy a stanice před tebou jsou v Nastavení › Upozornění.
+
+## Nastavení › SmartBeaconing
+
+Co SmartBeaconing dělá pro každý způsob pohybu (*Pěšky*, *Na kole*, *Autem*); který z nich profil používá, říká
+**Pohybuji se** v *Nastavení › Stanice*. Rychlosti jsou ve tvých jednotkách (km/h nebo mph). Vše platí po **Uložit**,
+i pro běžící tracker.
+
+- **Nízká rychlost**: pomaleji se bere jako stání a platí doba z *Nastavení › Tracker*.
+- **Interval při nízké rychlosti**: v pohybu se poloha posílá aspoň takto často.
+- **Vysoká rychlost** a **interval při vysoké rychlosti**: od této rychlosti se poloha posílá takto často. Mezi oběma
+  rychlostmi se interval zkracuje, čím rychleji jedeš.
+- **Nejmenší zatáčka** a **Větší zatáčka při pomalé jízdě**: změna směru pošle polohu hned, když je větší než nejmenší
+  zatáčka plus druhé číslo dělené rychlostí. Autem (10° a 80 v km/h) je to 12° při 50 km/h a 18° při 10 km/h. Velké
+  druhé číslo zabrání tomu, aby pomalá chůze posílala polohu při každém kroku stranou.
+- **Prodleva mezi zatáčkami**: zatáčka pošle polohu nejdřív takto dlouho po té předchozí.
+
+Hodnoty, které by zahltily kanál nebo si odporují, aplikace nevezme: interval je aspoň minuta, zatáčka aspoň 10°
+a 15 sekund po předchozí poloze, vysoká rychlost je nad nízkou a její interval není ten delší. Co je špatně, je napsané
+pod polem. **Zpět na výchozí hodnoty** se ukáže u způsobu, který byl změněný.
+
+**Vytvořit kopii** udělá z kteréhokoli způsobu tvůj vlastní (motorka, loď…): pojmenuj ho a změň hodnoty. Pak je
+v seznamu **Pohybuji se** každého profilu. **Odebrat** ho zruší; profily, které ho používaly, se vrátí ke způsobu, ze
+kterého vznikl (*Autem* u kopie Autem), a aplikace řekne, které to jsou.
 
 ## Nastavení › Připojení k TNC
 
