@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor: shown only, never transmitted nor sent to
+  APRS-IS, and off until a source is chosen in *Settings › ADS-B aircraft*. From your own receiver (readsb,
+  dump1090-fa, tar1090, PiAware, the original dump1090 of EmComm Tools; also behind a password), or from
+  airplanes.live or ADS-B Exchange with your own key. Coloured by altitude, with a tag and a 5-minute trail;
+  emergency squawks in red. US aircraft get their registration, make and model from a copy of the FAA's registry in
+  the app. An aircraft that also sends APRS is drawn once, as its station. Guide: docs/ADSB.md.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:
