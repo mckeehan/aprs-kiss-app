@@ -23,6 +23,7 @@ import gzip
 import logging
 import math
 import re
+import selectors
 import shutil
 import sqlite3
 import struct
@@ -578,6 +579,7 @@ def draw_order(sources: list[TileSource], auto: bool = True) -> list[int]:
 
 
 OPEN_FILES = 4096
+PORTS = 8  # the tiles come from this many ports in turn; see TileServer
 
 
 def allow_more_open_files() -> None:
@@ -597,19 +599,25 @@ def allow_more_open_files() -> None:
 
 
 class TileServer:
-    """http://127.0.0.1:PORT/<key>/{z}/{x}/{y} for each open map; nothing else is served."""
+    """http://127.0.0.1:{s}/<key>/{z}/{x}/{y} for each open map; nothing else is served. {s} is one of the ports.
+
+    Several ports, because the map asks for a whole screen of tiles at once, for every open map, and a Mac refuses
+    connections past 128 waiting at one port, whatever the backlog asked for: more than that wait when the app is
+    busy (starting), and the refused tiles stay missing."""
 
     def __init__(self) -> None:
         self.sources: dict[str, TileSource] = {}
         self._lock = threading.Lock()
-        self._server: ThreadingHTTPServer | None = None
+        self._servers: list[ThreadingHTTPServer] = []
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
         self._generation = 0
 
     @property
-    def port(self) -> int:
-        if self._server is None:
+    def ports(self) -> list[int]:
+        if not self._servers:
             self._start()
-        return self._server.server_address[1]
+        return [server.server_address[1] for server in self._servers]
 
     def _start(self) -> None:
         allow_more_open_files()
@@ -647,15 +655,33 @@ class TileServer:
 
         class Server(ThreadingHTTPServer):
             daemon_threads = True
-            # the map asks for a whole screen of tiles at once, for every open map; connections beyond
-            # Python's default backlog of 5 are reset, and those tiles stay missing until the next zoom
             request_queue_size = 128
+            timeout = 0  # handle_request: _accept has waited already
 
             def handle_error(self, request, client_address) -> None:
                 pass  # the map gave up on a tile (panned away): nothing to report
 
-        self._server = Server(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self._server.serve_forever, name="aprs_kiss_tiles", daemon=True).start()
+        self._servers = [Server(("127.0.0.1", 0), Handler) for _ in range(PORTS)]
+        self._listen()
+
+    def _listen(self) -> None:
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._accept, name="aprs_kiss_tiles", daemon=True)
+        self._thread.start()
+
+    def _pause(self) -> None:
+        """Stop accepting; the ports stay open and connections wait."""
+        self._stop.set()
+        if self._thread:
+            self._thread.join()
+
+    def _accept(self) -> None:
+        with selectors.DefaultSelector() as selector:
+            for server in self._servers:
+                selector.register(server, selectors.EVENT_READ, server)
+            while not self._stop.is_set():
+                for key, _ in selector.select(0.5):
+                    key.data.handle_request()
 
     def set_maps(self, paths: list[str]) -> tuple[list[tuple[str, TileSource]], list[tuple[str, MapError]]]:
         """Open these maps (closing the old ones); ([(url, source)], [(path, error)])."""
@@ -667,6 +693,8 @@ class TileServer:
         for source in old:
             with contextlib.suppress(Exception):
                 source.close()
+        if not self._servers:
+            self._start()
         opened, failed = [], []
         new_sources: dict[str, TileSource] = {}
         for i, path in enumerate(paths):
@@ -677,16 +705,16 @@ class TileServer:
                 continue
             key = f"m{generation}x{i}"
             new_sources[key] = source
-            opened.append((f"http://127.0.0.1:{self.port}/{key}/{{z}}/{{x}}/{{y}}", source))
+            opened.append((f"http://127.0.0.1:{{s}}/{key}/{{z}}/{{x}}/{{y}}", source))
         with self._lock:
             self.sources.update(new_sources)
         return opened, failed
 
     def close(self) -> None:
-        if self._server:
-            self._server.shutdown()
-            self._server.server_close()
-            self._server = None
+        self._pause()
+        for server in self._servers:
+            server.server_close()
+        self._servers = []
         with self._lock:
             old = list(self.sources.values())
             self.sources.clear()

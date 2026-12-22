@@ -326,6 +326,7 @@ def _tile_error_logger(name: str) -> Callable[[ft.Event], None]:
 
     def failed(e: ft.Event) -> None:
         nonlocal count
+        ft.context.disable_auto_update()  # nothing to redraw, and there can be many of these (404s) at once
         error = str(e.data)
         if "statusCode: 404" in error:
             return
@@ -345,7 +346,8 @@ def _custom_layer(url: str, source: tilemaps.TileSource) -> fm.TileLayer:
     # fallback_url: the same tile once more. The map library never repeats a request whose connection failed, and
     # may take over the blank picture of one it cancelled while the map moved: the tile stayed empty from then on.
     # With a fallback it asks again after a failure and does not share pictures between requests.
-    return fm.TileLayer(url_template=url, fallback_url=f"{url}?again",
+    ports = [str(port) for port in _server.ports] if _server else []  # {s} in the address: each tile has its port
+    return fm.TileLayer(url_template=url, fallback_url=f"{url}?again", subdomains=ports,
                         on_image_error=_tile_error_logger(source.path.name), user_agent_package_name="aprs_kiss_app",
                         tile_bounds=bounds, min_native_zoom=source.min_zoom, max_native_zoom=source.max_zoom,
                         max_zoom=20, min_zoom=max(0, source.min_zoom - 1), keep_buffer=1, pan_buffer=0)

@@ -8,6 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 import json  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
+from unittest import mock  # noqa: E402
 
 from aprs_kiss_core.tilemaps import TileSource  # noqa: E402
 
@@ -98,6 +99,10 @@ class ImportedMapLayerTest(unittest.TestCase):
 
     def test_a_failed_tile_is_asked_for_again(self):
         self.assertEqual(self.layer().fallback_url, "http://127.0.0.1:1/m1x0/{z}/{x}/{y}?again")
+
+    def test_the_tiles_are_spread_over_the_servers_ports(self):
+        with mock.patch.object(offline_map, "_server", SimpleNamespace(ports=[5001, 5002])):
+            self.assertEqual(self.layer().subdomains, ["5001", "5002"])
 
     def test_failed_tiles_are_logged_but_not_the_missing_ones(self):
         failed = self.layer().on_image_error
