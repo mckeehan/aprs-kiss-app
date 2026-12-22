@@ -170,8 +170,11 @@ class TacticalEngineTest(unittest.IsolatedAsyncioTestCase):
 
 class TacticalFilterTest(unittest.TestCase):
     def test_only_tactical(self):
-        from aprs_kiss_app.views.stationfilter import hidden_names, passes
-        from aprs_kiss_app.i18n import Translator
+        try:
+            from aprs_kiss_app.i18n import Translator
+            from aprs_kiss_app.views.stationfilter import hidden_names, passes
+        except ImportError:
+            self.skipTest("flet is not installed")
 
         conf = Config(callsign="N0CALL-7").validate()
         with_tac = {"call": "N1CALL-9", "last_heard": 0, "path": ["WIDE1-1"], "last_rf": 1}
