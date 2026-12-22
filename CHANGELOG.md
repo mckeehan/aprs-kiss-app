@@ -12,7 +12,7 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   way over the air: *Send to TACTICAL* (the badge button above the station list, or one station from its editor)
   sends them in messages to TACTICAL, split at 67 characters, once and only on your tap (clearing one that was
   sent sends the clearing too, the same way); *Accept tactical
-  callsigns from others* (off by default) applies the ones others send, never over one you set.
+  callsigns from others* (on by default; also in Settings › Messaging) applies the ones others send, never over one you set.
 
 ## 2.15.0 – 2026-12-21
 

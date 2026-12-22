@@ -133,8 +133,10 @@ class TacticalEngineTest(unittest.IsolatedAsyncioTestCase):
             await again.stop()
 
     async def test_received_only_when_allowed(self):
+        self.assertTrue(Config().tactical_receive)  # on by default
+        self.engine.config.tactical_receive = False
         self.radio("N2CALL", ":TACTICAL :AID3")
-        self.assertEqual(self.engine.tactical_names, {})  # off by default
+        self.assertEqual(self.engine.tactical_names, {})  # switched off: nothing
         self.engine.config.tactical_receive = True
         self.radio("N2CALL", ":TACTICAL :AID 3")  # (the same packet again within 30 s is a duplicate)
         self.assertEqual(self.engine.tacticals["N2CALL"], {"tac": "AID 3", "from": "N2CALL"})

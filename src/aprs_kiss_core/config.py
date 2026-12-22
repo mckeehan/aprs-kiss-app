@@ -134,7 +134,7 @@ class Config:
     trail_calls: str = ""  # tracked stations, "OK1ABC-9,...": their trails drawn even with the trails off
     # tactical callsigns themselves are in the state (tactical.py), not here
     tactical_only: bool = False  # the map and the station list show only stations with a tactical (the filter)
-    tactical_receive: bool = False  # apply tactical callsigns others send in messages to TACTICAL (as Xastir)
+    tactical_receive: bool = True  # apply tactical callsigns others send in messages to TACTICAL (as Xastir)
     map_trails: bool = False  # the map draws where each moving station went, in the last map_trail_min minutes
     map_trail_min: int = 30  # how far back the trails go: 15 min … 24 h (the map's trails button)
     map_files: str = ""  # imported offline maps (MBTiles, PMTiles, …), one path per line

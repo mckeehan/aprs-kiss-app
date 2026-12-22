@@ -298,7 +298,7 @@ nastavil, tak jako Xastir – zprávy na `TACTICAL` s textem `N0CALL-9=MEDIC1;N1
 seznam zabere víc zpráv. Odejdou jednou, bez čísla zprávy (nikdo je nepotvrzuje), a jen když po zobrazení přesného
 textu klepneš na *Odeslat*; v editoru totéž pro jednu stanici udělá *Poslat ji i ostatním* (prázdná pošle
 `N0CALL-9=`, což ji smaže). Když už značka, kterou jsi nastavil, odešla, *Vymazat* pošle smazání samo, stejnou
-cestou (rádiem, internetem nebo obojím); editor to napíše. **Přijímat taktické značky od ostatních** (výchozí vypnuto): zprávy na TACTICAL od
+cestou (rádiem, internetem nebo obojím); editor to napíše. **Přijímat taktické značky od ostatních** (výchozí zapnuto; také v Nastavení › Zprávy): zprávy na TACTICAL od
 ostatních nastaví taktické značky stanic – samotné `MEDIC1` pojmenuje odesílatele – ale nikdy ne značku nastavenou
 tady; ty ukazují „od“ stanice, která je poslala. Z APRS-IS přijdou jen tehdy, když je přinese tvůj vlastní filtr
 (aplikace do něj nic nepřidává). Se zapnutým *TAK v síti* ukazují taktickou jako jméno stanice i ATAK, WinTAK a
