@@ -1,4 +1,5 @@
-"""Settings › SmartBeaconing: the values of each travel type (on foot, by bike, by car, and the user's own).
+"""Settings › SmartBeaconing: the travel types – on foot, by bike and by car as they come with the app, to read,
+and the user's own, to set.
 
 Part of the settings form: nothing applies before Save. Speeds are typed and shown in the user's units and
 stored in km/h (aprs_kiss_core.tracker)."""
@@ -54,35 +55,49 @@ class TravelSection:
     def __init__(self, app: App, compact: Callable[[ft.Control], None],
                  changed: Callable[[], None], removed: Callable[[str, str, str], None]) -> None:
         """compact: the form's smaller fields; changed: a type added, renamed or removed (the "I travel" lists);
-        removed: a type of the user's removed (its id, its name, the type its profiles fall back to)."""
+        removed: a type removed (its id, its name, the type its profiles fall back to)."""
         self.app, self.t = app, app.t
         self._compact, self._changed, self._removed = compact, changed, removed
         self.list = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        self.new_btn = ft.OutlinedButton(self.t("sb_new"), icon=ft.Icons.ADD, on_click=self._new)
         self.rows: list[dict] = []
         for key, p in tracker.load_types(app.engine.config.tracker_types).items():
             self._add(key, p)
 
     def controls(self) -> list[ft.Control]:
-        return [ft.Text(self.t("sb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.list]
+        return [ft.Text(self.t("sb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.list,
+                ft.Row([self.new_btn])]
 
     def _add(self, key: str, p: tracker.Profile, expanded: bool = False) -> None:
         t = self.t
         # `values`: what the fields were filled with. A field left as shown keeps exactly that (8 km/h shows as
-        # 5 mph, and 5 mph would come back as 8.047)
-        row: dict = {"key": key, "base": p.base, "values": p, "fields": {}}
-        change = lambda _e: self._refresh(row)  # noqa: E731
+        # 5 mph, and 5 mph would come back as 8.047). `fields`: only an own type has them
+        row: dict = {"key": key, "values": p, "fields": {}}
+        note = lambda text: ft.Text(text, size=12, width=FIELD_WIDTH, color=ft.Colors.ON_SURFACE_VARIANT)  # noqa: E731
         blocks = []
         for name in FIELDS:
-            box = row["fields"][name] = ft.TextField(
-                label=t(f"sb_{name}"), value=shown(name, getattr(p, name)), width=FIELD_WIDTH, suffix=unit(name),
-                keyboard_type=ft.KeyboardType.NUMBER, error_max_lines=3, on_change=change)
-            blocks.append(ft.Column([box, ft.Text(t(f"sb_{name}_hint"), size=12, width=FIELD_WIDTH,
-                                                  color=ft.Colors.ON_SURFACE_VARIANT)], spacing=2, tight=True))
+            value = shown(name, getattr(p, name))
+            if key in tracker.PROFILES:
+                gap = "" if unit(name).startswith("°") else " "
+                box: ft.Control = ft.Text(f"{t(f'sb_{name}')}: {value}{gap}{unit(name)}", width=FIELD_WIDTH)
+            else:
+                box = row["fields"][name] = ft.TextField(
+                    label=t(f"sb_{name}"), value=value, width=FIELD_WIDTH, suffix=unit(name),
+                    keyboard_type=ft.KeyboardType.NUMBER, error_max_lines=3, on_change=lambda _e: self._refresh(row))
+            blocks.append(ft.Column([box, note(t(f"sb_{name}_hint"))], spacing=2, tight=True))
+        copy = ft.TextButton(t("sb_copy"), icon=ft.Icons.CONTENT_COPY, on_click=lambda _e: self._copy(row))
+        if key in tracker.PROFILES:
+            first: ft.Control = ft.Text(t("sb_fixed"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+            buttons = [copy]
+        else:
+            first = row["name"] = ft.TextField(label=t("sb_name"), value=p.name, width=FIELD_WIDTH,
+                                               max_length=tracker.TYPE_NAME_MAX, on_change=lambda _e: self._renamed(row))
+            buttons = [copy, ft.TextButton(t("profile_remove"), icon=ft.Icons.DELETE_OUTLINE,
+                                           style=ft.ButtonStyle(color=ft.Colors.ERROR),
+                                           on_click=lambda _e: self._remove(row))]
         row["title"] = ft.Text(weight=ft.FontWeight.BOLD, size=14)
         row["sub"] = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        row["reset"] = ft.TextButton(t("sb_reset"), icon=ft.Icons.RESTART_ALT, on_click=lambda _e: self._reset(row))
-        buttons = [row["reset"], *self._own_controls(row, p)]
-        body = ft.Column([*([row["name"]] if key not in tracker.PROFILES else []),
+        body = ft.Column([first,
                           # in pairs: each speed with its interval, the two angles of a turn
                           *[ft.Row(blocks[i:i + 2], wrap=True, vertical_alignment=ft.CrossAxisAlignment.START,
                                    run_spacing=12) for i in range(0, len(blocks), 2)],
@@ -109,8 +124,8 @@ class TravelSection:
     def _wrong(self, row: dict) -> tuple[str, str] | None:
         """(the field, why) of the first thing wrong in a type, or None."""
         values = self._read(row)
-        bad = next((k for k in FIELDS if values[k] is None), None)
-        found = (bad, "range") if bad else tracker.problem(tracker.Profile(**values))
+        bad = next((k for k, v in values.items() if v is None), None)
+        found = (bad, "range") if bad else tracker.problem(replace(row["values"], **values))
         if not found:
             return None
         key, why = found
@@ -125,21 +140,12 @@ class TravelSection:
         for name, box in row["fields"].items():
             box.error = wrong[1] if wrong and wrong[0] == name else None
         row["title"].value = self.label(row)
-        builtin = tracker.PROFILES.get(row["key"])
-        changed = builtin is not None and self._read(row) != {k: getattr(builtin, k) for k in FIELDS}
-        row["reset"].visible = changed
-        f = {k: (box.value or "").strip() for k, box in row["fields"].items()}
+        f = {k: (row["fields"][k].value or "").strip() if row["fields"] else shown(k, getattr(row["values"], k))
+             for k in FIELDS}
         row["sub"].value = (f"{f['slow_speed']}–{f['fast_speed']} {unit('fast_speed')} · "
-                            f"{f['slow_rate']}–{f['fast_rate']} s · {f['turn_min']}°"
-                            + (f" · {self.t('sb_changed')}" if changed else ""))
+                            f"{f['slow_rate']}–{f['fast_rate']} s · {f['turn_min']}°")
         if update:
             self.app.update_shown()
-
-    def _reset(self, row: dict) -> None:
-        row["values"] = tracker.PROFILES[row["key"]]
-        for name, box in row["fields"].items():
-            box.value = shown(name, getattr(row["values"], name))
-        self._refresh(row)
 
     def problem(self, show: bool = True) -> str | None:
         """What is wrong in the section, for the form's message; the type it is in is opened (show)."""
@@ -151,15 +157,13 @@ class TravelSection:
                 return f"{self.label(row)} – {text}"
         return None
 
+    def _typed(self, row: dict) -> tracker.Profile:
+        """A type as typed (with something wrong in it: as it was)."""
+        return row["values"] if self._wrong(row) else replace(row["values"], **self._read(row))
+
     def value(self) -> str:
-        """As stored in Config.tracker_types (a type with something wrong in it: as it was)."""
-        types = {}
-        for row in self.rows:
-            p = row["values"]
-            if not self._wrong(row):
-                p = replace(p, **self._read(row))
-            types[row["key"]] = p if row["key"] in tracker.PROFILES else replace(p, name=self.label(row))
-        return tracker.dump_types(types)
+        """As stored in Config.tracker_types."""
+        return tracker.dump_types({row["key"]: replace(self._typed(row), name=self.label(row)) for row in self.rows})
 
     def label(self, row: dict) -> str:
         if row["key"] in tracker.PROFILES:
@@ -169,19 +173,6 @@ class TravelSection:
     def choices(self) -> list[ft.DropdownOption]:
         """For the profiles' "I travel" lists."""
         return [ft.DropdownOption(key=row["key"], text=self.label(row)) for row in self.rows]
-
-    # ─── the user's own travel types ─────
-
-    def _own_controls(self, row: dict, p: tracker.Profile) -> list[ft.Control]:
-        """The name of an own type (row["name"]); the buttons to copy a type and to remove an own one."""
-        out = [ft.TextButton(self.t("sb_copy"), icon=ft.Icons.CONTENT_COPY, on_click=lambda _e: self._copy(row))]
-        if row["key"] not in tracker.PROFILES:
-            row["name"] = ft.TextField(label=self.t("sb_name"), value=p.name, width=FIELD_WIDTH,
-                                       max_length=tracker.TYPE_NAME_MAX, on_change=lambda _e: self._renamed(row))
-            out.append(ft.TextButton(self.t("profile_remove"), icon=ft.Icons.DELETE_OUTLINE,
-                                     style=ft.ButtonStyle(color=ft.Colors.ERROR),
-                                     on_click=lambda _e: self._remove(row)))
-        return out
 
     def _name_wrong(self, row: dict) -> str | None:
         """An own type's name: there, and not another one's."""
@@ -196,27 +187,27 @@ class TravelSection:
         self._changed()
         self._refresh(row)
 
-    def _copy(self, src: dict) -> None:
-        """A new type with the values of this one, open for its name."""
-        p = src["values"] if self._wrong(src) else replace(src["values"], **self._read(src))
-        taken = {self.label(r).casefold() for r in self.rows}
-        for n in range(2, 1000):
-            end = f" {n}"
-            name = self.label(src)[:tracker.TYPE_NAME_MAX - len(end)].rstrip() + end
-            if name.casefold() not in taken:
-                break
+    def _open_new(self, p: tracker.Profile, name: str, base: str, start: int) -> None:
+        """One more type, the others folded, open for its name and values."""
         # an id not used now nor in the saved settings (a type removed and not saved yet)
-        ids = {r["key"] for r in self.rows} | set(tracker.load_types(self.app.engine.config.tracker_types))
-        key = next(f"own{n}" for n in range(1, 100000) if f"own{n}" not in ids)
+        key = tracker.free_id([*(r["key"] for r in self.rows), *tracker.load_types(self.app.engine.config.tracker_types)])
+        name = tracker.free_name(name, map(self.label, self.rows), start)
         for row in self.rows:
             row["tile"].expanded = False
-        self._add(key, replace(p, name=name, base=src["base"] or src["key"]), expanded=True)
+        self._add(key, replace(p, name=name, base=base), expanded=True)
         self._changed()
         self.app.update_shown()
+
+    def _new(self, _e=None) -> None:
+        """A new type: it starts with the values of By car, the app's own default."""
+        self._open_new(tracker.PROFILES["car"], self.t("sb_new"), "car", 1)
+
+    def _copy(self, src: dict) -> None:
+        self._open_new(self._typed(src), self.label(src), src["values"].base or src["key"], 2)
 
     def _remove(self, row: dict) -> None:
         self.rows.remove(row)
         self.list.controls.remove(row["tile"])
-        self._removed(row["key"], self.label(row), row["base"])
+        self._removed(row["key"], self.label(row), row["values"].base)
         self._changed()
         self.app.update_shown()

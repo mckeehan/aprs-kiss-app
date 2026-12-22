@@ -568,9 +568,16 @@ Alerts for warnings and stations ahead are in Settings › Notifications.
 
 ## Settings › SmartBeaconing
 
-What SmartBeaconing does for each way of travelling (*On foot*, *By bike*, *By car*); which one a profile uses is **I
-travel** in *Settings › Station*. Speeds are in your units (km/h or mph). Everything applies with **Save**, to a
-running tracker too.
+What SmartBeaconing does for each way of travelling; which one a profile uses is **I travel** in *Settings › Station*.
+*On foot*, *By bike* and *By car* come with the app: their values can be read here, not changed. For other values make
+a travel type of your own (a motorcycle, a boat…):
+
+- **Make a copy** of any type starts with its values; **New travel type** starts with those of *By car*.
+- Give it a name and change what you need. It is then in every profile's **I travel** list.
+- **Remove** takes it away; profiles that used it go back to the type it comes from (*By car* for a new one), and the
+  app says which ones.
+
+Everything applies with **Save**, to a running tracker too. The values (speeds in your units, km/h or mph):
 
 - **Slow speed**: slower counts as standing still, and the time in *Settings › Tracker* applies.
 - **Interval at the slow speed**: moving, the position goes out at least this often.
@@ -583,11 +590,7 @@ running tracker too.
 
 The app does not take values that would crowd the channel or go against each other: an interval is a minute at least, a
 turn 10° at least and 15 seconds after the last position, the fast speed is above the slow one, and its interval is not
-the longer one. What is wrong is said under the field. **Back to the default values** shows on a type that was changed.
-
-**Make a copy** makes a travel type of your own (a motorcycle, a boat…) from any other: give it a name and change its
-values. It is then in every profile's **I travel** list. **Remove** takes it away; profiles that used it go back to the
-type it comes from (*By car* for a copy of By car), and the app says which ones.
+the longer one. What is wrong is said under the field.
 
 ## Settings › TNC connection
 

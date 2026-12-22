@@ -506,8 +506,8 @@ class IosSavingTest(unittest.TestCase):
 
     def test_the_users_slow_speed_counts(self):
         tracker = self.app.engine.tracker
-        tracker.mode, tracker.profile, tracker.still_minutes = "smart", "car", 30
-        tracker.types = load_types('{"car": {"slow_speed": 60}}')
+        tracker.mode, tracker.profile, tracker.still_minutes = "smart", "own1", 30
+        tracker.types = load_types('{"own1": {"slow_speed": 60}}')
         self.pg._push(types.SimpleNamespace(latitude=50.0, longitude=14.0, altitude=0.0, speed=15.0,
                                             heading=90.0, accuracy=5.0))  # 54 km/h: standing, for this user
         self.assertTrue(self.pg.saving)

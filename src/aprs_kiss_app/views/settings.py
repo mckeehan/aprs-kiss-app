@@ -215,13 +215,15 @@ _EVENTS = ("on_change", "on_select", "on_click")
 _INPUTS = (ft.TextField, ft.Checkbox, ft.Switch, ft.Slider, ft.RadioGroup)
 
 
-def _watch(control, then, seen: set[int], depth: int = 0) -> None:
-    """Every field, box and button inside `control`: after its own handler, `then()` (each one wrapped once)."""
-    if depth > 40 or not isinstance(control, ft.Control) or id(control) in seen:
+def _watch(control, then, depth: int = 0) -> None:
+    """Every field, box and button inside `control`: after its own handler, `then()`. Each one is wrapped once, so
+    it can be called again for what was added inside since."""
+    if depth > 40 or not isinstance(control, ft.Control):
         return
-    seen.add(id(control))
     for name in _EVENTS:
         own = getattr(control, name, None)
+        if getattr(own, "watched", False):
+            continue
         if own is None and not (name == "on_change" and isinstance(control, _INPUTS)
                                 or name == "on_select" and isinstance(control, ft.Dropdown)):
             continue
@@ -232,11 +234,12 @@ def _watch(control, then, seen: set[int], depth: int = 0) -> None:
                 await result
             then()
 
+        wrapped.watched = True
         setattr(control, name, wrapped)
     for name in ("content", "controls", "title", "subtitle", "leading", "trailing", "actions"):
         child = getattr(control, name, None)
         for c in child if isinstance(child, list) else [child]:
-            _watch(c, then, seen, depth + 1)
+            _watch(c, then, depth + 1)
 
 
 class SettingsView(View):
@@ -892,8 +895,7 @@ class SettingsView(View):
                                           animate_offset=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
         self.float_row = ft.Row([self.float_save], alignment=ft.MainAxisAlignment.CENTER,
                                 left=0, right=0, bottom=16)
-        self._watched: set[int] = set()
-        _watch(form, self._show_float_save, self._watched)
+        _watch(form, self._show_float_save)
         page = ft.Column([ft.Row([self.search, self.search_clear, help_btn], spacing=0,
                                  vertical_alignment=ft.CrossAxisAlignment.CENTER), form], expand=True, spacing=8,
                          horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
@@ -904,9 +906,9 @@ class SettingsView(View):
         button = getattr(self, "float_save", None)
         if button is None:
             return
-        _watch(self.prof_list, self._show_float_save, self._watched)  # a profile added since
+        _watch(self.prof_list, self._show_float_save)  # a profile added since
         if getattr(self, "travel", None):
-            _watch(self.travel.list, self._show_float_save, self._watched)  # a travel type added
+            _watch(self.travel.list, self._show_float_save)  # a travel type added
         shown = self.dirty()
         if shown == (not button.disabled):
             return
@@ -1631,7 +1633,7 @@ class SettingsView(View):
             row["trk_move"].options = self.travel.choices()
 
     def _travel_removed(self, key: str, name: str, base: str) -> None:
-        """A travel type removed: the profiles using it go back to the one it was copied from."""
+        """A travel type removed: the profiles using it go back to the one it comes from."""
         rows = [row for row in self.prof_rows if row["trk_move"].value == key]
         for row in rows:
             row["trk_move"].value = base

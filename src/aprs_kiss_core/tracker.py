@@ -9,13 +9,11 @@ Two ways to decide when:
   on the map follows the road.
 
 Speeds are km/h, times seconds, angles degrees. The profiles are the usual ones of the LoRa APRS
-trackers (walking, bike, car); the user may change their values and add travel types of their own.
+trackers (walking, bike, car) and stay as they are; the user may add travel types of their own.
 
-Stored in Config.tracker_types as JSON, {id: values}: for walk, bike and car only the values that differ from
-the ones here ({"car": {"fast_rate": 90}}; nothing changed: an empty string); for the user's own types ("own1",
-"own2" …) also a name and `base`, the one of the three it comes from – what the profiles using it fall back to
-when it is removed. An older version of the app knows neither: it uses its own values, and "car" for a type it
-does not know.
+Stored in Config.tracker_types as JSON, {id: values}, the ids "own1", "own2" … (none: an empty string): the
+values, a name and `base`, the one of PROFILES it comes from – what the profiles using it fall back to when it is
+removed. An older version of the app uses "car" for a type it does not know.
 """
 
 from __future__ import annotations
@@ -23,8 +21,10 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from itertools import count
 from typing import Any
 
 MODES = ("fixed", "smart")
@@ -57,7 +57,7 @@ PROFILES = {
 LIMITS = {"slow_speed": (1, 200), "fast_speed": (2, 1000), "slow_rate": (60, 7200), "fast_rate": (60, 7200),
           "turn_min": (10, 120), "turn_slope": (0, 1000), "turn_time": (15, 600)}
 SPEEDS = ("slow_speed", "fast_speed", "turn_slope")  # shown in the user's units (the slope: degrees × speed)
-TYPE_NAME_MAX = 20
+TYPE_NAME_MAX = 30
 
 
 def problem(p: Profile) -> tuple[str, str] | None:
@@ -91,20 +91,23 @@ def _safe(raw: dict[str, Any], default: Profile) -> Profile:
 
 
 def load_types(text: str) -> dict[str, Profile]:
-    """The travel types: walk, bike and car with the user's values, then the user's own. Never fails: what
-    cannot be read is left out or as it comes with the app."""
+    """The travel types: walk, bike and car, then the user's own. Never fails: what cannot be read is left out or
+    as in the type it comes from."""
     return dict(_load_types(text or ""))
 
 
-@lru_cache(maxsize=8)  # the tracker asks every 2 seconds
-def _load_types(text: str) -> dict[str, Profile]:
+def _raw_types(text: str) -> dict[str, dict[str, Any]]:
     try:
         raw = json.loads(text) if text else {}
     except ValueError:
         raw = {}
-    raw = {k: v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
-    out = {key: _safe(raw.get(key, {}), default) for key, default in PROFILES.items()}
-    for key, values in raw.items():
+    return {k: v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
+
+
+@lru_cache(maxsize=8)  # the tracker asks every 2 seconds
+def _load_types(text: str) -> dict[str, Profile]:
+    out = dict(PROFILES)
+    for key, values in _raw_types(text).items():
         if re.fullmatch(r"own[1-9]\d{0,5}", key):
             name = values.get("name")
             name = name.strip()[:TYPE_NAME_MAX].strip() if isinstance(name, str) else ""
@@ -115,17 +118,42 @@ def _load_types(text: str) -> dict[str, Profile]:
 
 
 def dump_types(types: dict[str, Profile]) -> str:
-    """As stored ("" with nothing changed and no own types)."""
+    """As stored: the user's own ones ("" without any)."""
     out: dict[str, dict[str, Any]] = {}
     for key, p in types.items():
-        if key in PROFILES:
-            values = {k: getattr(p, k) for k in LIMITS if getattr(p, k) != getattr(PROFILES[key], k)}
-            if not values:
-                continue
-        else:
+        if key not in PROFILES:
             values = {"name": p.name, "base": p.base, **{k: getattr(p, k) for k in LIMITS}}
-        out[key] = {k: int(v) if isinstance(v, float) and v.is_integer() else v for k, v in values.items()}
+            out[key] = {k: int(v) if isinstance(v, float) and v.is_integer() else v for k, v in values.items()}
     return json.dumps(out, ensure_ascii=False) if out else ""
+
+
+def free_id(taken: Iterable[str]) -> str:
+    """An id for one more own type."""
+    taken = set(taken)
+    return next(key for n in count(1) if (key := f"own{n}") not in taken)
+
+
+def free_name(name: str, taken: Iterable[str], start: int = 1) -> str:
+    """This name, or with a number when another type has it ("By car 2"); start=2: always with a number."""
+    taken = {t.casefold() for t in taken}
+    for n in count(start):
+        end = f" {n}" if n > 1 else ""
+        new = name[:TYPE_NAME_MAX - len(end)].rstrip() + end
+        if new.casefold() not in taken:
+            return new
+    raise AssertionError  # count never ends
+
+
+def keep_changed(text: str) -> tuple[str, dict[str, str]]:
+    """Test builds of this let walk, bike and car themselves be changed: such values become a type of the
+    user's own. The types as stored now, and {"car": "own1"} for the profiles that used the changed one."""
+    types, moved = load_types(text), {}
+    for key, name in (("walk", "On foot"), ("bike", "By bike"), ("car", "By car")):
+        changed = _safe(_raw_types(text).get(key, {}), PROFILES[key])
+        if changed != PROFILES[key]:
+            moved[key] = free_id(types)
+            types[moved[key]] = replace(changed, name=free_name(name, (p.name for p in types.values()), 2), base=key)
+    return dump_types(types), moved
 
 
 def _turn(a: float, b: float) -> float:
@@ -147,7 +175,7 @@ class Tracker:
     fixed_minutes: float = 2
     profile: str = "car"
     still_minutes: float = 60
-    types: dict[str, Profile] = field(default_factory=lambda: PROFILES)  # with the user's values (load_types)
+    types: dict[str, Profile] = field(default_factory=lambda: PROFILES)  # with the user's own (load_types)
     last_time: float | None = None  # when our position went out
     last_course: float | None = None
     last_position: tuple[float, float] | None = None

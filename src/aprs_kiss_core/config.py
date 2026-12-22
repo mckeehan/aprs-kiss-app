@@ -70,7 +70,7 @@ class Config:
     tracker_mode: str = "fixed"  # "fixed" every tracker_minutes, or "smart" (SmartBeaconing)
     tracker_minutes: int = 2
     tracker_profile: str = "car"  # smart: walk, bike, car or one of the user's own travel types
-    tracker_types: str = ""  # smart: the travel types' values the user changed, JSON (see tracker.py)
+    tracker_types: str = ""  # smart: the user's own travel types, JSON (see tracker.py)
     tracker_still_minutes: int = 60  # smart: standing still, once in this many minutes
     tracker_accurate: bool = False  # iOS: full GPS all the time the tracker runs; off, Wi-Fi-class fixes while
     # standing or between beacons (the GPS was over a third of the app's battery use)
@@ -502,6 +502,9 @@ class Config:
         if "groups_opt_in" not in data and out.groups() == ["ALL", "QST", "CQ"]:
             # 2.10.0 read ALL, QST and CQ by default (and saved them): off now, as for a new install
             out.message_groups = ""
+        out.tracker_types, moved = tracker.keep_changed(out.tracker_types)
+        if moved:
+            profiles.move_travel(out, moved)
         return out
 
 

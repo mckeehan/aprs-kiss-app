@@ -557,9 +557,16 @@ Upozornění na výstrahy a stanice před tebou jsou v Nastavení › Upozorněn
 
 ## Nastavení › SmartBeaconing
 
-Co SmartBeaconing dělá pro každý způsob pohybu (*Pěšky*, *Na kole*, *Autem*); který z nich profil používá, říká
-**Pohybuji se** v *Nastavení › Stanice*. Rychlosti jsou ve tvých jednotkách (km/h nebo mph). Vše platí po **Uložit**,
-i pro běžící tracker.
+Co SmartBeaconing dělá pro každý způsob pohybu; který z nich profil používá, říká **Pohybuji se** v *Nastavení ›
+Stanice*. *Pěšky*, *Na kole* a *Autem* jsou součástí aplikace: jejich hodnoty si tu přečteš, ale nezměníš. Pro jiné
+hodnoty si udělej vlastní způsob pohybu (motorka, loď…):
+
+- **Vytvořit kopii** u kteréhokoli způsobu začne s jeho hodnotami; **Nový způsob pohybu** s hodnotami *Autem*.
+- Pojmenuj ho a změň, co potřebuješ. Pak je v seznamu **Pohybuji se** každého profilu.
+- **Odebrat** ho zruší; profily, které ho používaly, se vrátí ke způsobu, ze kterého vznikl (nový k *Autem*),
+  a aplikace řekne, které to jsou.
+
+Vše platí po **Uložit**, i pro běžící tracker. Hodnoty (rychlosti ve tvých jednotkách, km/h nebo mph):
 
 - **Nízká rychlost**: pomaleji se bere jako stání a platí doba z *Nastavení › Tracker*.
 - **Interval při nízké rychlosti**: v pohybu se poloha posílá aspoň takto často.
@@ -572,11 +579,7 @@ i pro běžící tracker.
 
 Hodnoty, které by zahltily kanál nebo si odporují, aplikace nevezme: interval je aspoň minuta, zatáčka aspoň 10°
 a 15 sekund po předchozí poloze, vysoká rychlost je nad nízkou a její interval není ten delší. Co je špatně, je napsané
-pod polem. **Zpět na výchozí hodnoty** se ukáže u způsobu, který byl změněný.
-
-**Vytvořit kopii** udělá z kteréhokoli způsobu tvůj vlastní (motorka, loď…): pojmenuj ho a změň hodnoty. Pak je
-v seznamu **Pohybuji se** každého profilu. **Odebrat** ho zruší; profily, které ho používaly, se vrátí ke způsobu, ze
-kterého vznikl (*Autem* u kopie Autem), a aplikace řekne, které to jsou.
+pod polem.
 
 ## Nastavení › Připojení k TNC
 

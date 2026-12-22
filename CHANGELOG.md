@@ -6,11 +6,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
-- **SmartBeaconing's values can be set** (*Settings › SmartBeaconing*): the speeds, the intervals and the turns of *On
-  foot*, *By bike* and *By car*, each explained, in km/h or mph, with a way back to the defaults. Values that would
-  crowd the channel or go against each other are refused with the reason.
-- **Travel types of your own**: copy any of them, name it and change it; every station profile's *I travel* list
-  offers it.
+- **SmartBeaconing with travel types of your own** (*Settings › SmartBeaconing*): make a new one or a copy of *On
+  foot*, *By bike* or *By car*, name it, and set its speeds, intervals and turns, each explained, in km/h or mph; every
+  station profile's *I travel* list offers it. Values that would crowd the channel or go against each other are refused
+  with the reason.
+- **The floating Save in Settings** also shows for changes in a station profile added since Settings was opened.
 
 ## 2.15.0 – 2026-12-21
 

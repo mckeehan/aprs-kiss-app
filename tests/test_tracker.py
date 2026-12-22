@@ -48,23 +48,22 @@ class SmartTest(unittest.TestCase):
         self.assertIsNone(self.t.why(p.slow_rate, None, None, (50.001, 14.0)))
 
 
-class TravelTypesTest(unittest.TestCase):
-    """The values of each travel type as the user set them (Config.tracker_types)."""
+def own(**values) -> str:
+    return json.dumps({"own1": {"name": "Motorcycle", "base": "car", **values}})
 
-    def test_nothing_changed_is_nothing_stored(self):
-        for text in ("", "{}", "junk", "[1]", '{"car": 5}', '{"car": {}}', '{"boat": {"fast_rate": 90}}'):
+
+class TravelTypesTest(unittest.TestCase):
+    """The user's own travel types (Config.tracker_types) beside the three that come with the app."""
+
+    def test_none_is_nothing_stored(self):
+        for text in ("", "{}", "junk", "[1]", '{"car": 5}', '{"boat": {"fast_rate": 90}}'):
             with self.subTest(text=text):
                 self.assertEqual(load_types(text), PROFILES)
                 self.assertEqual(dump_types(load_types(text)), "")
 
-    def test_the_defaults_are_within_the_limits(self):
+    def test_the_ones_of_the_app_are_within_the_limits(self):
         for key, p in PROFILES.items():
             self.assertIsNone(problem(p), key)
-
-    def test_only_what_was_changed_is_stored(self):
-        types = {**PROFILES, "car": replace(PROFILES["car"], fast_rate=90)}
-        self.assertEqual(json.loads(dump_types(types)), {"car": {"fast_rate": 90}})
-        self.assertEqual(load_types(dump_types(types)), types)
 
     def test_what_is_wrong(self):
         car = PROFILES["car"]
@@ -81,15 +80,15 @@ class TravelTypesTest(unittest.TestCase):
                        {k: float("nan") for k in LIMITS}, {k: "1" for k in LIMITS}, {k: True for k in LIMITS},
                        {"slow_speed": 100, "fast_speed": 50}, {"slow_rate": 60, "fast_rate": 600}):
             with self.subTest(values=str(values)[:60]):
-                p = load_types(json.dumps({"car": values}))["car"]
-                self.assertIsNone(problem(p))
-                t = Tracker(mode="smart", types={"car": p})
+                types = load_types(own(**values))
+                self.assertIsNone(problem(types["own1"]))
+                t = Tracker(mode="smart", profile="own1", types=types)
                 self.assertGreaterEqual(min(t.rate(speed) for speed in range(0, 1100)), 60)
                 t.sent(0, 0, None)
                 self.assertIsNone(t.why(14, 50, 180))
 
     def test_the_tracker_uses_them(self):
-        t = Tracker(mode="smart", types=load_types('{"car": {"slow_speed": 20, "fast_rate": 120, "turn_min": 60}}'))
+        t = Tracker(mode="smart", profile="own1", types=load_types(own(slow_speed=20, fast_rate=120, turn_min=60)))
         self.assertEqual(t.rate(100), 120)
         self.assertEqual(t.rate(15), 3600)  # slower than the slow speed: standing
         t.sent(0, 90, None)
@@ -98,11 +97,30 @@ class TravelTypesTest(unittest.TestCase):
 
     def test_config_keeps_them_and_an_old_one_loads_unchanged(self):
         self.assertEqual(Config.from_dict({"callsign": "N0CALL", "tracker_profile": "bike"}).validate().tracker_types, "")
-        conf = Config.from_dict({"tracker_types": '{"bike": {"fast_rate": 1, "slow_rate": 240}}'}).validate()
-        self.assertEqual(conf.tracker_types, "")  # 1 s: the shortest allowed, which is the default
-        conf = Config.from_dict({"tracker_types": '{"bike": {"fast_rate": 100}}'}).validate()
+        conf = Config.from_dict({"tracker_types": own(fast_rate=100)}).validate()
         self.assertEqual(Config.from_dict(conf.to_dict()).validate(), conf)
-        self.assertEqual(load_types(conf.tracker_types)["bike"].fast_rate, 100)
+        self.assertEqual(load_types(conf.tracker_types)["own1"].fast_rate, 100)
+
+    def test_a_changed_one_of_the_app_becomes_an_own_type(self):
+        """Test builds let walk, bike and car themselves be changed."""
+        stored = json.dumps({"car": {"fast_rate": 90}, "walk": {"fast_rate": 120}, "bike": {"slow_speed": "x"},
+                             "own1": {"name": "By car 2", "base": "car"}})
+        profiles = json.dumps([{"name": "Ride", "ssid": 9, "symbol": "/>", "tracker_profile": "car"},
+                               {"name": "Walk", "ssid": 7, "symbol": "/[", "tracker_profile": "walk"},
+                               {"name": "Truck", "ssid": 14, "symbol": "/k", "tracker_profile": "own1"}])
+        conf = Config.from_dict({"callsign": "N0CALL", "tracker_types": stored, "profiles": profiles,
+                                 "tracker_profile": "car"})  # not validated: as the app reads its file
+        types = load_types(conf.tracker_types)
+        self.assertEqual({k: types[k] for k in PROFILES}, PROFILES)
+        self.assertEqual(types["own2"], replace(PROFILES["car"], fast_rate=90, name="By car 3", base="car"))
+        self.assertEqual(list(types), ["walk", "bike", "car", "own1", "own2"])  # walk and bike: nothing changed
+        self.assertEqual(conf.tracker_profile, "own2")
+        self.assertEqual([p["tracker_profile"] for p in json.loads(conf.profiles)], ["own2", "walk", "own1"])
+        self.assertEqual(Config.from_dict(conf.to_dict()), conf)
+        self.assertEqual(replace(conf).validate().tracker_types, conf.tracker_types)
+        # without station profiles: the plain setting
+        conf = Config.from_dict({"tracker_types": stored, "tracker_profile": "car"}).validate()
+        self.assertEqual(conf.tracker_profile, "own2")
 
 
 class OwnTravelTypesTest(unittest.TestCase):
@@ -246,7 +264,8 @@ class EngineTrackerTest(unittest.IsolatedAsyncioTestCase):
         eng.set_tracking(True)
         eng.gps.push(10.0, 20.0, speed_ms=30.0, course=88.0)  # 108 km/h
         self.assertEqual(await eng.tracker_tick(1000), "start")
-        eng.config = replace(conf, tracker_on=True, tracker_types='{"car": {"fast_rate": 120}}').validate()
+        eng.config = replace(conf, tracker_on=True, tracker_profile="own1",
+                             tracker_types=own(fast_rate=120)).validate()
         self.assertIsNone(await eng.tracker_tick(1060))  # the default would send now
         self.assertEqual(await eng.tracker_tick(1120), "time")
 
