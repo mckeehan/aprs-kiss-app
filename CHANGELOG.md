@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Manage maps…** in the map button's menu opens Settings at its Offline maps block, unfolded, instead of at the
+  top.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:

@@ -44,8 +44,7 @@ class MapSourceButton:
         self.items, self.boxes = {}, {}
         for key in ("online", "topo", "imported", "basic"):
             self.items[key], self.boxes[key] = stay_item(ft.Text(""), lambda _e, k=key: self._pick(k))
-        manage = ft.PopupMenuItem(t("map_src_manage"), icon=ft.Icons.FOLDER_OPEN,
-                                  on_click=lambda _e: app.select("settings"))
+        manage = ft.PopupMenuItem(t("map_src_manage"), icon=ft.Icons.FOLDER_OPEN, on_click=self._manage)
         self.icon = ft.Icon(ICONS["online"])
         self.face = ft.Container(self.icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.control = ft.PopupMenuButton(content=self.face, tooltip=t("map_source"), menu_position=ft.PopupMenuPosition.UNDER,
@@ -65,6 +64,12 @@ class MapSourceButton:
         self.icon.icon = ICONS[mode]
         self.icon.color = ft.Colors.PRIMARY if mode != "online" else None
         self.face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if mode != "online" else None
+
+    async def _manage(self, _e) -> None:
+        """Settings, at its Offline maps block (not at the top, where Station is)."""
+        self.app.select("settings")
+        if self.app.current_key == "settings":  # not held back by unsaved changes elsewhere
+            await self.app.view("settings").open_maps()
 
     def _pick(self, mode: str) -> None:
         self.app.set_map_mode(mode)
