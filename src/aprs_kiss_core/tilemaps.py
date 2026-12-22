@@ -577,6 +577,25 @@ def draw_order(sources: list[TileSource], auto: bool = True) -> list[int]:
     return sorted(by_user, key=lambda i: (sources[i].max_zoom, -_area(sources[i]), -i))
 
 
+OPEN_FILES = 4096
+
+
+def allow_more_open_files() -> None:
+    """Macs, iPhones and iPads let an app open 256 files at once, connections included, and each tile takes two or
+    three (both ends of the connection are in this app). A screen of tiles from two maps went over that: the last
+    ones were hung up on, and the map library takes "connection closed" for a tile it cancelled itself – an empty
+    square, no error and no second try. The system lets an app raise this for itself."""
+    try:
+        import resource  # noqa: PLC0415 - not on Windows, which has no such limit
+    except ImportError:
+        return
+    with contextlib.suppress(ValueError, OSError):
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        wanted = OPEN_FILES if hard == resource.RLIM_INFINITY else min(OPEN_FILES, hard)
+        if soft != resource.RLIM_INFINITY and soft < wanted:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+
+
 class TileServer:
     """http://127.0.0.1:PORT/<key>/{z}/{x}/{y} for each open map; nothing else is served."""
 
@@ -593,6 +612,7 @@ class TileServer:
         return self._server.server_address[1]
 
     def _start(self) -> None:
+        allow_more_open_files()
         sources = self.sources
         lock = self._lock
 

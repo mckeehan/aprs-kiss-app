@@ -1,4 +1,5 @@
 import contextlib
+import importlib.util
 import socket
 import sqlite3
 import tempfile
@@ -268,6 +269,23 @@ class ServerTest(unittest.TestCase):
                 for client in clients:
                     client.close()
                 server.close()
+
+    @unittest.skipIf(importlib.util.find_spec("resource") is None, "no such limit on Windows")
+    def test_starting_makes_room_for_a_screenful_of_connections(self):
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY and hard <= 512:
+            self.skipTest("this system does not allow more")
+        self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (256, hard))  # what a Mac gives an app
+        server = tilemaps.TileServer()
+        self.addCleanup(server.close)
+        self.assertTrue(server.port)
+        wanted = tilemaps.OPEN_FILES if hard == resource.RLIM_INFINITY else min(tilemaps.OPEN_FILES, hard)
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_NOFILE), (wanted, hard))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (wanted - 1, hard))
+        tilemaps.allow_more_open_files()
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_NOFILE)[0], wanted)
 
 
 if __name__ == "__main__":
