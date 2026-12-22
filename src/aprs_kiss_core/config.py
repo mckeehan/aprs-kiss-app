@@ -502,9 +502,6 @@ class Config:
         if "groups_opt_in" not in data and out.groups() == ["ALL", "QST", "CQ"]:
             # 2.10.0 read ALL, QST and CQ by default (and saved them): off now, as for a new install
             out.message_groups = ""
-        out.tracker_types, moved = tracker.keep_changed(out.tracker_types)
-        if moved:
-            profiles.move_travel(out, moved)
         return out
 
 

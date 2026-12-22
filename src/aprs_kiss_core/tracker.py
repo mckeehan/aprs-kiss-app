@@ -144,18 +144,6 @@ def free_name(name: str, taken: Iterable[str], start: int = 1) -> str:
     raise AssertionError  # count never ends
 
 
-def keep_changed(text: str) -> tuple[str, dict[str, str]]:
-    """Test builds of this let walk, bike and car themselves be changed: such values become a type of the
-    user's own. The types as stored now, and {"car": "own1"} for the profiles that used the changed one."""
-    types, moved = load_types(text), {}
-    for key, name in (("walk", "On foot"), ("bike", "By bike"), ("car", "By car")):
-        changed = _safe(_raw_types(text).get(key, {}), PROFILES[key])
-        if changed != PROFILES[key]:
-            moved[key] = free_id(types)
-            types[moved[key]] = replace(changed, name=free_name(name, (p.name for p in types.values()), 2), base=key)
-    return dump_types(types), moved
-
-
 def _turn(a: float, b: float) -> float:
     d = abs(a - b) % 360
     return 360 - d if d > 180 else d

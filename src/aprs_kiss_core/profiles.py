@@ -202,17 +202,6 @@ def normalize(conf: Config) -> None:
     conf.profiles = dump(items)
 
 
-def move_travel(conf: Config, moved: dict[str, str]) -> None:
-    """Travel types with another id now ({old: new}): in the plain settings and in every profile."""
-    conf.tracker_profile = moved.get(conf.tracker_profile, conf.tracker_profile)
-    if conf.profiles:
-        items = load(conf)
-        for p in items:
-            if p.get("tracker_profile") in moved:
-                p["tracker_profile"] = moved[p["tracker_profile"]]
-        conf.profiles = dump(items)
-
-
 def switch(conf: Config, index: int) -> Config:
     """A copy of the settings with another profile active: its way of sending starts (the tracker runs
     or stops as it says); an EMERGENCY going on stays on."""

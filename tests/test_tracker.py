@@ -101,26 +101,10 @@ class TravelTypesTest(unittest.TestCase):
         self.assertEqual(Config.from_dict(conf.to_dict()).validate(), conf)
         self.assertEqual(load_types(conf.tracker_types)["own1"].fast_rate, 100)
 
-    def test_a_changed_one_of_the_app_becomes_an_own_type(self):
-        """Test builds let walk, bike and car themselves be changed."""
-        stored = json.dumps({"car": {"fast_rate": 90}, "walk": {"fast_rate": 120}, "bike": {"slow_speed": "x"},
-                             "own1": {"name": "By car 2", "base": "car"}})
-        profiles = json.dumps([{"name": "Ride", "ssid": 9, "symbol": "/>", "tracker_profile": "car"},
-                               {"name": "Walk", "ssid": 7, "symbol": "/[", "tracker_profile": "walk"},
-                               {"name": "Truck", "ssid": 14, "symbol": "/k", "tracker_profile": "own1"}])
-        conf = Config.from_dict({"callsign": "N0CALL", "tracker_types": stored, "profiles": profiles,
-                                 "tracker_profile": "car"})  # not validated: as the app reads its file
-        types = load_types(conf.tracker_types)
-        self.assertEqual({k: types[k] for k in PROFILES}, PROFILES)
-        self.assertEqual(types["own2"], replace(PROFILES["car"], fast_rate=90, name="By car 3", base="car"))
-        self.assertEqual(list(types), ["walk", "bike", "car", "own1", "own2"])  # walk and bike: nothing changed
-        self.assertEqual(conf.tracker_profile, "own2")
-        self.assertEqual([p["tracker_profile"] for p in json.loads(conf.profiles)], ["own2", "walk", "own1"])
-        self.assertEqual(Config.from_dict(conf.to_dict()), conf)
-        self.assertEqual(replace(conf).validate().tracker_types, conf.tracker_types)
-        # without station profiles: the plain setting
-        conf = Config.from_dict({"tracker_types": stored, "tracker_profile": "car"}).validate()
-        self.assertEqual(conf.tracker_profile, "own2")
+    def test_the_apps_own_stay_as_they_are(self):
+        types = load_types(json.dumps({"car": {"fast_rate": 90}, "own1": {"name": "Bus", "base": "car"}}))
+        self.assertEqual(types["car"], PROFILES["car"])
+        self.assertEqual(json.loads(dump_types(types)).keys(), {"own1"})
 
 
 class OwnTravelTypesTest(unittest.TestCase):
