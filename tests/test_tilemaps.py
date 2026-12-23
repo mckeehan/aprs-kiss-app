@@ -192,6 +192,23 @@ class ImportTest(unittest.TestCase):
         remove_map(path, self.maps)
         self.assertFalse(path.exists())
 
+    def test_maps_found_after_the_apps_folder_moved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp, "OLD-ID", "data", "maps"), Path(tmp, "NEW-ID", "data", "maps")
+            (new / "set").mkdir(parents=True)
+            for name in ("a (1).mbtiles", "set/b.map"):
+                (new / name).write_bytes(b"x")
+            elsewhere = Path(tmp, "OLD-ID", "maps", "a (1).mbtiles")  # not the app's own folder
+            paths = [str(p) for p in (old / "set/b.map", old / "a (1).mbtiles", old / "gone.mbtiles", elsewhere)]
+            self.assertEqual(tilemaps.moved_with_app(paths, new),
+                             [str(new / "set/b.map"), str(new / "a (1).mbtiles"), *paths[2:]])
+            # imported again meanwhile: once only
+            self.assertEqual(tilemaps.moved_with_app([paths[1], str(new / "a (1).mbtiles")], new),
+                             [str(new / "a (1).mbtiles")])
+            old.mkdir(parents=True)
+            (old / "a (1).mbtiles").write_bytes(b"x")
+            self.assertEqual(tilemaps.moved_with_app([paths[1]], new), [paths[1]])  # where it was: left alone
+
     def test_zip_with_map_files_is_unpacked(self):
         make_mbtiles(self.dir / "a.mbtiles")
         make_pmtiles(self.dir / "b.pmtiles", {(8, 137, 87): PNG})

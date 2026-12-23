@@ -537,6 +537,26 @@ def import_file(source: str | Path, maps_dir: Path, keep_in_place: bool) -> list
     return [keep(source)]
 
 
+def moved_with_app(paths: list[str], maps_dir: Path) -> list[str]:
+    """The imported maps where they are now. iOS may give the app's data folder another name with an update of the
+    app (…/Application/<another ID>/…/data/maps): the files are there, the saved paths lead to the old one. A map
+    that is not at its path and is in maps_dir under the same name is taken from there; every other path stays."""
+    out = []
+    for path in paths:
+        old = Path(path)
+        if not old.exists():
+            parts = old.parts
+            for i in range(1, len(parts) - 1):
+                if parts[i - 1:i + 1] == (maps_dir.parent.name, maps_dir.name):
+                    now = maps_dir.joinpath(*parts[i + 1:])
+                    if ".." not in parts and now.exists():
+                        path = str(now)
+                        break
+        if path not in out:
+            out.append(path)
+    return out
+
+
 def remove_map(path: str | Path, maps_dir: Path) -> None:
     """Forget a map; delete it only when it lives in the app's own maps folder."""
     path = Path(path)

@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import connection, diskguard, startmode, trails
+from aprs_kiss_core import connection, diskguard, startmode, tilemaps, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme, titlebar, window_place
@@ -186,6 +186,11 @@ class App:
         fixed = profiles.fix_sources(config.to_dict(), self.mobile)
         if fixed != config.to_dict():
             config = Config.from_dict(fixed).validate()
+        maps = await asyncio.to_thread(tilemaps.moved_with_app, config.map_paths, self.folder / "maps")
+        if maps != config.map_paths:  # iOS: another name of the app's folder after an update
+            _LOGGER.info("Offline maps found in the app's folder, moved by the system: %d", len(maps))
+            config.map_files = "\n".join(maps)
+            await self._save_config(config)
         start_tx = False
         if not self.mobile and not shared.engine() and not _STARTED:
             # computers: what runs after the start (Settings › App, or --start MODE for this run only)
