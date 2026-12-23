@@ -55,6 +55,19 @@ class MapListTest(unittest.TestCase):
         kept.keep([])
         self.assertEqual(kept.dump(), "")
 
+    def test_the_apps_folder_renamed_by_an_update(self):
+        old, new = "/x/OLD-ID/data/maps/", "/x/NEW-ID/data/maps/"
+        kept = MapList(hidden={old + "a.mbtiles", A}, names={old + "set/b.map": "Mine"},
+                       order=[old + "set/b.map", A, old + "a.mbtiles", old + "gone.mbtiles"])
+        paths = [new + "a.mbtiles", A, new + "set/b.map"]
+        kept.follow(paths)
+        self.assertEqual(kept.hidden, {new + "a.mbtiles", A})
+        self.assertEqual(kept.names, {new + "set/b.map": "Mine"})
+        self.assertEqual(kept.listed(paths), [new + "set/b.map", A, new + "a.mbtiles"])
+        same = kept.dump()
+        kept.follow(paths)
+        self.assertEqual(kept.dump(), same)
+
     def test_empty_name_is_the_original(self):
         kept = MapList()
         kept.rename(A, "x" * 200)

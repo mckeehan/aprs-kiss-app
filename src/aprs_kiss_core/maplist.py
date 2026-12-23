@@ -51,6 +51,18 @@ class MapList:
         self.names = {p: n for p, n in self.names.items() if p in known}
         self.order = [p for p in self.order if p in known]
 
+    def follow(self, paths: list[str]) -> None:
+        """The maps are at `paths` now: what was kept of one whose folder got another name (iOS, with an update of
+        the app: …/<another ID>/data/maps/file) goes on under its new path."""
+        known = set(paths)
+        now = {tail: p for p in paths if (tail := _in_maps(p))}
+        new = {p: now[_in_maps(p)] for p in (*self.hidden, *self.names, *self.order)
+               if p not in known and _in_maps(p) in now}
+        if new:
+            self.hidden = {new.get(p, p) for p in self.hidden}
+            self.names = {new.get(p, p): n for p, n in self.names.items()}
+            self.order = list(dict.fromkeys(new.get(p, p) for p in self.order))
+
     def show(self, path: str, on: bool) -> None:
         (self.hidden.discard if on else self.hidden.add)(path)
 
@@ -72,6 +84,11 @@ class MapList:
     def move(self, paths: list[str], old: int, new: int) -> None:
         """The map at `old` in the list to `new`."""
         self.order = moved(self.listed(paths), old, new)
+
+
+def _in_maps(path: str) -> str:
+    """The path inside the app's own maps folder (data/maps/set/file: "set/file"); "" for a map kept elsewhere."""
+    return path.replace("\\", "/").partition("/data/maps/")[2]
 
 
 def moved(items: list[str], old: int, new: int) -> list[str]:

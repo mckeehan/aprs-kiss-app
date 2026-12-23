@@ -203,8 +203,11 @@ class App:
             Engine.on_phone = self.mobile  # TAK on the network: to ATAK on this phone, not the multicast group
             self.engine = Engine(config, self.folder)
         if config.map_paths:  # imported offline maps: opened before the map is drawn
+            kept = maplist.MapList.load(config.map_list)
+            kept.follow(config.map_paths)
+            config.map_list = kept.dump()
             failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order,
-                                             maplist.MapList.load(config.map_list).hidden)
+                                             kept.hidden)
             for path, err in failed:
                 _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
         self.sounds = Sounds(self)
