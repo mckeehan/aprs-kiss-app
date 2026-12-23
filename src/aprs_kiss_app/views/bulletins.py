@@ -13,7 +13,6 @@ from aprs_kiss_core import units
 
 from .base import View, ViaPicker, insert_text, message_text, template_menu
 
-KM_CHOICES = (50, 150, 500, 0)  # the board's distance (0 = all); shown in the user's unit
 KIND_COLORS = {"bulletin": ft.Colors.PRIMARY, "group": ft.Colors.TEAL, "announcement": ft.Colors.DEEP_PURPLE,
                "nws": ft.Colors.RED_700}
 # a weather alert's chip by its level (as Xastir colours them); a cancel or a test is grey
@@ -50,7 +49,7 @@ class BulletinsView(View):
                              overflow=ft.TextOverflow.ELLIPSIS)
         self.reach = ft.PopupMenuButton(icon=ft.Icons.TUNE, tooltip=self.t("bln_reach"), items=[
             ft.PopupMenuItem(content=ft.Text(self._reach_text(km)), on_click=lambda _e, km=km: self._set_reach(km))
-            for km in KM_CHOICES])
+            for km in (*(km for km, _label in units.current.reach_choices()), 0)])  # as the map filter's; 0 = all
         # a new bulletin: at the top, by the title (at the bottom it sat on a phone's gesture bar)
         self.new_btn = (ft.IconButton(ft.Icons.ADD, tooltip=self.t("bln_new"), on_click=self._compose,
                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
@@ -108,7 +107,7 @@ class BulletinsView(View):
         if signature == self._signature:
             return
         self._signature = signature
-        km = int(eng.config.bulletin_km or 0)
+        km = units.current.reach_nearest(eng.config.bulletin_km)
         self.title.value = (self.t(self.texts["title_all"]) if not km
                             else self.t(self.texts["title"], dist=units.current.whole(km)))
         controls: list[ft.Control] = []

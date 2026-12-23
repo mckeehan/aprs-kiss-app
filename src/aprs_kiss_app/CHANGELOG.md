@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Bulletins and weather alerts: the same distances as the map filter** – 20, 50 or 100 km, in miles 10, 30 or 60
+  (it was 50, 150 and 500 km, shown as 31, 93 and 311 mi), or all. A distance saved before counts as the nearest of
+  the new ones: 150 and 500 km are now 100 km (60 mi). For alerts from farther away choose all.
+
 ## 2.15.0 – 2026-12-21
 
 The packet terminal of 2.14.0 was tested on the air against a LinBPQ node (#115); from that, and:

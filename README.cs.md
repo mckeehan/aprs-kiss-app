@@ -247,7 +247,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   e-mail (MAILMY) – klepnutím se příkaz vloží do zprávy, odpověď přijde zprávou.
 - **Nástěnka (bulletiny)**: APRS zprávy pro všechny od stanic z okolí – BLN0–9 novinky na pár hodin, BLNA–Z
   oznámení akcí na dny, skupinové bulletiny (BLN1WX) a meteovýstrahy NWS. Zachycené rádiem vždy, z internetu
-  od odesílatelů do 50, 150 nebo 500 km (nebo odkudkoli); opakování se jen počítá, nový text se stejným číslem
+  od odesílatelů do 20, 50 nebo 100 km (nebo odkudkoli); opakování se jen počítá, nový text se stejným číslem
   nahradí starý; červený počet v menu a NOVÉ u nepřečtených. **Vlastní bulletin či oznámení**: číslo (a
   skupina), text a jak dlouho (1–48 h) – aplikace ukáže, co a kolikrát půjde do éteru, a pak ho opakuje sama
   (po 1, 5 a 10 min, pak každých 20 min; oznámení jednou za hodinu), dokud čas nevyprší nebo ho nezastavíte.

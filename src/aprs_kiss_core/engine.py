@@ -57,7 +57,7 @@ from .services import SERVICES
 from .session import CONNECT_ATTEMPTS, CONNECTED, CONNECTING, DISCONNECTED, Session
 from .station import VIA as STATION_VIA
 from . import telemetry
-from . import wl2k
+from . import units, wl2k
 from .wl2k import telnet as wl2k_telnet
 from .geotext import position_to_locator
 from .station import Station, StationConfig, TransmitRefused
@@ -1773,7 +1773,7 @@ class Engine:
         looked up again (the sender's position may have come after its bulletin). A weather alert: how far
         its areas are, when they are known. nws True: only the weather service's alerts (their own screen),
         False: only the rest (the Bulletins screen), None: all."""
-        limit = int(self.config.bulletin_km or 0)
+        limit = units.current.reach_nearest(self.config.bulletin_km)
         out = []
         for e in sorted(self.board.heard, key=lambda e: e.get("time", 0), reverse=True):
             if nws is not None and self.is_alert_entry(e) != nws:

@@ -250,7 +250,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   a tap puts the command in a message, the answer comes back as one.
 - **Bulletins**: APRS messages to everybody from the stations around you – BLN0–9 news for a few hours,
   BLNA–Z announcements kept for days, group bulletins (BLN1WX) and NWS weather alerts. Those heard by radio
-  always, those from the internet when the sender is within 50, 150 or 500 km (or from anywhere); a repeat is
+  always, those from the internet when the sender is within 20, 50 or 100 km (or from anywhere); a repeat is
   only counted, a new text with the same number replaces the old one; a red count in the menu and NEW on the
   unseen ones. **Your own bulletin or announcement**: the number (and a group), the text and how long (1–48 h)
   – the app shows what goes on air and how many times, then repeats it by itself (after 1, 5 and 10 min, then
