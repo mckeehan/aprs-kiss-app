@@ -22,6 +22,9 @@ start following the location only while it is on screen: started again off scree
 iOS suspends the app until it is opened (the trail then has a hole). So on iOS the stream's settings change only
 on screen. As the app leaves the screen it takes the settings for off screen – GPS-class fixes while the tracker
 runs, never the resting ones – and keeps them until it is back.
+
+A phone lying still gets few fixes from iOS or none for hours, also with GPS-class ones asked for; they come again
+once it moves. The last fix is used meanwhile (see _keep_fix).
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ import time
 from typing import TYPE_CHECKING
 
 from aprs_kiss_core import takgate
+from aprs_kiss_core.drivedetect import STANDING_KMH
 from aprs_kiss_core.gps import PushedGps
 from aprs_kiss_core.tracker import Tracker, distance_m
 
@@ -50,7 +54,8 @@ SAVING_METERS = 100  # Wi-Fi-class fixes, one per this many metres moved
 SAVING_LEAD_SECONDS = 45  # GPS-class fixes again this long before a beacon is due
 SAVING_MIN_SECONDS = 180  # beacons closer together: the GPS stays on (switching costs more than it saves)
 MOVING_HOLD_SECONDS = 120  # smart beaconing: GPS-class fixes until this long after the last sign of moving
-KEEP_FIX_SECONDS = 300  # calm or saving and no fix for this long (we have not moved): the last one is still good
+KEEP_FIX_SECONDS = 300  # iOS, no fix for this long while we stand (we have not moved): the last one is still good
+SUSPENDED_SECONDS = 60  # not checked for this long (every few seconds otherwise): iOS had suspended the app
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 GUIDING_SECONDS = 10  # in the background service, the tracker or navigation running: a fix this often
 CALM_SECONDS = 20  # …neither of them: often enough for the map and to notice that you drive
@@ -84,6 +89,8 @@ class PhoneGps:
         self._moving_until = 0.0  # smart beaconing: we seem to be moving until then (GPS-class fixes)
         self._anchor: tuple[float, float, float] | None = None  # saving's first fix: lat, lon, error (m)
         self._pushed_at = 0.0  # when the last fix went to the engine
+        self._checked_at = 0.0  # the last look at the stream (_keep_fix)
+        self._slept = False  # iOS had suspended the app and no fix has come since
         self._leaving = False  # iOS: the app is leaving the screen (inactive): settings for off screen now
         self._waits: tuple[bool, ...] | None = None  # iOS off screen: the settings that wait for the screen
 
@@ -225,16 +232,29 @@ class PhoneGps:
         return saving or (background and not guiding)
 
     def _keep_fix(self) -> None:
-        """A coarse stream (calm or saving) reports only after moving IOS_CALM_METERS or SAVING_METERS, so a
-        quiet one means we are still where the last fix was. It goes to the engine again (standing), or the
-        fix would grow too old for the tracker, a fixed beacon and the map (PHONE_FIX_MAX_AGE)."""
-        if not self._coarse() or not self.last:
+        """A coarse stream (calm or saving) reports only after moving IOS_CALM_METERS or SAVING_METERS, and iOS
+        goes quiet on GPS-class fixes too while the phone lies still: we are still where the last fix was. It
+        goes to the engine again (standing), or the fix would grow too old for the tracker, a fixed beacon and
+        the map (PHONE_FIX_MAX_AGE)."""
+        now = time.time()
+        if self._checked_at and now - self._checked_at > SUSPENDED_SECONDS:
+            self._slept = True  # we may be anywhere by now: until the next fix
+        self._checked_at = now
+        if not self.last or not (self._coarse() or self._lying_still()):
             return
         if time.time() - self._pushed_at >= KEEP_FIX_SECONDS:
             target = self._target()
             if target:
                 self._pushed_at = time.time()
                 target.push(**{**self.last, "speed_ms": None, "course": None})
+
+    def _lying_still(self) -> bool:
+        """iOS, background running with GPS-class fixes: the last fix was a standing one. Quiet after a moving one
+        (a tunnel, a garage), or since iOS had suspended the app, says nothing about where we are."""
+        mode = self._mode_on
+        if not (self.app.ios and mode and mode[0] and mode[1]) or self._slept:
+            return False
+        return (self.last["speed_ms"] or 0) * 3.6 < STANDING_KMH
 
     @property
     def off_screen(self) -> bool:
@@ -376,6 +396,7 @@ class PhoneGps:
             return
         self.last = {"latitude": float(p.latitude), "longitude": float(p.longitude), "altitude_m": p.altitude,
                      "speed_ms": p.speed, "course": p.heading, "accuracy_m": p.accuracy}
+        self._slept = False
         self._moved(self.last)
         target = self._target()
         if target:

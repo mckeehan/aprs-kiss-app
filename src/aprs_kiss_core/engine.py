@@ -1576,12 +1576,12 @@ class Engine:
 
     _tracker_waiting: str | None = None  # what the tracker waits for, as last logged
 
-    def _tracker_wait(self, reason: str | None) -> None:
+    def _tracker_wait(self, reason: str | None, detail: str = "") -> None:
         """The log (INFO) says when the tracker starts waiting for something, and when it stops: once per change,
-        not every tick."""
+        not every tick (detail: only logged, it may differ each time)."""
         if reason != self._tracker_waiting:
             if reason:
-                _LOGGER.info("Tracker waiting: %s", reason)
+                _LOGGER.info("Tracker waiting: %s%s", reason, detail)
             elif self._tracker_waiting:
                 _LOGGER.info("Tracker ready (no longer waiting: %s)", self._tracker_waiting)
             self._tracker_waiting = reason
@@ -1597,9 +1597,9 @@ class Engine:
             if not fix:
                 last = self.gps.fix if self.gps else None
                 age = f" (last fix {time.time() - last.time:.0f} s old)" if last and last.time else " (none yet)"
-                self._tracker_wait(f"a GPS fix{age}")
+                self._tracker_wait("a GPS fix", age)
             else:
-                self._tracker_wait(f"a way to send: transmitting off; {self.is_state()}")
+                self._tracker_wait("a way to send: transmitting off", f"; {self.is_state()}")
             return None  # waits for the GPS, or for transmitting to be switched on
         self._tracker_wait(None)
         self._tracker_settings()

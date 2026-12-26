@@ -627,11 +627,46 @@ class IosCalmKeepsTheFixTest(unittest.TestCase):
         self.assertEqual(len(self.pushed), 1)
         self.assertEqual(self.pushed[0]["latitude"], 50.0)
 
-    def test_not_while_the_gps_reports_all_the_time(self):
+    def tracking(self, speed_ms):
+        """The tracker runs with GPS-class fixes; the last one had this speed."""
         conf = self.app.engine.config
         conf.tracker_on, conf.tracker_accurate = True, True
+        self.pg._push(types.SimpleNamespace(latitude=50.0, longitude=14.0, altitude=None, speed=speed_ms, heading=90.0,
+                                            accuracy=15.0))
+        self.pushed.clear()
+
+    def test_the_tracker_on_and_the_phone_lying_still(self):
+        """iOS sends nothing for hours then, also with GPS-class fixes: the standing position still goes out."""
+        for speed in (0.0, -1.0, None, 0.3):
+            self.tracking(speed)
+            self.quiet_for_a_while()
+            self.assertEqual(self.pg.geo.configuration.distance_filter, 0)
+            self.assertEqual(len(self.pushed), 1, speed)
+            self.assertEqual((self.pushed[0]["speed_ms"], self.pushed[0]["course"]), (None, None))
+        self.pg.check()  # just handed over: not again at once
+        self.assertEqual(len(self.pushed), 1)
+
+    def test_quiet_after_a_moving_fix_is_not_standing(self):
+        self.tracking(15.0)  # into a tunnel
         self.quiet_for_a_while()
-        self.assertEqual(self.pg.geo.configuration.distance_filter, 0)
+        self.assertEqual(self.pushed, [])
+
+    def test_not_after_ios_had_suspended_the_app(self):
+        self.tracking(0.0)
+        self.pg._checked_at = phone_gps.time.time() - phone_gps.SUSPENDED_SECONDS - 1
+        self.quiet_for_a_while()
+        self.pg.check()
+        self.assertEqual(self.pushed, [])  # we may be elsewhere…
+        self.tracking(0.0)  # …until a fix comes
+        self.quiet_for_a_while()
+        self.assertEqual(len(self.pushed), 1)
+
+    def test_not_while_the_location_is_off(self):
+        self.tracking(0.0)
+        self.pg._configure()
+        self.pg._pushed_at = phone_gps.time.time() - phone_gps.KEEP_FIX_SECONDS
+        self.pg.running = False  # after a location error
+        self.pg.check()
         self.assertEqual(self.pushed, [])
 
     def test_not_without_background_or_on_android(self):

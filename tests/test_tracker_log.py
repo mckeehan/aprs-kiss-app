@@ -3,6 +3,7 @@ waits for – once per change, not every tick. A drive with no beacons can then 
 
 import pathlib
 import tempfile
+import time
 import types
 import unittest
 from unittest import mock
@@ -48,6 +49,18 @@ class TrackerLogTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("a way to send: transmitting off; APRS-IS", lines[1])
         self.assertTrue(lines[2].startswith("Tracker ready"), lines[2])
         self.assertTrue(lines[3].startswith("Position sent (tracker: start) by radio: GPS fix"), lines[3])
+
+    async def test_an_old_fix_growing_older_is_logged_once(self):
+        eng = self.engine()
+        eng.set_tracking(True)
+        eng.gps.push(49.75, 13.38)
+        with self.assertLogs(LOGGER, "INFO") as logs:
+            for age in (3600, 3602, 3604):
+                eng.gps.fix.time = time.time() - age
+                await eng.tracker_tick(1000 + age)
+        lines = [r.getMessage() for r in logs.records]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("a GPS fix (last fix 3600 s old)", lines[0])
 
     async def test_over_aprsis_and_a_refusal_with_its_reason(self):
         eng = self.engine(beacon_is=True)

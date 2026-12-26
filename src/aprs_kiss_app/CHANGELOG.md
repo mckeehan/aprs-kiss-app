@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **iPhone, iPad: the tracker goes on while the phone lies still.** iOS may then send no position for hours, also with
+  the GPS asked for; after 10 minutes the tracker waited for one and the standing position did not go out. The last
+  position is now used until the phone moves – not after one taken while moving, nor after iOS had suspended the app.
+- The log says once that the tracker waits for the GPS, not every 2 seconds.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,
