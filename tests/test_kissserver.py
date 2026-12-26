@@ -145,6 +145,8 @@ class EngineKissTest(unittest.IsolatedAsyncioTestCase):
         from aprs_kiss_core.objects_api import ApiError, ObjectsApi
 
         await self.make("full")
+        # connected on our side does not mean the server has listed it yet
+        self.assertTrue(await wait_for(lambda: self.engine.kiss_server.clients))
         api = ObjectsApi(self.engine, "k")
         code, body = await api.handle("GET", "/api/v1/status", None)
         self.assertEqual((code, body["mode"]), (200, "kiss"))
