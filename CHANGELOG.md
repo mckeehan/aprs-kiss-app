@@ -20,6 +20,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Connections in the top bar**: a tap on the *TNC*, *IS* or *GPS* lamp opens the live state of all three, each with
   a switch (at once, and saved; the other two run on) and a cog to its settings. What is not set up yet opens its
   settings instead.
+- **Offline maps: show, hide, rename and arrange them** (*Settings › Offline maps*): an eye for each imported map says
+  whether it is used – a hidden one stays imported, and among the shown ones the most detailed is still on top as
+  before. ⋮ › *Rename…* gives a map a name of your own (the file keeps its name), and maps are dragged by their handles
+  into any order, which is for this list only. With every imported map hidden the basic offline map shows. *Remove* is
+  now in the same ⋮ menu.
 
 ## 2.15.0 – 2026-12-21
 

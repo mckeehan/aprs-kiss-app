@@ -11,8 +11,9 @@ import json
 import logging
 import math
 import pathlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 import flet as ft
 import flet_map as fm
@@ -246,13 +247,18 @@ _custom: list[tuple[str, tilemaps.TileSource]] = []
 _dos: list[aprsdos.DosMap] = []  # APRSdos vector maps (*.MAP): drawn as lines and labels, not served as tiles
 
 
+_hidden: set[str] = set()  # imported maps switched off in Settings › Offline maps: open, but not drawn
+
 _auto_order = [True]  # the most detailed imported map on top (Settings › Offline maps), else the list's order
 
 
-def set_custom_maps(paths: list[str], auto_order: bool = True) -> list[tuple[str, tilemaps.MapError]]:
-    """Open the imported maps (slow for big folders: call from a thread); the ones that failed."""
+def set_custom_maps(paths: list[str], auto_order: bool = True, hidden: Iterable[str] = ()
+                    ) -> list[tuple[str, tilemaps.MapError]]:
+    """Open the imported maps (slow for big folders: call from a thread); the ones that failed. The hidden ones are
+    opened too: Settings says what they are, and showing one again takes no time."""
     global _server
     _auto_order[0] = auto_order
+    set_hidden(hidden)
     failed: list[tuple[str, tilemaps.MapError]] = []
     dos = []
     for path in [p for p in paths if aprsdos.is_dos_map(p)]:
@@ -272,8 +278,20 @@ def set_custom_maps(paths: list[str], auto_order: bool = True) -> list[tuple[str
     return failed + tile_failed
 
 
+def set_hidden(paths: Iterable[str]) -> None:
+    """These of the opened maps are not used for anything on the map."""
+    global _hidden
+    _hidden = {str(Path(p)) for p in paths}
+
+
+def opened_maps() -> dict[str, tilemaps.TileSource | aprsdos.DosMap]:
+    """Every imported map that could be opened, by its path, the hidden ones too."""
+    return {str(m.path): m for m in [*(source for _, source in _custom), *_dos]}
+
+
 def dos_maps() -> list[aprsdos.DosMap]:
-    return list(_dos)
+    """The APRSdos maps to draw."""
+    return [m for m in _dos if str(m.path) not in _hidden]
 
 
 class DosLayers:
@@ -313,7 +331,8 @@ class DosLayers:
 
 
 def custom_maps() -> list[tuple[str, tilemaps.TileSource]]:
-    return list(_custom)
+    """The imported tile maps to draw (url, map), in the order they are drawn when that is not automatic."""
+    return [(url, source) for url, source in _custom if str(source.path) not in _hidden]
 
 
 TILE_ERRORS_LOGGED = 20  # for each map: enough to see why, without filling the log

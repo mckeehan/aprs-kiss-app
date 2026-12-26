@@ -135,6 +135,7 @@ class Config:
     map_trails: bool = False  # the map draws where each moving station went, in the last map_trail_min minutes
     map_trail_min: int = 30  # how far back the trails go: 15 min … 24 h (the map's trails button)
     map_files: str = ""  # imported offline maps (MBTiles, PMTiles, …), one path per line
+    map_list: str = ""  # the imported maps hidden, renamed or put in another order in Settings (JSON, maplist.MapList)
     map_imported: bool = True  # offline: the imported map (when there is one) over the bundled one
     map_auto_order: bool = True  # imported maps: the most detailed on top; off: the order of the list (first on top)
     map_dos_retro: bool = False  # imported APRSdos maps drawn as APRSdos did: on black, nothing else under them
