@@ -372,7 +372,7 @@ v několika velikostech (s časem přenosu každé), ostatní soubory zabalené 
 
 Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; skrýt opakované
 kopie (stejný rámec z více digipeaterů do 30 s), vysílání uzlů NODES, BEACON a ID a potvrzovací rámce spojení
-(RR, RNR, REJ). TAK a NET/ROM rámce (seznamy
+(RR, RNR, REJ); se zdrojem ADS-B ukázat nebo skrýt letadla (tlačítko s letadlem; Nastavení › Letadla ADS-B). TAK a NET/ROM rámce (seznamy
 tras uzlů, síťové pakety) jsou dekódované.
 
 **Hledání** (lupa): zobrazí se jen odpovídající řádky, i ty nově příchozí; vymazáním pole (nebo ✕) se zase ukáže
@@ -749,6 +749,71 @@ Pro režim TAK (obrazovka TAK, TAK přes rádio):
 - **Ukazovat uživatele TAK ze sítě na mapě**.
 - **Kreslit stanice našimi ikonami APRS**: nejdřív *Uložit balíček ikon pro TAK* a ZIP naimportuj do ATAK (Import ›
   Local SD) nebo ho přetáhni na mapu WinTAK.
+
+## Nastavení › Letadla ADS-B
+
+Letadla kolem tebe na mapě, z ADS-B. Jen se zobrazují: nikdy se nevysílají, neposílají do APRS-IS a nejsou v seznamu
+stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na obrazovce (ne na pozadí).
+
+- **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
+  zdroj odpovídá: oranžová tečka s *připojuji…*, dokud se čeká na odpověď, pak zelená s *připojeno*, kolik letadel a
+  odkud (adresa přijímače, která odpověděla), nebo oranžová s *nepřipojeno*, důvodem a kdy přijde další pokus. Ptá se
+  i tehdy, když je otevřené Nastavení; po uložení jiného zdroje, adresy nebo klíče hned znovu.
+- **Vlastní přijímač**: program, který dekóduje ADS-B z RTL-SDR – readsb, dump1090-fa, tar1090, PiAware nebo obraz
+  pro feedery. Napiš jeho **adresu** ve tvé síti: `raspberrypi.local`, `192.168.1.20:8080`, `http://host/tar1090`
+  nebo celou adresu jeho `aircraft.json`. Když zadáš jen počítač, aplikace zkusí obvyklá místa (`/tar1090/data/`,
+  `/skyaware/data/`, `/dump1090-fa/data/`, `/dump1090/data/`, `/data/`, `/data.json`). Na stanici na Raspberry Pi se stickem ve
+  stejném Pi nainstaluj readsb a použij `localhost`. Ptá se každé 2 sekundy.
+  Funguje i původní dump1090 (od antireze, je i v EmComm Tools): zadej jeho počítač a port HTTP, třeba
+  `etc-laptop.local:1090` (EmComm Tools ho spouští s `--net-http-port 1090`); aplikace si najde jeho `/data.json`.
+  Tahle verze neposílá squawk, takže nouzové kódy z ní zvýraznit nejde.
+- **Zvenku, mimo tvou síť**: dej přijímač za webový server (například Apache nebo nginx jako reverzní proxy s HTTPS)
+  a napiš celou adresu, třeba `https://adsb.example.org/adsb/data.json`. Když proxy chce heslo (basic authentication),
+  napiš ho obvyklým způsobem do adresy: `https://user:password@adsb.example.org/adsb/data.json`. V hesle piš `/` jako
+  `%2F`, `#` jako `%23`, `?` jako `%3F` a `%` jako `%25`. Heslo zůstává v tomto zařízení a posílá se jen na tu adresu
+  (ne při přesměrování na jiný server) a stav pod *Letadla z* ho neukazuje; použij `https://`, ať po internetu nejde
+  čitelně.
+- **Letadla z USA** (z jakéhokoli zdroje): registrace (N-číslo) se dopočítá z adresy letadla a výrobce, model a druh
+  (vrtulník, kluzák, balon) se vezmou z kopie leteckého rejstříku FAA, která je součástí aplikace (nic se nestahuje;
+  jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.
+  Letadla odjinud ukazují, co pošle jejich zdroj.
+- **airplanes.live**: data o letadlech z internetu pro osobní, nekomerční použití (viz jejich podmínky). Potřebuje
+  tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
+  zařízení a posílá se jen na airplanes.live. Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund.
+- **ADS-B Exchange**: jejich Community API přes RapidAPI s tvým vlastním **klíčem RapidAPI** (asi 10 $ měsíčně za
+  10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když je mapa na obrazovce, takže 10 000
+  dotazů vydrží asi 28 hodin mapy. Klíč zůstává v tomto zařízení a posílá se jen na adresu ADS-B Exchange v RapidAPI.
+
+Když služba řekne, ať počkáme (moc dotazů, vyčerpané dotazy na měsíc), aplikace počká, jak dlouho řekne (nejvýš
+hodinu), a pak se zeptá znovu. OpenSky Network v nabídce není: jejich podmínky chtějí pro použití API v aplikaci
+písemnou licenci.
+
+Na mapě (v menu mapy je ukáže nebo skryje **Letadla (ADS-B)**): letadlo, vrtulník nebo kluzák natočený ve směru letu
+(balon svisle), podle kategorie nebo typu, které ADS-B posílá (původní dump1090 neposílá ani jedno: samá letadla), barva
+podle výšky
+(oranžová nízko, přes žlutou, zelenou, tyrkysovou a modrou po fialovou a růžovou vysoko; šedá na zemi; pruh dole
+na mapě ukazuje, jaká barva je jaká výška), s číslem letu (nebo registrací) a řádkem s
+výškou a rychlostí (↑ stoupá, ↓ klesá; co na něm bude, vybereš v **Popiscích letadel** v této části: výška, rychlost,
+kurz, registrace, typ nebo model, squawk, před jakou dobou slyšeno) a 5minutovou stopou obarvenou podle výšky, ve které tudy letělo (**Ocásky letadel** v menu mapy stopy vypnou). Neslyšené 30 sekund: vybledne; 2 minuty: zmizí. Se
+squawkem **7500** (únos), **7600** (porucha rádia) nebo **7700** (nouze): červené, nikdy nevybledne. Klepnutím se
+ukážou podrobnosti a odkaz na mapu dané služby. Kreslí se nejvýš 200 letadel (na telefonu 60), nejbližší středu mapy.
+
+Letadlo, které vysílá i APRS, se ukáže jako jeho stanice APRS, ne dvakrát: značka OGN/FLARM (FLR…, ICA…, OGN…) s
+jeho adresou ICAO, nebo značka stejná jako číslo letu či registrace, když má ta stanice symbol letadla nebo balonu,
+SSID -11, nebo je do 20 km od něj.
+
+**Ostatní › Letadla** je vypíše jako seznam Stanic: obrázek natočený a obarvený jako na mapě, číslo letu (nebo
+registrace), vzdálenost a směr, výška, rychlost, kurz, registrace, squawk a model, před jakou dobou slyšeno. Nouzový
+squawk je vždy nahoře; řadit lze podle času, vzdálenosti nebo jména, hledat podle čísla letu, registrace, adresy, typu
+nebo squawku. Klepnutím se letadlo ukáže na mapě s podrobnostmi. Letadlo slyšené i jako stanice APRS to řekne (APRS
+N0CALL-11). Položka je v menu, jen když je zvolený zdroj.
+
+Ukazuje je i **Monitor**, vlastní barvou: `[ADS-B] 4B1234 SWR123 · HB-JXA · A320 · FL350 · 450 kt · 270° ·
+47.12345,8.12345 · 1000` (adresa, let, registrace, typ, výška, rychlost, kurz, poloha, squawk), řádek, když se letadlo
+poprvé ozve, a pak nejvýš každých 30 s (s nouzovým squawkem každých 5 s). Tlačítko s letadlem v Monitoru je skryje.
+Jsou uložené zvlášť od rámců, takže ani spousta letadel rámce z Monitoru nevytlačí.
+
+Letadla se stahují, když je na obrazovce mapa, Ostatní › Letadla, Nastavení nebo Monitor (se zapnutým tlačítkem letadla).
 
 ## Nastavení › VARA · Data2G
 

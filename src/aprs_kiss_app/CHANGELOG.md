@@ -37,6 +37,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   station profile's *I travel* list offers it. Values that would crowd the channel or go against each other are refused
   with the reason.
 - **The floating Save in Settings** also shows for changes in a station profile added since Settings was opened.
+- **ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor: shown only, never transmitted nor sent to
+  APRS-IS, and off until a source is chosen in *Settings › ADS-B aircraft*. From your own receiver (readsb,
+  dump1090-fa, tar1090, PiAware, the original dump1090 of EmComm Tools; also behind a password), or from
+  airplanes.live or ADS-B Exchange with your own key. Coloured by altitude, with a tag and a 5-minute trail;
+  emergency squawks in red. US aircraft get their registration, make and model from a copy of the FAA's registry in
+  the app. An aircraft that also sends APRS is drawn once, as its station. Guide: docs/ADSB.md.
 
 ## 2.15.0 – 2026-12-21
 

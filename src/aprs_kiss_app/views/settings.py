@@ -15,7 +15,7 @@ from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core import aprsfi, objects_api
+from aprs_kiss_core import adsb, aprsfi, objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, maptags, pirecover, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM
 from aprs_kiss_core.aprsis import licence_confirmed
@@ -29,6 +29,7 @@ from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbol_picker import SymbolPicker
 from ..symbols import symbol_info
 from ..travel_ui import TravelSection
+from .aircraft import adsb_waiting
 from .base import View, edit_templates, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
@@ -459,6 +460,44 @@ class SettingsView(View):
         default = takgate.targets("", self.app.mobile)[0]
         self.tak_net_targets = ft.TextField(label=t("tak_net_targets"), value=c.tak_net_targets, width=440,
                                             hint_text=f"{default[0]}:{default[1]}")
+        # ADS-B aircraft on the map: the own receiver (readsb, dump1090…), airplanes.live or ADS-B Exchange; shown only
+        self.adsb_source = ft.Dropdown(label=t("adsb_source"), value=c.adsb_source, width=440,
+                                       on_select=self._adsb_changed,
+                                       options=[ft.DropdownOption(key="off", text=t("map_trails_off")),
+                                                ft.DropdownOption(key="local", text=t("adsb_local")),
+                                                ft.DropdownOption(key="airplanes_live", text=t("adsb_online")),
+                                                ft.DropdownOption(key="adsbexchange", text=t("adsb_adsbx"))])
+        self.adsb_receiver = ft.TextField(label=t("adsb_receiver"), value=c.adsb_receiver, width=440,
+                                          hint_text="http://raspberrypi.local/tar1090",
+                                          autocorrect=False, enable_suggestions=False)
+        self.adsb_receiver_hint = ft.Text(t("adsb_receiver_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.adsb_login_hint = ft.Text(t("adsb_login_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.adsb_radius = ft.Dropdown(label=t("adsb_radius"), width=440,
+                                       value=str(min(adsb.RADIUS_CHOICES_KM, key=lambda k: abs(k - c.adsb_radius_km))),
+                                       options=[ft.DropdownOption(key=str(km), text=units.current.whole(km))
+                                                for km in adsb.RADIUS_CHOICES_KM])
+        self.adsb_key = ft.TextField(label=t("adsb_key"), value=c.adsb_key, width=440, password=True,
+                                     can_reveal_password=True)
+        self.adsb_key_hint = ft.Text(t("adsb_key_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.adsb_adsbx_key = ft.TextField(label=t("adsb_adsbx_key"), value=c.adsb_adsbx_key, width=440,
+                                           password=True, can_reveal_password=True)
+        self.adsb_adsbx_hint = ft.Text(t("adsb_adsbx_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        # where to get a key and the service's terms: the chosen service's (_adsb_changed)
+        on = adsb.tag_fields(c.adsb_tag_fields)  # the aircraft's tags, like the stations' (Map › Station tags)
+        self.adsb_tags_title = ft.Text(t("adsb_tags_title"), weight=ft.FontWeight.BOLD)
+        self.adsb_tags = {key: ft.Checkbox(label=label, value=key in on) for key, label in (
+            ("altitude", t("st_altitude")), ("speed", t("st_speed")), ("track", t("st_course")),
+            ("reg", t("adsb_tag_reg")), ("type", t("adsb_tag_type")), ("squawk", "Squawk"), ("age", t("adsb_tag_age")))}
+        self.adsb_tags_hint = ft.Text(t("adsb_tags_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.adsb_key_link = ft.TextButton(icon=ft.Icons.OPEN_IN_NEW)
+        self.adsb_terms_link = ft.TextButton(icon=ft.Icons.OPEN_IN_NEW)
+        self.adsb_terms = ft.Row([self.adsb_key_link, self.adsb_terms_link], wrap=True)
+        # how the saved source answers now, like the TNC's state (asked while Settings is on screen too)
+        self.adsb_state = ft.Text(size=13, selectable=True, expand=True)
+        self.adsb_state_icon = ft.Icon(ft.Icons.CIRCLE, size=12)
+        self.adsb_state_row = ft.Row([self.adsb_state_icon, self.adsb_state], spacing=8,
+                                     vertical_alignment=ft.CrossAxisAlignment.START, visible=False)
+        self._adsb_changed(update=False)
         # profiles: as many as wanted, each folded in a block of its own (the active one open, the others show
         # their name); "Add a profile" adds one, each can be made the active one or removed (on Save)
         self._prof_base = profiles.split_call(c.callsign)[0]
@@ -810,6 +849,12 @@ class SettingsView(View):
                          ft.Row([ft.OutlinedButton(t("tak_iconset_save"), icon=ft.Icons.DOWNLOAD,
                                                    on_click=self._save_tak_iconset)]),
                          ft.Text(t("tak_iconset_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
+                _section(t("adsb_section"), ft.Icons.FLIGHT,
+                         ft.Text(t("adsb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.adsb_source, self.adsb_state_row, self.adsb_receiver, self.adsb_receiver_hint,
+                         self.adsb_login_hint, self.adsb_key, self.adsb_key_hint,
+                         self.adsb_adsbx_key, self.adsb_adsbx_hint, self.adsb_radius, self.adsb_terms,
+                         self.adsb_tags_title, *self.adsb_tags.values(), self.adsb_tags_hint),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
                 *([] if self.app.mobile else [_section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
                          ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -1310,6 +1355,24 @@ class SettingsView(View):
         self.tune_btn.disabled = not connected
         self.tune_btn.tooltip = None if connected else self.t("radio_freq_need_tnc")
 
+    def _show_adsb(self) -> None:
+        """How the aircraft source (as saved) answers, as the TNC's line: connecting while it is asked, then how it
+        ended – connected with how many aircraft and from where, or why not and when the next try comes. Asking
+        goes on while this is on screen, as on the map."""
+        self.engine.adsb_check()
+        st = self.engine.adsb_status()
+        self.adsb_state_row.visible = st is not None
+        if st is None:
+            return
+        if st["connected"]:
+            where = f" · {st['where']}" if st["where"] else ""
+            text = f"{self.t('connected')} · {self.t('adsb_count', n=st['aircraft'])}{where}"
+            color = ft.Colors.GREEN
+        else:
+            text, color = adsb_waiting(self.t, st), ft.Colors.ORANGE
+        self.adsb_state.value = f"ADS-B: {text}"
+        self.adsb_state_icon.color = color
+
     def _tnc_enabled_changed(self, _e=None, update: bool = True) -> None:
         on = bool(self.tnc_enabled.value)
         for control in (self.connection, self.tcp_row, self.serial_row, self.init_box, self.dw_box, self.timing_box):
@@ -1486,6 +1549,7 @@ class SettingsView(View):
         self._sync_tactical()
         self._show_gps_now()
         self._show_tnc()
+        self._show_adsb()
         s = self.engine.status().get("aprsis")
         if not s:
             self.is_state.value = ""
@@ -2124,6 +2188,10 @@ class SettingsView(View):
             "tak_role": self.tak_role.value or "Team Member", "tak_interval_min": self.tak_interval.value or "0",
             "tak_uvcore": bool(self.tak_uvcore.value),
             "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
+            "adsb_source": self.adsb_source.value or "off", "adsb_receiver": (self.adsb_receiver.value or "").strip(),
+            "adsb_radius_km": self.adsb_radius.value or "100", "adsb_key": (self.adsb_key.value or "").strip(),
+            "adsb_adsbx_key": (self.adsb_adsbx_key.value or "").strip(),
+            "adsb_tag_fields": adsb.tag_joined({k for k, box in self.adsb_tags.items() if box.value}),
             "tak_net_in": bool(self.tak_net_in.value), "tak_net_icons": bool(self.tak_net_icons.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
@@ -2244,6 +2312,26 @@ class SettingsView(View):
             return typed != saved
         except (ValueError, TypeError):
             return True  # something typed that cannot even be read: certainly a change
+
+    def _adsb_changed(self, _e=None, update: bool = True) -> None:
+        """Only the fields of the chosen ADS-B source; the links go to that service's key page and terms."""
+        t = self.t
+        source = self.adsb_source.value or "off"
+        self.adsb_receiver.visible = self.adsb_receiver_hint.visible = source == "local"
+        self.adsb_login_hint.visible = source == "local"
+        self.adsb_key.visible = self.adsb_key_hint.visible = source == "airplanes_live"
+        self.adsb_adsbx_key.visible = self.adsb_adsbx_hint.visible = source == "adsbexchange"
+        self.adsb_radius.visible = self.adsb_terms.visible = source in adsb.ONLINE
+        for control in (self.adsb_tags_title, self.adsb_tags_hint, *self.adsb_tags.values()):
+            control.visible = source != "off"
+        if source in adsb.ONLINE:
+            site = adsb.SITES[source]
+            docs, terms = ((adsb.ADSBX_DOCS, adsb.ADSBX_TERMS) if source == "adsbexchange"
+                           else (adsb.AIRPLANES_LIVE_DOCS, adsb.AIRPLANES_LIVE_TERMS))
+            self.adsb_key_link.content, self.adsb_key_link.url = t("adsb_key_get", site=site), docs
+            self.adsb_terms_link.content, self.adsb_terms_link.url = t("adsb_terms", site=site), terms
+        if update:
+            self.app.update_shown()
 
     async def _save(self, _e) -> bool:
         """Check and apply the form; True when it was saved."""

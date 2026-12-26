@@ -5,6 +5,7 @@ nothing about any user interface: everything that happens is announced to the
 listeners added with `add_listener(callback)` as `callback(kind, data)`:
 
     "monitor"       {"line": str}                   one frame, TNC style
+    "adsb_line"     {"line": str}                   an ADS-B aircraft for the frame monitor ([ADS-B])
     "terminal"      {"entry": {...}}                text of a connected session
     "state"         {"remote": str, "state": str}   a session changed state
     "bell"          {"remote": str}                 the other side of a connected link sent :BELL
@@ -32,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from . import aprs as aprs_build
-from . import aprsfi
+from . import adsb, aprsfi
 from . import direwolf
 from . import tactical
 from . import kissserver, lastheard, locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
@@ -166,6 +167,9 @@ class Engine:
         self.monitor: deque[str] = deque(maxlen=MONITOR_LINES)
         self.packet_log = packetlog.PacketLog()  # the raw frames, for the packet log (hex) and a capture file
         self.monitor_rf: deque[str] = deque(maxlen=MONITOR_LINES)  # the same without APRS-IS lines
+        # the ADS-B aircraft's lines, kept apart so a sky full of them never pushes the frames out (merged on screen)
+        self.monitor_adsb: deque[str] = deque(maxlen=MONITOR_LINES)
+        self._adsb_logged: dict[str, float] = {}  # aircraft → when its last monitor line was written
         self.terminal: deque[dict[str, Any]] = deque(maxlen=TERMINAL_LINES)
         self.chat: deque[dict[str, Any]] = deque(maxlen=CHAT_LINES)
         # #APRSThursday: the HOTG group's traffic and ANSRVR's answers, kept out of the inbox.
@@ -243,6 +247,9 @@ class Engine:
         self._uvcore_parts = uvcore.Reassembler()  # CoT in fragments from UV-CORE
         self._uvcore_pinged = 0.0  # when we last answered a UV-CORE ping (one answer a minute at most)
         self._tak_task: asyncio.Task | None = None
+        # ADS-B aircraft for the map (adsb.py): asked for only while a map is on screen, never sent anywhere
+        self.adsb = adsb.Aircraft()
+        self._adsb_task: asyncio.Task | None = None
         self.gps_error = ""
         self._gps_shown: tuple | None = None
         self._bbs_task: asyncio.Task | None = None
@@ -984,6 +991,9 @@ class Engine:
         tx = self.station.tx_enabled and config.configured
         heard = self.station.heard
         await self.stop()
+        asked = ("adsb_source", "adsb_receiver", "adsb_key", "adsb_adsbx_key")
+        if any(getattr(config, k) != getattr(self.config, k) for k in asked):
+            self.adsb.clear()  # another source, address or key: not the old one's answer (or error) any more
         self.config = config
         self._build(tx_enabled=tx)
         self.station.heard = heard  # the stations heard stay on the map and in the list
@@ -1082,6 +1092,109 @@ class Engine:
         loop = asyncio.get_running_loop()
         self._save_handle = loop.call_later(SAVE_DELAY, lambda: self._spawn(self.save()))
 
+    # ─── ADS-B aircraft (map only) ─────────────────────────────────────────
+
+    def adsb_want(self, lat: float, lon: float) -> None:
+        """The map is on screen around this point and wants aircraft: asking starts (or goes on). It stops by
+        itself IDLE_SECONDS after the map last asked (another screen, the app in the background)."""
+        if self.config.adsb_source == "off" or not self.running:
+            return
+        self.adsb.want(lat, lon)
+        if self._adsb_task is None or self._adsb_task.done():
+            self._adsb_task = asyncio.get_running_loop().create_task(self._adsb_loop(), name="aprs_kiss_adsb")
+            self._tasks.add(self._adsb_task)
+            self._adsb_task.add_done_callback(self._tasks.discard)
+
+    def adsb_check(self) -> None:
+        """Settings is on screen: ask the chosen source as the map would (around the map's last middle, else where
+        we are), so its state shows there while it is being set up."""
+        where = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
+        self.adsb_want(*where)
+
+    def adsb_status(self) -> dict[str, Any] | None:
+        """How the aircraft source (as saved) answers: None while it is off. `connecting`: asked and not answered
+        yet (asking again while connected is not said); `error`: how the last try ended, `retry_in`: seconds to
+        the next one."""
+        source = self.config.adsb_source
+        if source == "off":
+            return None
+        fresh = self.adsb.updated and time.time() - self.adsb.updated < max(30.0, 3 * adsb.interval(source))
+        connected = bool(fresh) and not self.adsb.error
+        return {"source": source, "error": self.adsb.error, "connected": connected,
+                "connecting": not connected and (self.adsb.trying or not self.adsb.error),
+                "retry_in": self.adsb.retry_in(),
+                "aircraft": len(self.adsb.aircraft),
+                "where": self.adsb.local_url if source == "local" else adsb.SITES.get(source, source)}
+
+    def _adsb_monitor(self, found: list[dict[str, Any]]) -> None:
+        """The aircraft for the frame monitor: a line when one is first heard, then at most every
+        adsb.MONITOR_SECONDS while it keeps sending (an emergency squawk at once)."""
+        logged = self._adsb_logged
+        for ac in found:
+            before = logged.get(ac["hex"])
+            every = 5 if adsb.emergency(ac) else adsb.MONITOR_SECONDS
+            if before is not None and ac["time"] - before < every:
+                continue
+            logged[ac["hex"]] = ac["time"]
+            entry = f"{time.strftime('%H:%M:%S')} << {adsb.monitor_line(ac)}"
+            self.monitor_adsb.append(entry)
+            self._emit("adsb_line", {"line": entry})
+        for hexid in [h for h in logged if h not in self.adsb.aircraft]:
+            del logged[hexid]
+
+    async def _adsb_loop(self) -> None:
+        agent = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
+        failures = 0
+        source = ""
+        hold_until = 0.0  # the service asked us to wait (429) until then (monotonic)
+        while self.running and self.adsb.wanted():
+            conf = self.config
+            if conf.adsb_source != source:  # another source chosen: the old one's aircraft go
+                if source:
+                    self.adsb.clear()
+                source, hold_until, failures = conf.adsb_source, 0.0, 0
+            if source == "off":
+                self.adsb.clear()
+                break
+            if time.monotonic() < hold_until:
+                await asyncio.sleep(1)  # waiting as asked; a change of source is noticed within a second
+                continue
+            self.adsb.trying, self.adsb.next_try_at = True, None
+            if self.adsb_status()["connecting"]:
+                self._emit("adsb")  # shown while the answer is awaited (up to adsb.TIMEOUT)
+            try:
+                lat, lon = self.adsb.wanted_where or self.my_position() or (0.0, 0.0)
+                if source == "local":
+                    payload, self.adsb.local_url = await asyncio.to_thread(
+                        adsb.fetch_local, conf.adsb_receiver, agent, self.adsb.local_url)
+                elif source == "adsbexchange":
+                    payload = await asyncio.to_thread(adsb.fetch_adsbx, lat, lon, conf.adsb_radius_km, agent,
+                                                      conf.adsb_adsbx_key)
+                else:
+                    payload = await asyncio.to_thread(adsb.fetch_online, lat, lon, conf.adsb_radius_km, agent,
+                                                      conf.adsb_key)
+                now = time.time()
+                found = adsb.parse(payload, now)
+                if conf.adsb_source == source:  # not changed while asking
+                    self.adsb.update(found, now)
+                    self._adsb_monitor(found)
+                failures = 0
+            except adsb.AdsbError as err:
+                failures = min(failures + 1, 6)
+                if self.adsb.error != str(err):
+                    _LOGGER.info("ADS-B (%s): %s", source, err)
+                self.adsb.error = str(err)
+                self.adsb.expire(time.time())
+                if err.retry_after:
+                    hold_until = time.monotonic() + err.retry_after
+            finally:
+                self.adsb.trying = False
+            pause = adsb.interval(source) * (2 ** max(0, failures - 1))  # failing: less and less often (at most 32×)
+            if failures:
+                self.adsb.next_try_at = time.time() + max(pause, hold_until - time.monotonic())
+            self._emit("adsb")
+            await asyncio.sleep(pause)
+
     def _spawn(self, coro) -> None:
         task = asyncio.get_running_loop().create_task(coro)
         self._tasks.add(task)
@@ -1142,6 +1255,7 @@ class Engine:
             "takgate": {"sent": self.takgate.sent_count, "heard": self.takgate.heard_count,
                         "error": self.takgate.last_error} if self.takgate else None,
             "kiss_server": self.kiss_server.status() if self.kiss_server else None,
+            "adsb": self.adsb_status(),
             "vara": {"link": self.vara.link_up, "error": self.vara.last_error, "state": self.vara.state,
                      "ptt": self.vara.ptt, "busy": self.vara.busy} if self.vara else None,
         }
