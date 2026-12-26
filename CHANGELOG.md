@@ -15,6 +15,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Bulletins and weather alerts: the same distances as the map filter** – 20, 50 or 100 km, in miles 10, 30 or 60
   (it was 50, 150 and 500 km, shown as 31, 93 and 311 mi), or all. A distance saved before counts as the nearest of
   the new ones: 150 and 500 km are now 100 km (60 mi). For alerts from farther away choose all.
+- **Imported offline maps after an update of the app on an iPhone or iPad**: iOS may give the app's folder another
+  name with an update, and the maps, still there, were listed as unreadable. The app now finds them again by itself.
 
 ## 2.15.0 – 2026-12-21
 
