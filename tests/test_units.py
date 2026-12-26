@@ -30,6 +30,10 @@ class UnitsTest(unittest.TestCase):
         self.assertEqual(u.reach_choices(), ((16, "10"), (48, "30"), (97, "60")))
         self.assertAlmostEqual(u.to_km(u.from_km(50)), 50)
 
+    def test_reach_nearest(self):
+        self.assertEqual([Units("km").reach_nearest(km) for km in (0, 20, 48, 150, 500)], [0, 20, 50, 100, 100])
+        self.assertEqual([Units("mi").reach_nearest(km) for km in (0, 16, 50, 150, 500)], [0, 16, 48, 97, 97])
+
     def test_rain(self):
         self.assertEqual(Units("km").rain(2.54), "2.5 mm")
         self.assertEqual(Units("km", comma=True).rain(2.54), "2,5 mm")

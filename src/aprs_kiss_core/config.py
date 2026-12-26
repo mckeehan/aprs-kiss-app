@@ -151,7 +151,7 @@ class Config:
     position_ambiguity: int = 0  # privacy: our position less exact (0 exact; 1 ≈ 200 m, 2 ≈ 2 km, 3 ≈ 20 km, 4 ≈ 110 km)
     send_motion: bool = True  # privacy: speed and course go out with the position
     send_altitude: bool = True  # privacy: the altitude goes out with the position
-    bulletin_km: int = 150  # the Bulletins screen: bulletins from stations this far (0 = all); heard by radio always
+    bulletin_km: int = 100  # the Bulletins screen: bulletins from stations this far (0 = all); heard by radio always
     # APRS OTA log to online logbooks: the QRZ logbook's access key; the eQSL.cc login (user empty: the callsign)
     qrz_key: str = ""
     eqsl_user: str = ""

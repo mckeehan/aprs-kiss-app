@@ -205,6 +205,19 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([round(e["km"]) for e in near.bulletins_shown()], [11])
             self.assertEqual(far.bulletins_shown(), [])  # beyond 50 km
 
+    async def test_an_older_distance_is_the_nearest_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            areas_file(folder / nwsareas.CACHE_NAME)
+            engine = self.engine(folder, (35.4, -86.8))  # 122 km north of the area
+            self.alert(engine)
+            await asyncio.sleep(0.1)
+            self.assertEqual(engine.bulletins_shown(), [])
+            engine.config.bulletin_km = 150  # saved by an older version: now 100 km, as the title says
+            self.assertEqual(engine.bulletins_shown(), [])
+            engine.config.bulletin_km = 0
+            self.assertEqual([round(e["km"]) for e in engine.bulletins_shown()], [122])
+
     async def test_alert_of_areas_not_known_kept_within_distance(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = pathlib.Path(tmp)
