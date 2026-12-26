@@ -31,6 +31,7 @@ TEXTS = {
     "app_title": "APRS & Packet",
     "map": "Karta", "messages": "Poruke", "stations": "Stanice", "terminal": "Terminal",
     "chat": "Chat", "monitor": "Monitor", "settings": "Postavke",
+    "links_title": "Veze", "links_gps_fixed": "Isključen – koristi se upisani položaj", "links_gps_none": "Isključen – nema položaja", "links_setup": "Još nije postavljeno: ovdje odaberi port ili uređaj pa spremi.",
     "tnc": "TNC", "connected": "povezano", "disconnected": "nije povezano",
     "transmit": "Odašiljanje", "tx_on": "Odašiljanje je UKLJUČENO", "tx_off": "Odašiljanje je isključeno (samo prijem)",
     "tx_refused": "Nije poslano: odašiljanje je isključeno",

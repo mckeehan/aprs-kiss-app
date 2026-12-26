@@ -109,6 +109,7 @@ TEXTS = {
     'chat': "聊天",
     'monitor': "监视器",
     'settings': "设置",
+    "links_title": "连接", "links_gps_fixed": "关闭 – 使用输入的位置", "links_gps_none": "关闭 – 无位置", "links_setup": "尚未设置：请在此选择端口或设备，然后保存。",
     'tnc': "TNC",
     'connected': "已连接",
     'disconnected': "未连接",

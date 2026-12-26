@@ -33,8 +33,13 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
   **komentáře k poloze**, kolik se ho vejde.
   Klepnutím se přepne profil (každý s vlastním názvem, SSID, ikonou, komentářem a trackerem) – od té chvíle jde
   všechno pod vybraným; *Upravit profily* tam otevře Nastavení › Stanice.
-- **Kontrolky TNC, IS, GPS** svítí zeleně, když fungují. Klepnutí (na počítači najetí myší) řekne jejich stav.
-  IS na vteřinu zčervená, když něco odchází na internet.
+- **Kontrolky TNC, IS, GPS** svítí zeleně, když fungují; vypnuté IS a GPS se nezobrazují. IS na vteřinu zčervená,
+  když něco odchází na internet. Na počítači řekne jejich stav najetí myší. **Klepnutí na kteroukoli** otevře
+  *Spojení*: stav všech tří, u každého **přepínač** – platí hned a uloží se – a **⚙** do jeho nastavení. Co ještě
+  není nastavené (věta o licenci pro APRS-IS, port TNC nebo GPS), místo toho otevře nastavení: doplň a ulož.
+  Ostatní spojení běží dál; otevřené paketové spojení ukončí jen vypnutí TNC.
+  Přepínač GPS platí pro aktivní profil: když je vypnutá, použije se zadaná poloha (není-li žádná, poloha chybí),
+  a po zapnutí je to stejná GPS jako předtím.
 - **Tlačítko polohy**: **klepnutí rovnou pošle polohu** (rádiem, když je zapnuté vysílání, internetem, když je
   zvolený). **Podržením** (nebo pravým tlačítkem) se otevře jeho menu: *Poslat polohu teď*, spustit nebo zastavit
   **tracker** (▶ / ■), upozornění a nastavení trackeru; klepnutí kamkoli mimo menu ho zavře.

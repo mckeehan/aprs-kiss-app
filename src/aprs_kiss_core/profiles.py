@@ -237,8 +237,8 @@ def set_active(data: dict[str, Any], **changes: Any) -> dict[str, Any]:
 
 def fix_sources(data: dict[str, Any], mobile: bool) -> dict[str, Any]:
     """Settings as a dict with the GPS and each profile's position source as this device can use them: a
-    phone has only its own GPS (and, with nothing typed in, uses it), a computer no phone GPS (settings
-    copied from a phone: the position typed in, a USB GPS offered for the GPS)."""
+    phone has only its own GPS (and, with nothing typed in, uses it unless switched off in the top bar), a
+    computer no phone GPS (settings copied from a phone: the position typed in, a USB GPS offered for the GPS)."""
     kind = data.get("gps_type") if data.get("gps_type") in GPS_TYPES else \
         data.get("gps_source") if data.get("gps_source") in GPS_TYPES else ""
     lost = bool(kind) and (kind != "phone") == mobile  # this device has no such GPS
@@ -247,7 +247,7 @@ def fix_sources(data: dict[str, Any], mobile: bool) -> dict[str, Any]:
 
     def fix(source: str, has_position: bool) -> str:
         source = "manual" if lost or source not in ("gps", *GPS_TYPES) else "gps"
-        return "gps" if mobile and source == "manual" and not has_position else source
+        return "gps" if mobile and source == "manual" and not has_position and not data.get("gps_off") else source
 
     source = fix(data.get("gps_source") or "manual", has)
     data["gps_source"] = data["gps_type"] if source == "gps" else "manual"

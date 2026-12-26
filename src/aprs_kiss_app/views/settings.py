@@ -116,6 +116,7 @@ ROUTES_KEY = "settings-routes"
 FLOAT_SHOWN, FLOAT_HIDDEN = ft.Offset(0, 0), ft.Offset(0, 3)  # the floating Save: in view, below the edge
 STATION_KEY = "settings-station"
 MAPS_KEY = "settings-maps"
+LINK_KEYS = {"is": "settings-aprsis", "gps": "settings-location", "tnc": "settings-tnc"}
 
 
 def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = False) -> ft.Control:
@@ -742,7 +743,7 @@ class SettingsView(View):
                          ft.Text(t("mice_sos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          expanded=first),
                 # the GPS (each profile chooses whether it uses it, Station) and what our position tells others
-                _section(t("loc_section"), ft.Icons.MY_LOCATION,
+                loc := _section(t("loc_section"), ft.Icons.MY_LOCATION,
                          ft.Text(t("loc_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          *([self.gps_phone_hint] if self.app.mobile else
                            [self.gps_type, self.gps_row, self.gps_hint, self.gpsd_row, self.gpsd_hint]),
@@ -756,7 +757,7 @@ class SettingsView(View):
                                 self.offer_tracker, self.offer_tracker_off),
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
                 tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.ble_show_all, self.baud_note, self.init_box, self.pi_box, self.kiss_box, self.dw_box, self.timing_box, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
-                _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
+                aprsis := _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
                          self.digi_hint,
                          # the digipeater's (and iGate's) numbers as telemetry, for aprs.fi's graphs
@@ -874,6 +875,9 @@ class SettingsView(View):
         trk.key = ft.ScrollKey(TRACKER_KEY)  # the tracker's menu opens Settings here
         station.key = ft.ScrollKey(STATION_KEY)  # the profile picker's "Edit profiles" opens Settings here
         self.trk_tile = trk.content
+        self.link_tiles = {"is": aprsis.content, "gps": loc.content, "tnc": tnc.content}
+        for kind, block in (("is", aprsis), ("gps", loc), ("tnc", tnc)):
+            block.key = ft.ScrollKey(LINK_KEYS[kind])  # the cogs in the top bar's Connections open Settings here
         routes_block.key = ft.ScrollKey(ROUTES_KEY)  # the Routes window's Arrange opens Settings here
         self.routes_tile = routes_block.content
         maps_block.key = ft.ScrollKey(MAPS_KEY)  # the map button's "Manage maps" opens Settings here
@@ -1047,6 +1051,40 @@ class SettingsView(View):
             await self.form.scroll_to(scroll_key=STATION_KEY, duration=300)
         except RuntimeError:  # not on the screen
             pass
+
+    async def open_link(self, kind: str, turn_on: bool = False) -> None:
+        """A cog in the top bar's Connections ("is", "gps", "tnc"): its block open and scrolled to, whatever was
+        searched for. turn_on: its switch on in the form (not saved: something is to be filled in first)."""
+        if self.search.value:  # the block may be hidden by a search
+            self.search.value = ""
+            self._search_changed()
+        if turn_on:
+            self.show_link(kind, True)
+        self.link_tiles[kind].expanded = True
+        self.app.update_shown()
+        await asyncio.sleep(0.1)  # the screen drawn first, then scrolled
+        try:
+            await self.form.scroll_to(scroll_key=LINK_KEYS[kind], duration=300)
+        except RuntimeError:  # not on the screen
+            pass
+
+    def show_link(self, kind: str, on: bool) -> None:
+        """TNC, APRS-IS or the active profile's GPS switched in the top bar: the form shows it too, so its Save does
+        not switch it back. What else was changed in the form stays there, not saved."""
+        if not self.built:
+            return
+        if kind == "tnc":
+            self.tnc_enabled.value = on
+            self._tnc_enabled_changed(update=False)
+            self._show_tnc()
+        elif kind == "is":
+            self.aprsis.value = on
+            self._aprsis_changed(update=False)
+        elif self._prof_saved_row is not None:
+            self._prof_saved_row["source"].value = "gps" if on else "manual"
+            self._prof_send_changed(self._prof_saved_row, update=False)
+            self._show_gps_now()
+        self._show_float_save()
 
     async def require_call(self) -> None:
         """Someone wants to leave Settings with no callsign saved: back to its field."""

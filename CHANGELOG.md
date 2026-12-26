@@ -17,6 +17,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   the new ones: 150 and 500 km are now 100 km (60 mi). For alerts from farther away choose all.
 - **Imported offline maps after an update of the app on an iPhone or iPad**: iOS may give the app's folder another
   name with an update, and the maps, still there, were listed as unreadable. The app now finds them again by itself.
+- **Connections in the top bar**: a tap on the *TNC*, *IS* or *GPS* lamp opens the live state of all three, each with
+  a switch (at once, and saved; the other two run on) and a cog to its settings. What is not set up yet opens its
+  settings instead.
 
 ## 2.15.0 – 2026-12-21
 

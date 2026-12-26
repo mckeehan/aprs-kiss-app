@@ -31,6 +31,7 @@ TEXTS = {
     "app_title": "APRS & Packet",
     "map": "Karta", "messages": "Meddelanden", "stations": "Stationer", "terminal": "Terminal",
     "chat": "Chatt", "monitor": "Monitor", "settings": "Inställningar",
+    "links_title": "Anslutningar", "links_gps_fixed": "Av – den inskrivna positionen används", "links_gps_none": "Av – ingen position", "links_setup": "Inte inställt än: välj port eller enhet här och spara.",
     "tnc": "TNC", "connected": "ansluten", "disconnected": "inte ansluten",
     "transmit": "Sändning", "tx_on": "Sändning är PÅ", "tx_off": "Sändning är av (endast mottagning)",
     "tx_refused": "Inte skickat: sändning är avstängd",

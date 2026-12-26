@@ -109,6 +109,7 @@ TEXTS = {
     'chat': "Trò chuyện",
     'monitor': "Giám sát",
     'settings': "Cài đặt",
+    "links_title": "Kết nối", "links_gps_fixed": "Tắt – dùng vị trí đã nhập", "links_gps_none": "Tắt – không có vị trí", "links_setup": "Chưa thiết lập: chọn cổng hoặc thiết bị ở đây rồi lưu.",
     'tnc': "TNC",
     'connected': "đã kết nối",
     'disconnected': "chưa kết nối",

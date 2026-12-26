@@ -31,6 +31,7 @@ TEXTS = {
     "app_title": "APRS & Packet",
     "map": "Mappa", "messages": "Messaggi", "stations": "Stazioni", "terminal": "Terminale",
     "chat": "Chat", "monitor": "Monitor", "settings": "Impostazioni",
+    "links_title": "Connessioni", "links_gps_fixed": "Spento – si usa la posizione inserita", "links_gps_none": "Spento – nessuna posizione", "links_setup": "Non ancora configurato: scegli qui la porta o il dispositivo, poi salva.",
     "tnc": "TNC", "connected": "connesso", "disconnected": "non connesso",
     "transmit": "Trasmissione", "tx_on": "Trasmissione ATTIVA", "tx_off": "Trasmissione disattivata (solo ricezione)",
     "tx_refused": "Non inviato: la trasmissione è disattivata",

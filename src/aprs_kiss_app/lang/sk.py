@@ -31,6 +31,7 @@ TEXTS = {
     "app_title": "APRS & Packet",
     "map": "Mapa", "messages": "Správy", "stations": "Stanice", "terminal": "Terminál",
     "chat": "Chat", "monitor": "Monitor", "settings": "Nastavenia",
+    "links_title": "Spojenia", "links_gps_fixed": "Vypnuté – použije sa zadaná poloha", "links_gps_none": "Vypnuté – bez polohy", "links_setup": "Ešte nie je nastavené: vyber tu port alebo zariadenie a ulož.",
     "tnc": "TNC", "connected": "pripojené", "disconnected": "nepripojené",
     "transmit": "Vysielanie", "tx_on": "Vysielanie je ZAPNUTÉ", "tx_off": "Vysielanie je vypnuté (iba príjem)",
     "tx_refused": "Neodoslané: vysielanie je vypnuté",
