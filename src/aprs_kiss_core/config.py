@@ -16,7 +16,7 @@ from typing import Any
 
 from .aprsis import DEFAULT_PORT as DEFAULT_APRSIS_PORT
 from .aprsis import DEFAULT_SERVER as DEFAULT_APRSIS_HOST
-from . import aprs, mapfilter, profiles, roadalert, trails, watch
+from . import aprs, mapfilter, profiles, roadalert, tracker, trails, watch
 from .ax25 import Address
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,7 +69,8 @@ class Config:
     tracker_on: bool = False  # the tracker runs: our GPS position goes out again and again
     tracker_mode: str = "fixed"  # "fixed" every tracker_minutes, or "smart" (SmartBeaconing)
     tracker_minutes: int = 2
-    tracker_profile: str = "car"  # smart: walk, bike or car
+    tracker_profile: str = "car"  # smart: walk, bike, car or one of the user's own travel types
+    tracker_types: str = ""  # smart: the user's own travel types, JSON (see tracker.py)
     tracker_still_minutes: int = 60  # smart: standing still, once in this many minutes
     tracker_accurate: bool = False  # iOS: full GPS all the time the tracker runs; off, Wi-Fi-class fixes while
     # standing or between beacons (the GPS was over a third of the app's battery use)
@@ -373,8 +374,10 @@ class Config:
             self.clock_format = ""
         if self.gps_type not in profiles.GPS_TYPES:
             self.gps_type = self.gps_source if self.gps_source in profiles.GPS_TYPES else ""
+        types = tracker.load_types(self.tracker_types)
+        self.tracker_types = tracker.dump_types(types)
         profiles.normalize(self)
-        if self.tracker_profile not in ("walk", "bike", "car"):
+        if self.tracker_profile not in types:
             self.tracker_profile = "car"
         self.tracker_minutes = min(60, max(1, int(self.tracker_minutes or 2)))
         self.tracker_still_minutes = min(120, max(5, int(self.tracker_still_minutes or 60)))

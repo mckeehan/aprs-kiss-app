@@ -798,6 +798,8 @@ TEXTS = {
     'trk_smart': "スマート（SmartBeaconing）",
     'trk_minutes': "間隔",
     'trk_profile': "移動手段",
+    "sb_hint": "SmartBeaconing が位置を送るタイミングを、移動手段ごとに設定します。プロファイルが使う移動手段は「局」の「移動手段」で選びます。停止中は「トラッカー」で設定した時間が使われます。", "sb_slow_speed": "低速", "sb_slow_speed_hint": "これより遅いと停止中とみなします。", "sb_slow_rate": "低速時の間隔", "sb_slow_rate_hint": "移動中は、少なくともこの間隔で位置を送ります。", "sb_fast_speed": "高速", "sb_fast_speed_hint": "この速度以上で最も頻繁に位置を送ります。その間は速いほど頻繁になります。", "sb_fast_rate": "高速時の間隔", "sb_fast_rate_hint": "最短の間隔です。チャンネルを混雑させないよう、1 分以上にします。", "sb_turn_min": "最小の曲がり角度", "sb_turn_min_hint": "これより大きく向きが変わると、すぐに位置を送ります。", "sb_turn_slope": "低速時の角度の加算", "sb_turn_slope_hint": "この数を速度で割った値が最小の曲がり角度に加わります。遅いほど、より急な曲がりが必要です。", "sb_turn_time": "曲がりの間の待ち時間", "sb_turn_time_hint": "曲がっても、前回の送信からこの時間がたつまでは送りません。", "sb_new": "新しい移動手段", "sb_fixed": "この値はアプリに組み込まれていて変更できません。独自の値を設定するにはコピーを作成してください。", "sb_range": "{low}～{high}", "sb_err_speeds": "低速より大きくしてください", "sb_err_rates": "低速時の間隔より長くはできません",
+    "sb_copy": "コピーを作成", "sb_name": "移動手段の名前", "sb_err_name": "移動手段にはそれぞれ別の名前が必要です", "sb_removed": "「{name}」を削除しました。「{to}」に変更したプロファイル：{profiles}",
     'trk_walk': "徒歩",
     'trk_bike': "自転車",
     'trk_car': "車",

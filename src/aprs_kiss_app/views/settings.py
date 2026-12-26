@@ -28,6 +28,7 @@ from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbol_picker import SymbolPicker
 from ..symbols import symbol_info
+from ..travel_ui import TravelSection
 from .base import View, edit_templates, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
@@ -217,13 +218,15 @@ _EVENTS = ("on_change", "on_select", "on_click")
 _INPUTS = (ft.TextField, ft.Checkbox, ft.Switch, ft.Slider, ft.RadioGroup)
 
 
-def _watch(control, then, seen: set[int], depth: int = 0) -> None:
-    """Every field, box and button inside `control`: after its own handler, `then()` (each one wrapped once)."""
-    if depth > 40 or not isinstance(control, ft.Control) or id(control) in seen:
+def _watch(control, then, depth: int = 0) -> None:
+    """Every field, box and button inside `control`: after its own handler, `then()`. Each one is wrapped once, so
+    it can be called again for what was added inside since."""
+    if depth > 40 or not isinstance(control, ft.Control):
         return
-    seen.add(id(control))
     for name in _EVENTS:
         own = getattr(control, name, None)
+        if getattr(own, "watched", False):
+            continue
         if own is None and not (name == "on_change" and isinstance(control, _INPUTS)
                                 or name == "on_select" and isinstance(control, ft.Dropdown)):
             continue
@@ -234,11 +237,12 @@ def _watch(control, then, seen: set[int], depth: int = 0) -> None:
                 await result
             then()
 
+        wrapped.watched = True
         setattr(control, name, wrapped)
     for name in ("content", "controls", "title", "subtitle", "leading", "trailing", "actions"):
         child = getattr(control, name, None)
         for c in child if isinstance(child, list) else [child]:
-            _watch(c, then, seen, depth + 1)
+            _watch(c, then, depth + 1)
 
 
 class SettingsView(View):
@@ -459,6 +463,8 @@ class SettingsView(View):
         # their name); "Add a profile" adds one, each can be made the active one or removed (on Save)
         self._prof_base = profiles.split_call(c.callsign)[0]
         self.prof_rows: list[dict] = []
+        # SmartBeaconing's values for each travel type; the profiles' "I travel" lists offer them
+        self.travel = TravelSection(self.app, _compact, self._travel_changed, self._travel_removed)
         self.prof_active = c.profile
         # in the order the top bar's picker shows them: dragged by the handle at their left to another place
         self.prof_list = ft.ReorderableListView(spacing=6, show_default_drag_handles=False,
@@ -759,6 +765,7 @@ class SettingsView(View):
                 trk := _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
                                 self.trk_accurate, self.trk_accurate_hint,
                                 self.offer_tracker, self.offer_tracker_off),
+                _section("SmartBeaconing", ft.Icons.TURN_SLIGHT_RIGHT, *self.travel.controls()),
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
                 tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.ble_show_all, self.baud_note, self.init_box, self.pi_box, self.kiss_box, self.dw_box, self.timing_box, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
                 aprsis := _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
@@ -900,8 +907,7 @@ class SettingsView(View):
                                           animate_offset=ft.Animation(200, ft.AnimationCurve.EASE_OUT))
         self.float_row = ft.Row([self.float_save], alignment=ft.MainAxisAlignment.CENTER,
                                 left=0, right=0, bottom=16)
-        self._watched: set[int] = set()
-        _watch(form, self._show_float_save, self._watched)
+        _watch(form, self._show_float_save)
         page = ft.Column([ft.Row([self.search, self.search_clear, help_btn], spacing=0,
                                  vertical_alignment=ft.CrossAxisAlignment.CENTER), form], expand=True, spacing=8,
                          horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
@@ -912,7 +918,9 @@ class SettingsView(View):
         button = getattr(self, "float_save", None)
         if button is None:
             return
-        _watch(self.prof_list, self._show_float_save, self._watched)  # a profile added since
+        _watch(self.prof_list, self._show_float_save)  # a profile added since
+        if getattr(self, "travel", None):
+            _watch(self.travel.list, self._show_float_save)  # a travel type added
         shown = self.dirty()
         if shown == (not button.disabled):
             return
@@ -1531,7 +1539,7 @@ class SettingsView(View):
                                               for n in sorted({*tracker.FIXED_MINUTES, pmin})])
         row["trk_move"] = ft.Dropdown(
             label=t("trk_profile"), value=own("tracker_profile", c.tracker_profile), width=330,
-            options=[ft.DropdownOption(key=k, text=t(f"trk_{k}")) for k in ("walk", "bike", "car")])
+            options=self.travel.choices())
         # where its position comes from: a fixed one (typed in, or picked on the map), or the GPS (My Location)
         source = own("gps_source", "gps" if c.gps_source in profiles.GPS_TYPES else "manual")
         row["source"] = ft.Dropdown(label=t("gps_source"), value=source, width=330, on_select=visible,
@@ -1688,6 +1696,20 @@ class SettingsView(View):
         row["status"].visible = row["mice_hint"].visible = row["format"].value == "mic_e"
         if update:
             self.app.update_shown()
+
+    def _travel_changed(self) -> None:
+        """A travel type of the user's added, renamed or removed: the profiles' "I travel" lists follow."""
+        for row in self.prof_rows:
+            row["trk_move"].options = self.travel.choices()
+
+    def _travel_removed(self, key: str, name: str, base: str) -> None:
+        """A travel type removed: the profiles using it go back to the one it comes from."""
+        rows = [row for row in self.prof_rows if row["trk_move"].value == key]
+        for row in rows:
+            row["trk_move"].value = base
+        if rows:
+            self.app.toast(self.t("sb_removed", name=name, to=self.t(f"trk_{base}"),
+                                  profiles=", ".join(row["title"].value or "" for row in rows)), seconds=8)
 
     def _prof_item(self, row: dict, call: str) -> dict:
         """A profile's block as it would be stored (call: the callsign typed, for a name that is just it)."""
@@ -2125,7 +2147,7 @@ class SettingsView(View):
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": item["tracker_mode"], "tracker_minutes": item["tracker_minutes"],
             "tracker_profile": item["tracker_profile"], "tracker_still_minutes": self.trk_still.value or "60",
-            "tracker_accurate": bool(self.trk_accurate.value),
+            "tracker_accurate": bool(self.trk_accurate.value), "tracker_types": self.travel.value(),
             "offer_tracker": bool(self.offer_tracker.value), "offer_tracker_off": bool(self.offer_tracker_off.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
             "road_alert_km": self.road_km.value or "5",
             "digi_mode": self.digi_mode.value or "off", "digi_viscous": bool(self.digi_viscous.value), "digi_max_hops": self.digi_hops.value or "2",
@@ -2209,6 +2231,8 @@ class SettingsView(View):
         if not self.built:
             return False
         self._sync_wl_password()
+        if self.travel.problem(show=False):
+            return True  # something typed that cannot be saved: a change
         _call, data = self._form()
         try:
             # both normalised: settings saved by an older version (profiles without their own comment)
@@ -2232,6 +2256,8 @@ class SettingsView(View):
                 for key in ("latitude", "longitude"):
                     if isinstance(item[key], str):
                         raise ValueError(f"{item['name'] or call} – {self.t(key)}")
+            if wrong := self.travel.problem():
+                raise ValueError(wrong)
             if data["aprsis_enabled"] and not old.licence_confirmed:
                 # Switching APRS-IS on needs the licence statement typed out.
                 statements = [texts["licence_text"] for texts in TEXTS.values() if "licence_text" in texts]
