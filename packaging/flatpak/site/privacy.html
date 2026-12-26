@@ -29,7 +29,7 @@
 <main>
 
   <h1>APRS &amp; Packet – privacy policy</h1>
-  <p class="muted">Applies to the APRS &amp; Packet app on Android, iOS, Linux, Windows and macOS. Last change: 23 November 2026.</p>
+  <p class="muted">Applies to the APRS &amp; Packet app on Android, iOS, Linux, Windows and macOS. Last change: 26 December 2026.</p>
 
   <h2>In short</h2>
   <p>The author collects nothing. The app has no account, no analytics, no advertising and no tracking, and it sends
@@ -43,8 +43,9 @@
   <p>They are stored only in the app's own folder on your device and are removed when you uninstall the app.</p>
 
   <h2>Location</h2>
-  <p>When you choose <em>Settings › GPS › The phone's GPS</em>, the app reads the phone's location while it is
-  running (never in the background). It uses it for the map and – only if you turn transmitting or APRS-IS on –
+  <p>When a profile takes its position from the phone's GPS (<em>Settings › Station</em>), the app reads the phone's
+  location while it is running. In the background it does so only while <em>Settings › App › Keep running in the
+  background</em> is on; Android then shows a notification, an iPhone or iPad the location indicator. It uses it for the map and – only if you turn transmitting or APRS-IS on –
   in your position report (beacon).</p>
 
   <h2>What goes out, and where</h2>
@@ -55,6 +56,10 @@
     APRS-IS server you choose; APRS-IS is a public network and its data is shown on public sites such as aprs.fi.</li>
     <li><b>Map tiles</b> come from OpenStreetMap (tile.openstreetmap.org); like any web request it sees your IP address
     and which map area is loaded. The offline map needs no internet.</li>
+    <li><b>ADS-B aircraft</b> (off until you choose a source in Settings): with airplanes.live or ADS-B Exchange (through
+    RapidAPI) the app sends the service the middle of the map – or your position, when the map has not been opened
+    yet – the distance around it and your own API key, while a screen that shows aircraft is open; the service sees your
+    IP address. With your own receiver it asks only the address you typed in.</li>
     <li><b>New-version check</b> (builds from GitHub; it can be switched off in Settings): once a day the app asks
     api.github.com for the latest release; GitHub sees your IP address. The Google Play build has no such check.</li>
     <li><b>Links</b> you tap (aprs.to, GitHub, the author's site) open in your browser.</li>
@@ -80,11 +85,15 @@
   <div lang="cs">
   <p><b>Stručně:</b> autor nic nesbírá. Aplikace nemá účet, analytiku, reklamy ani sledování a autorovi nic neposílá.
   Nastavení, zprávy a slyšené stanice zůstávají jen v zařízení a s odinstalací zmizí.</p>
-  <p><b>Poloha:</b> při volbě <em>Nastavení › GPS › GPS telefonu</em> čte aplikace polohu telefonu, jen když běží
-  (nikdy na pozadí), pro mapu a – jen když zapneš vysílání nebo APRS-IS – pro hlášení polohy (maják).</p>
+  <p><b>Poloha:</b> když profil bere polohu z GPS telefonu (<em>Nastavení › Stanice</em>), čte aplikace polohu telefonu, dokud
+  běží; na pozadí jen se zapnutým <em>Nastavení › Aplikace › Běžet na pozadí</em> (Android přitom ukazuje oznámení, iPhone
+  a iPad ukazatel polohy), pro mapu a – jen když zapneš vysílání nebo APRS-IS – pro hlášení polohy (maják).</p>
   <p><b>Co odchází ven:</b> rádiem to, co vysíláš (značka, poloha, zprávy, packet) – přijmout to může kdokoli;
   do APRS-IS (jen když ho zapneš) značka, poloha a zprávy – APRS-IS je veřejná síť zobrazovaná např. na aprs.fi;
-  dlaždice mapy z OpenStreetMap (vidí IP adresu a oblast mapy); kontrola nové verze na api.github.com jednou denně
+  dlaždice mapy z OpenStreetMap (vidí IP adresu a oblast mapy); letadla ADS-B (vypnuto, dokud
+  nevybereš zdroj): služba airplanes.live nebo ADS-B Exchange (přes RapidAPI) dostane střed mapy – nebo tvoji polohu, když
+  mapa ještě nebyla otevřená – vzdálenost kolem něj a tvůj klíč API, dokud je otevřená obrazovka s letadly, a vidí IP
+  adresu; vlastní přijímač se ptá jen na adrese, kterou zadáš; kontrola nové verze na api.github.com jednou denně
   (lze vypnout, verze z Google Play ji nemá).</p>
   <p><b>Oprávnění:</b> internet (APRS-IS, mapa, TNC v síti), poloha (jen pro GPS telefonu), USB (TNC na USB, Android
   se zeptá). Aplikace je určena radioamatérům s licencí, ne dětem.</p>
