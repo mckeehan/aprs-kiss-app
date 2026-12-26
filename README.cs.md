@@ -48,7 +48,7 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 
 - **✈️ Letadla ADS-B** na mapě, v *Další › Letadla* a v Monitoru – z vlastního přijímače (readsb, dump1090,
   PiAware) nebo z airplanes.live / ADS-B Exchange s vlastním klíčem. Jen zobrazená, nikdy se nevysílají, a vypnutá,
-  dokud se v *Nastavení › Letadla ADS-B* nevybere zdroj ([návod](docs/ADSB.md)).
+  dokud se v *Nastavení › Letadla ADS-B* nevybere zdroj ([návod](docs/ADSB.cs.md)).
 - **🏷️ Taktické značky** pro akci (MEDIC1, Net Control): ukazují se místo volací značky na mapě, v seznamech i ve
   Zprávách a dají se sdílet vysíláním stejně jako v Xastiru.
 - **🚶 SmartBeaconing s vlastními způsoby pohybu** – vidíte, co dělá u každého způsobu pohybu, můžete ho zkopírovat
@@ -158,6 +158,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 <tr><td width="33%" valign="top"><h3>🧭 Průvodce a záloha</h3>Nastavení ve čtyřech krocích při prvním spuštění; záloha a obnova všeho.</td><td width="33%" valign="top"><h3>🎨 Barevná schémata</h3>Šalvěj, Břidlice, Písek nebo Klasická, světle i tmavě – klidné a šetrné k očím.</td><td width="33%" valign="top"><h3>🔍 Hledání</h3>Najdi stanici na celé mapě nebo v seznamu už při psaní.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Lov i vysílání operací APRS On The Air: příkazy bota jako tlačítka, deník se statistikou a oceněními.</td><td width="33%" valign="top"><h3>👂 Kdo mě slyší</h3>Digipeatery a iGaty, které nesly tvoje pakety, na mapě.</td><td width="33%" valign="top"><h3>📍 APRS objekty</h3>Vlastní převaděče, akce a místa na mapě, i s datem.</td></tr>
 <tr><td width="33%" valign="top"><h3>🔌 KISS TNC server</h3>Jiné programy (YAAC, Xastir, Pat …) používají TNC aplikace přes síť – jen poslouchají, nebo je aplikace jen TNC.</td><td width="33%" valign="top"><h3>🗜️ Komprimovaná poloha</h3>Kratší maják, přesný asi na metr, s kurzem a rychlostí.</td><td width="33%" valign="top"><h3>🍓 Raspberry Pi</h3>Stanice nastavovaná přes web, s dotykovým nebo e-ink displejem; aktualizuje se z webu.</td></tr>
+<tr><td width="33%" valign="top"><h3>✈️ Letadla ADS-B</h3>Letadla v okolí na mapě i v seznamu, z vlastního přijímače nebo internetové služby – jen zobrazená, nikdy se nevysílají.</td><td width="33%" valign="top"><h3>🏷️ Taktické značky</h3>Jméno pro akci (MEDIC1, Net Control) místo volací značky, sdílené stejně jako v Xastiru.</td><td width="33%" valign="top"><h3>🗺️ Vlastní offline mapy</h3>Nahraj rastrové mapy pro použití bez internetu; zobrazit, skrýt, přejmenovat a seřadit.</td></tr>
 </table>
 
 ## Co umí
@@ -183,6 +184,10 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   novou oblast hned) a stanice z rádia stejně – v mílích, když jsou zvolené míle. Pod tlačítky mapy malý řádek ukazuje, kolik
   stanic je právě **na mapě**; klepnutím se ukáže, kolik je různých značek a která stanice je nejblíž
   a nejdál (*Počet bodů na mapě* v nabídce mapy řádek schová).
+- **Letadla ADS-B** na mapě, v *Ostatní › Letadla* a v Monitoru, vypnuto, dokud se nevybere zdroj
+  (*Nastavení › Letadla ADS-B*): vlastní přijímač (readsb, dump1090, PiAware), nebo airplanes.live či ADS-B Exchange
+  s vlastním klíčem. Barva podle výšky, štítek a krátký ocásek, nouzové kódy odpovídače červeně. Jen se zobrazují:
+  nikdy se nevysílají ani neposílají do APRS-IS. Viz **[návod k ADS-B](docs/ADSB.cs.md)**.
 - **Převaděče ukazují kmitočet** přímo ve štítku – pásmo barevně (2 m zeleně, 70 cm purpurově) a druh
   provozu, pokud je v komentáři (DMR, D-Star, C4FM, NXDN, TETRA). Stejně tak **meteostanice ukazují
   teplotu**.
@@ -226,13 +231,16 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **Tracker**: tlačítko polohy v horní liště pošle polohu jednou, nebo spustí tracker (▶) – poloha z GPS
   se pak posílá sama, v pevném intervalu nebo **chytře (SmartBeaconing)** jako APRS a LoRa APRS trackery:
   když stojíte zřídka, čím rychleji jedete tím častěji, hned v zatáčce; s kurzem a rychlostí. Rádiem jde,
-  když je zapnuté TX (a přes internet, pokud je to zvolené).
+  když je zapnuté TX (a přes internet, pokud je to zvolené). SmartBeaconing se řídí tím, jak cestujete – pěšky, na
+  kole, autem, nebo **vlastním způsobem pohybu** s jeho rychlostmi, intervaly a zatáčkami
+  (*Nastavení › SmartBeaconing*).
 - **Vlastní offline mapa** (Nastavení › Offline mapy): nahrajte si lepší mapu, třeba turistickou,
   odkudkoli – rastrové dlaždicové mapy **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), **ZIP** s dlaždicemi
   z/x/y nebo ZIP/7z, ve kterém jsou takové soubory (7z na počítači se 7-Zipem). I víc map naráz; tlačítkem
   mapy se volí *online*, *stažená* a *základní offline*. Vektorové mapy (Mapsforge, vektorové MBTiles) nejdou.
   **Mapy z APRSdos** (soubory *.MAP z APRS pro DOS z 90. let nebo ZIP s nimi) se kreslí jako čáry a popisky
-  v barvách APRSdos, když chcete, i ve *vzhledu APRSdos* na černém pozadí.
+  v barvách APRSdos, když chcete, i ve *vzhledu APRSdos* na černém pozadí. Každou importovanou mapu jde skrýt a zase
+  zobrazit, pojmenovat po svém a přetáhnout na jiné místo v seznamu.
 - **Zprávy** jako konverzace: každá s **barevným kolečkem s písmenem** (první písmeno za číslicí, OK1ABC → A)
   a **červeným počtem nepřečtených zpráv**; filtry **Vše / Nepřečtené** s počty a **hledání** ve značkách
   i textech (bez ohledu na velikost písmen a diakritiku); *⋮ › Označit vše jako přečtené*. Nepřečtené zůstanou
@@ -276,6 +284,10 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **Stanice** slyšené rádiem nebo viděné na APRS-IS: vzdálenost, směr, komentář, počasí, cesta;
   řazení podle času, vzdálenosti nebo značky; filtr a legenda; počítadlo ukazuje zobrazené z celkového počtu a prázdný seznam řekne proč. Detail stanice
   nabízí mapu, zprávu a **katalogy značek** (QRZ.com, HamQTH, QRZCQ – značka bez SSID – a aprs.fi). Objeví se i stanice, které iGate pošle z internetu do rádia (pakety třetí strany).
+- **Taktické značky** pro akci: jméno jako MEDIC1 nebo Net Control, nastavené v detailu stanice, se ukazuje místo její
+  volací značky na mapě, v seznamech, ve Zprávách i v TAK; hledání najde obojí a filtr umí ukázat jen stanice, které ho
+  mají. Posílají se ostatním a přijímají stejně jako v Xastiru, ve zprávách pro TACTICAL – odešlou se, jen když klepnete
+  na *Odeslat*.
 - **Maják polohy** každých N minut a tlačítko *Poslat polohu teď* v horní liště; status a unproto.
   Ikona (APRS symbol), komentář, SSID a cesta v Nastavení.
 - **Digipeater**: fill-in (WIDE1-1, pro domácí stanici) nebo plný (WIDEn-N s omezením počtu hopů),
@@ -316,7 +328,8 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   **[specifikace chatu](docs/CHAT.cs.md)**.
 - **Monitor**: všechny přijaté i odeslané rámce jako na TNC, s pozastavením a vymazáním; umí skrýt
   řádky z APRS-IS, opakované kopie (stejný rámec z více digipeaterů), vysílání uzlů NODES/BEACON/ID a potvrzovací
-  rámce spojení (RR, RNR, REJ); TAK a NET/ROM rámce ukazuje dekódované.
+  rámce spojení (RR, RNR, REJ); TAK a NET/ROM rámce ukazuje dekódované. Se zdrojem ADS-B vypisuje i letadla (tlačítko
+  je skryje).
 - **BBS SERVER**: vlastní packetová BBS na vaší značce s vlastním SSID – klasické příkazy W0RLI / MBL / FBB,
   osobní zprávy a bulletiny, limity pro počet klientů, nečinnost, čas vysílání a počet uložených zpráv;
   nastavení a texty v obyčejných souborech (bbs.toml, welcome.txt, …), každá zpráva v jednom textovém
@@ -370,7 +383,8 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   svítí zeleně, když fungují, tlačítko polohy / trackeru, **TX** s červeným rámečkem při zapnutém vysílání
   a celé červené, když rámec odchází do éteru (IS na vteřinu zčervená, když něco jde do APRS-IS). Na počítači
   jsou kontrolky větší a po najetí myší řeknou svůj stav; na telefonu jsou TNC, IS a GPS v jednom malém
-  bloku, aby se vešla celá značka.
+  bloku, aby se vešla celá značka. Klepnutí na kteroukoli z nich otevře **Spojení**: stav TNC, APRS-IS a GPS, u každého
+  přepínač (platí hned a uloží se) a cesta do jeho nastavení.
 - **Čtyři cesty k TNC**: **KISS přes TCP/IP** (Direwolf, síťový most, Wi-Fi TNC), **sériový/USB port**
   (seznam portů, na Linuxu se stálými názvy `/dev/serial/by-id`; na telefonu USB port přes OTG kabel),
   **Bluetooth** (spárované TNC nebo rádio, profil sériového portu) a **Bluetooth LE** (KISS přes BLE);
@@ -386,7 +400,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **Světlý a tmavý** vzhled podle systému, nebo podle volby v Nastavení.
 - **Zvuky**: pípnutí při vysílání, zvuk při nové APRS zprávě, zprávě v chatu a v TAK GeoChatu – každý
   jde v Nastavení zapnout nebo vypnout.
-- **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
+- **Nezhasínat obrazovku**: nikdy, když běží TAK, při napájení, nebo vždy.
 - **Nastavení ve sbalených blocích**; značka je povinná (dokud není uložená, je orámovaná červeně).
   Potvrzovací věty (TAK, BBS SERVER, licence pro APRS-IS) se opisují jen jednou, ne pokaždé.
 - **Při prvním spuštění** se zeptá na jazyk (nabídne jazyk zařízení) a ukáže upozornění, které je
@@ -402,7 +416,8 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - Obrazovky jsou v nabídce, která se vysune ze strany (☰); horní lišta je jako přístrojová deska:
   kontrolky **TNC**, **IS** a **GPS** svítí zeleně, když fungují, **TX** má červený rámeček, když je
   vysílání zapnuté, a je celá červená, když rámec právě odchází do éteru – klepnutím na TX se vysílání
-  zapne nebo vypne, klepnutí na TNC nebo GPS ukáže jejich stav.
+  zapne nebo vypne, klepnutí na TNC, IS nebo GPS otevře *Spojení*: stav všech tří, u každého přepínač a
+  cesta do jeho nastavení.
 - **TNC na USB portu telefonu** (OTG kabel): Quansheng s KISS firmwarem F4HWN a další CDC-ACM TNC,
   kabely CP210x a FTDI; **přes Bluetooth** (spárované TNC nebo rádio se sériovým profilem SPP, např.
   Mobilinkd TNC3 nebo ručka s Bluetooth KISS TNC); **přes Bluetooth LE** (KISS over BLE: LoRa APRS tracker,

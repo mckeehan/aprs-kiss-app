@@ -60,8 +60,9 @@ s WinTAK `192.168.0.20:4242`, nebo multicast i z telefonu).
 **APRS stanice jako CoT:** XML událost (TAK Protocol version 0, čte ji každý TAK klient), `uid` `APRS-<značka>`,
 typ **neutrální** podle APRS symbolu – auto `a-n-G-E-V-C`, letadlo `a-n-A-C-F`, vrtulník `a-n-A-C-H`, loď
 `a-n-S-X`, meteostanice `a-n-G-E-S`, digipeater a iGate `a-n-G-U-U-S-R`, dům `a-n-G-I`, ostatní `a-n-G`.
-`detail`: `contact` (značka), `track` (rychlost v m/s a kurz), `remarks` (APRS komentář a jestli byla stanice
-slyšet rádiem, nebo přes APRS-IS). Platnost (`stale`) je 30 minut od posledního slyšení – pak ji TAK zašedí.
+`detail`: `contact` (značka, nebo taktická značka, když ji stanice má), `track` (rychlost v m/s a kurz),
+`remarks` (APRS komentář a jestli byla stanice slyšet rádiem, nebo přes APRS-IS; s taktickou značkou je skutečná značka
+na začátku). V `uid` zůstává skutečná značka, takže nové jméno jen přejmenuje tutéž ikonu. Platnost (`stale`) je 30 minut od posledního slyšení – pak ji TAK zašedí.
 Posílá se, jakmile je stanice slyšet znovu, a všechny platné každé 2 minuty (TAK klient spuštěný později je
 dostane také); stanice slyšené před víc než hodinou se neposílají. Volba *Jen ty slyšené rádiem* vynechá
 stanice jen z internetu.

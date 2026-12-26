@@ -159,6 +159,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 <tr><td width="33%" valign="top"><h3>🧭 Assistant & backup</h3>Set up in four steps at the first start; back up and restore everything.</td><td width="33%" valign="top"><h3>🎨 Colour schemes</h3>Sage, Slate, Sand or Classic, light and dark – quiet and easy on the eyes.</td><td width="33%" valign="top"><h3>🔍 Search</h3>Find a station on the whole map or in the list as you type.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Chase and host APRS On The Air ops: the bot's commands made into buttons, a log with statistics and awards.</td><td width="33%" valign="top"><h3>👂 Who hears me</h3>The digipeaters and iGates that carried your packets, on the map.</td><td width="33%" valign="top"><h3>📍 APRS objects</h3>Your own repeaters, events and places on the map, with dates.</td></tr>
 <tr><td width="33%" valign="top"><h3>🔌 KISS TNC server</h3>Other programs (YAAC, Xastir, Pat …) use the app's TNC over the network – only listening, or the app as only the TNC.</td><td width="33%" valign="top"><h3>🗜️ Compressed position</h3>A shorter beacon, exact to about a metre, with course and speed.</td><td width="33%" valign="top"><h3>🍓 Raspberry Pi</h3>A station server set over the web, with a touch screen or an e-paper display; updates itself from the web.</td></tr>
+<tr><td width="33%" valign="top"><h3>✈️ ADS-B aircraft</h3>Aircraft around you on the map and in a list, from your own receiver or an internet service – shown only, never transmitted.</td><td width="33%" valign="top"><h3>🏷️ Tactical callsigns</h3>A name for an event (MEDIC1, Net Control) in place of the callsign, shared the way Xastir does.</td><td width="33%" valign="top"><h3>🗺️ Your own offline maps</h3>Import raster maps for use with no internet; show, hide, rename and arrange them.</td></tr>
 </table>
 
 ## What it does
@@ -184,6 +185,10 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   at once) and radio stations the same – in miles when miles are chosen. Under the map buttons a small line says how
   many stations are **on the map** right now; a tap on it tells the different callsigns and the nearest and
   furthest one (*Number of points on the map* in the map menu hides the line).
+- **ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor, off until a source is chosen
+  (*Settings › ADS-B aircraft*): your own receiver (readsb, dump1090, PiAware), or airplanes.live or ADS-B Exchange
+  with your own key. Coloured by altitude, with a tag and a short trail, emergency squawks in red. Only shown: never
+  transmitted, nor sent to APRS-IS. See the **[ADS-B guide](docs/ADSB.md)**.
 - **Repeaters show their frequency** right in their tag – band in colour (2 m green, 70 cm magenta) and the
   digital mode when the comment says it (DMR, D-Star, C4FM, NXDN, TETRA). **Weather stations show their
   temperature** in the same way.
@@ -227,13 +232,16 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 - **Tracker**: the position button in the top bar sends your position once, or starts the tracker (▶) –
   your GPS position then goes out by itself, at a fixed interval or **smart (SmartBeaconing)** like the APRS
   and LoRa APRS trackers: rarely when standing, more often the faster you go, at once on a turn; course and
-  speed included. It sends by radio while TX is on (and over the internet when chosen).
+  speed included. It sends by radio while TX is on (and over the internet when chosen). SmartBeaconing goes by how you
+  travel – on foot, by bike, by car, or **travel types of your own** with their speeds, intervals and turns
+  (*Settings › SmartBeaconing*).
 - **Your own offline map** (Settings › Offline maps): import a better map, e.g. a topographic one, from
   wherever you get it – raster tile maps in **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), a **ZIP** of z/x/y
   tiles, or a ZIP/7z with such files inside (7z on a computer with 7-Zip). Several maps at once; the map
   button chooses between *online*, *imported* and *basic offline*. Vector maps (Mapsforge, vector MBTiles)
   are not supported. **APRSdos maps** (the *.MAP files of the 1990s APRS for DOS, or a ZIP of them) are drawn
-  as lines and labels in APRSdos colours, with an *APRSdos look* on black if you like.
+  as lines and labels in APRSdos colours, with an *APRSdos look* on black if you like. Each imported map can be
+  hidden and shown, given a name of your own, and dragged to its place in the list.
 - **Messages** as conversations: each with a **coloured circle and a letter** (the suffix's first, OK1ABC → A)
   and a **red count of its unread messages**; **All / Unread** filters with their counts and a **search** in
   callsigns and texts (case and accents ignored); *⋮ › Mark all as read*. Unread stays unread after a restart
@@ -280,6 +288,10 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   in order of last heard, distance or callsign; a filter and a legend; the count says how many are shown of all, and an empty list says why. A station's
   details offer the map, a message and the **callbooks** (QRZ.com, HamQTH, QRZCQ – the base callsign – and aprs.fi). Stations an iGate relays from the internet by radio (third-party packets)
   show up too.
+- **Tactical callsigns** for an event: a name such as MEDIC1 or Net Control, set in a station's details, shows in place
+  of its callsign on the map, in the lists, in Messages and in TAK; the search finds either, and a filter shows only the
+  stations that have one. Sent to others and received the way Xastir does it, in messages to TACTICAL – sent only when
+  you tap *Send*.
 - **Position beacon** every N minutes and a *Send position now* button in the top bar; status and
   unproto. Icon (APRS symbol), comment, SSID and path in Settings.
 - **Digipeater**: fill-in (WIDE1-1, for a home station) or full (WIDEn-N with a hop limit), frames
@@ -321,7 +333,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   from other software.
 - **Monitor**: every frame received and sent, TNC style, with pause and clear; it can hide the APRS-IS
   lines, repeated copies (the same frame from more digipeaters), the nodes' NODES/BEACON/ID broadcasts and a
-  link's acknowledgements (RR, RNR, REJ); TAK and NET/ROM frames are shown decoded.
+  link's acknowledgements (RR, RNR, REJ); TAK and NET/ROM frames are shown decoded. With an ADS-B source it lists the
+  aircraft too (a button hides them).
 - **BBS SERVER**: run your own packet BBS on your callsign with its own SSID – classic W0RLI / MBL / FBB
   commands, personal messages and bulletins, limits for clients, idle time, airtime and stored messages;
   settings and texts in plain files (bbs.toml, welcome.txt, …), one text file per message. While it runs,
@@ -374,7 +387,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   working, the position / tracker button, **TX** with a red frame while transmitting is on and all red while
   a frame goes out on air (IS red for a second when something goes to APRS-IS). On a computer the lamps
   are larger and tell their state when you point at them; on a phone TNC, IS and GPS share one small block
-  so the whole callsign fits.
+  so the whole callsign fits. A tap on any of the three opens **Connections**: the state of the TNC, APRS-IS and the
+  GPS, each with a switch (at once, and saved) and a way to its settings.
 - **Four ways to the TNC**: **KISS over TCP/IP** (Direwolf, a network bridge, a Wi-Fi TNC), a **serial/USB
   port** (the list shows the ports, with stable `/dev/serial/by-id` names on Linux; on a phone the USB port
   through an OTG cable), **Bluetooth** (a paired TNC or radio, serial port profile) and **Bluetooth LE** (KISS
@@ -391,7 +405,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 - **Light and dark** appearance, following the system or chosen in Settings.
 - **Sounds**: a beep when the radio transmits, sounds for a new APRS message, chat line and TAK GeoChat
   message – each on or off in Settings.
-- **Keep the screen on**: never, while TAK runs, or always.
+- **Keep the screen on**: never, while TAK runs, while plugged in, or always.
 - **Settings in folded blocks**; the callsign is required (framed red until it is saved). The
   confirmation sentences (TAK, BBS SERVER, the licence for APRS-IS) are typed once, not every time.
 - **The first start** asks for the language (the device's is offered) and shows a warning that has to
@@ -406,7 +420,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 
 - The screens are in a menu that slides in from the side (☰); the top bar is a dashboard: **TNC**, **IS**
   and **GPS** lamps green when working, **TX** with a red frame while transmitting is on and all red while
-  a frame goes out on air – a tap on TX switches transmitting, a tap on TNC or GPS tells their state.
+  a frame goes out on air – a tap on TX switches transmitting, a tap on TNC, IS or GPS opens
+  *Connections*: the state of all three, each with a switch and a way to its settings.
 - **The TNC on the phone's USB port** (OTG cable): the Quansheng with the F4HWN KISS firmware and other
   CDC-ACM TNCs, CP210x and FTDI cables; **over Bluetooth** (a paired TNC or radio with the serial port
   profile, e.g. Mobilinkd TNC3 or a handheld with a Bluetooth KISS TNC); **over Bluetooth LE** (KISS over

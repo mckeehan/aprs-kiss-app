@@ -53,7 +53,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 ## The menu
 
 The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, Weather alerts, APRS Thursday, APRS OTA,
-*Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
+*Aircraft* (with an ADS-B source chosen), *Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › Appearance*). On a computer
 *Quit* at the bottom of the menu ends the app (it asks first, as closing the window does). On a phone or tablet
@@ -72,9 +72,10 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   is up, as in a navigation; standing, it stays turned. Symbols and names stay upright.
 - **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
+  *Manage maps…* at the end of the list opens *Settings › Offline maps*.
 - **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only – in any
   mix; **Show objects** (untick it and all APRS objects leave the map); **Hide unverified stations** (no passcode,
-  e.g. CWOP weather; also in *Settings › APRS-IS*). In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
+  e.g. CWOP weather; also in *Settings › APRS-IS*); **Only stations with a tactical callsign**. In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
   20/50/100 km or any distance.
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
   1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too; in the same menu
@@ -224,7 +225,8 @@ aprs.fi show it on its own, not as your station.
 ## Bulletins
 
 APRS messages for everybody: bulletins BLN0–9 (news for a few hours), announcements BLNA–Z (events, for days) and group
-bulletins. From the radio always, from the internet from stations within the chosen distance. **Your own bulletin**: a
+bulletins. From the radio always, from the internet from stations within the chosen distance (the tune
+button: 20, 50 or 100 km, in miles 10, 30 or 60, or all). **Your own bulletin**: a
 number, the text and for how long (1–48 h) – the app shows how many times it will go on air and repeats it by itself.
 
 ## Weather alerts
@@ -768,7 +770,8 @@ For TAK mode (the TAK screen, TAK over the radio):
 ## Settings › ADS-B aircraft
 
 Aircraft around you on the map, from ADS-B. They are only shown: never transmitted, never sent to APRS-IS, never in
-the station list or the last-heard box. They are asked for only while the map is on screen (not in the background).
+the station list or the last-heard box. They are asked for only while a screen that shows them is open (the
+map, *More › Aircraft*, the Monitor or Settings), not in the background.
 
 - **Aircraft from**: *Off*, *My own receiver*, *airplanes.live* or *ADS-B Exchange*. Under it, as under the TNC, how the
   saved source answers: an orange dot with *connecting…* while it is asked, then a green one with *connected*, how many
@@ -799,8 +802,8 @@ the station list or the last-heard box. They are asked for only while the map is
   device and goes only to airplanes.live. The aircraft **within** the chosen distance of the map's middle, asked
   every 5 seconds.
 - **ADS-B Exchange**: its Community API through RapidAPI, with your own **RapidAPI key** (about $10 a month for 10,000
-  requests; personal, non-commercial use). Asked every 10 seconds while the map is on screen, so 10,000 requests last
-  about 28 hours of map. The key stays on this device and goes only to ADS-B Exchange's RapidAPI address.
+  requests; personal, non-commercial use). Asked every 10 seconds while a screen shows aircraft, so 10,000
+  requests last about 28 hours. The key stays on this device and goes only to ADS-B Exchange's RapidAPI address.
 
 Told to wait (too many requests, a month's requests used up), the app waits as long as the service says (at most an
 hour) before asking again. The OpenSky Network is not offered: its terms ask for a written licence to use its API in
@@ -875,7 +878,7 @@ not settings: a change applies at once, without *Save*.
 ## Settings › Weather alerts
 
 **Use the US weather service's alerts (NWS)**: the NWS alerts (NWS-WARN, NWS-WATCH, NWS-ADVIS…) name the counties and
-zones they cover. On: the Bulletins screen judges them by how far those areas are, the map draws them (*Weather
+zones they cover. On: the Weather alerts screen judges them by how far those areas are, the map draws them (*Weather
 warnings (areas)* in the map's menu), and a cancel ends them. Off: they are ordinary bulletins. The area outlines come
 with the app; a fresh copy is downloaded once a month while alerts arrive (the line under it says how many areas are
 known).

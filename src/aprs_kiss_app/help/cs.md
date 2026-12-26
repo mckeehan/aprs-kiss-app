@@ -52,7 +52,7 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 ## Menu
 
 Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, Výstrahy, APRS Thursday, APRS OTA,
-*Kdo mě slyší*, *Analýza sítě* a *Moje APRS objekty*) a
+*Letadla* (když je vybraný zdroj ADS-B), *Kdo mě slyší*, *Analýza sítě* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, MesNet, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
 vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Vzhled* jde schovat za ☰ i na počítači). Na počítači
 aplikaci ukončí *Ukončit* dole v menu (nejdřív se zeptá, jako při zavření okna). Na telefonu a tabletu je *Ukončit*
@@ -71,9 +71,10 @@ jinak nechal běžet i po odchodu z ní.
   nahoře, jako v navigacích; ve stání zůstane natočená. Značky a popisky zůstávají vodorovně.
 - **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
+  *Spravovat mapy…* na konci seznamu otevře *Nastavení › Offline mapy*.
 - **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy – libovolně
   kombinovatelné; **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí); **Skrýt
-  neověřené stanice** (bez hesla, např. meteostanice CWOP; i v *Nastavení › APRS-IS*). Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
+  neověřené stanice** (bez hesla, např. meteostanice CWOP; i v *Nastavení › APRS-IS*); **Jen stanice s taktickou značkou**. Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
 - Tlačítka na liště: *Stanice z internetu*, **hodiny** – jak staré stanice ukazovat (slyšené za posledních 30 min, 1, 2,
   6 nebo 24 h, nebo všechny; výchozí 2 h, platí i pro seznam Stanice; v témže menu
   *Zeslabit stanice neslyšené* 15 min až 6 h: zůstanou na mapě bledé, dokud nezmizí, a po dalším zachycení mají
@@ -217,7 +218,8 @@ samostatně, ne jako tvoje stanice.
 ## Nástěnka
 
 APRS zprávy pro všechny: bulletiny BLN0–9 (novinky na pár hodin), oznámení BLNA–Z (akce na dny) a skupinové
-bulletiny. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti. **Vlastní bulletin**: číslo, text a jak dlouho
+bulletiny. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti (tlačítko filtru: 20, 50 nebo 100 km, v mílích
+10, 30 nebo 60, nebo všechny). **Vlastní bulletin**: číslo, text a jak dlouho
 (1–48 h) – aplikace ukáže, kolikrát půjde do éteru, a opakuje ho sama.
 
 ## Výstrahy
@@ -753,7 +755,8 @@ Pro režim TAK (obrazovka TAK, TAK přes rádio):
 ## Nastavení › Letadla ADS-B
 
 Letadla kolem tebe na mapě, z ADS-B. Jen se zobrazují: nikdy se nevysílají, neposílají do APRS-IS a nejsou v seznamu
-stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na obrazovce (ne na pozadí).
+stanic ani v rámečku naposledy slyšených. Stahují se, jen když je otevřená obrazovka, která je ukazuje
+(mapa, *Ostatní › Letadla*, Monitor nebo Nastavení), ne na pozadí.
 
 - **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
   zdroj odpovídá: oranžová tečka s *připojuji…*, dokud se čeká na odpověď, pak zelená s *připojeno*, kolik letadel a
@@ -781,8 +784,8 @@ stanic ani v rámečku naposledy slyšených. Stahují se jen, když je mapa na 
   tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
   zařízení a posílá se jen na airplanes.live. Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund.
 - **ADS-B Exchange**: jejich Community API přes RapidAPI s tvým vlastním **klíčem RapidAPI** (asi 10 $ měsíčně za
-  10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když je mapa na obrazovce, takže 10 000
-  dotazů vydrží asi 28 hodin mapy. Klíč zůstává v tomto zařízení a posílá se jen na adresu ADS-B Exchange v RapidAPI.
+  10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když některá obrazovka letadla ukazuje,
+  takže 10 000 dotazů vydrží asi 28 hodin. Klíč zůstává v tomto zařízení a posílá se jen na adresu ADS-B Exchange v RapidAPI.
 
 Když služba řekne, ať počkáme (moc dotazů, vyčerpané dotazy na měsíc), aplikace počká, jak dlouho řekne (nejvýš
 hodinu), a pak se zeptá znovu. OpenSky Network v nabídce není: jejich podmínky chtějí pro použití API v aplikaci
@@ -854,7 +857,7 @@ hned, bez *Uložit*.
 ## Nastavení › Výstrahy počasí
 
 **Používat výstrahy americké meteorologické služby (NWS)**: výstrahy NWS (NWS-WARN, NWS-WATCH, NWS-ADVIS…) jmenují
-okresy a zóny, kterých se týkají. Zapnuto: obrazovka Bulletiny je posuzuje podle vzdálenosti těch oblastí, mapa je
+okresy a zóny, kterých se týkají. Zapnuto: obrazovka Výstrahy je posuzuje podle vzdálenosti těch oblastí, mapa je
 kreslí (*Výstrahy počasí (oblasti)* v menu mapy) a zrušení je ukončí. Vypnuto: jsou to obyčejné bulletiny. Obrysy
 oblastí jsou součástí aplikace; čerstvá kopie se stahuje jednou za měsíc, když výstrahy chodí (řádek pod tím říká,
 kolik oblastí zná).

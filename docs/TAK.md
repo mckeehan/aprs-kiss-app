@@ -60,8 +60,9 @@ computer with WinTAK `192.168.0.20:4242`, or the multicast group from a phone to
 **APRS stations as CoT:** an XML event (TAK Protocol version 0, read by every TAK client), `uid`
 `APRS-<callsign>`, a **neutral** type by the APRS symbol – car `a-n-G-E-V-C`, plane `a-n-A-C-F`, helicopter
 `a-n-A-C-H`, ship `a-n-S-X`, weather station `a-n-G-E-S`, digipeater and iGate `a-n-G-U-U-S-R`, house `a-n-G-I`,
-anything else `a-n-G`. `detail`: `contact` (callsign), `track` (speed in m/s, course), `remarks` (the APRS comment
-and whether it was heard by radio or over APRS-IS). It is valid (`stale`) for 30 minutes after it was last heard –
+anything else `a-n-G`. `detail`: `contact` (callsign, or the station's tactical callsign when it has one), `track` (speed in
+m/s, course), `remarks` (the APRS comment and whether it was heard by radio or over APRS-IS; with a tactical callsign
+the real one goes first). The `uid` keeps the real callsign, so a new name relabels the same marker. It is valid (`stale`) for 30 minutes after it was last heard –
 then TAK greys it out. A station goes out when it is heard again, and all valid ones every 2 minutes (so a TAK
 client started later gets them too); stations heard over an hour ago are not sent. *Only those heard by radio*
 leaves out internet-only stations.
