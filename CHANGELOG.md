@@ -8,6 +8,10 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 - **Manage maps…** in the map button's menu opens Settings at its Offline maps block, unfolded, instead of at the
   top.
+- **Offline maps: no missing tiles** when the map asks for many at once (several maps on top of each other, a big
+  window): the app's own tile server ran out of room for the connections, on a Mac, iPhone and iPad also out of
+  open files (256 for an app; it now asks for more), and those parts of the map stayed empty. A tile that did not
+  load is asked for once more, and one that fails again is written to app.log.
 
 ## 2.15.0 – 2026-12-21
 

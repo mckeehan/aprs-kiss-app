@@ -1,4 +1,6 @@
 import contextlib
+import importlib.util
+import socket
 import sqlite3
 import tempfile
 import unittest
@@ -232,14 +234,58 @@ class ServerTest(unittest.TestCase):
             try:
                 [(url, src)], failed = server.set_maps([str(Path(tmp) / "a.mbtiles"), str(Path(tmp) / "nope")])
                 self.assertEqual(len(failed), 1)
-                with urllib.request.urlopen(url.format(z=8, x=137, y=87)) as r:
+                with urllib.request.urlopen(url.format(s=server.ports[0], z=8, x=137, y=87)) as r:
                     self.assertEqual((r.read(), r.headers["Content-Type"]), (PNG, "image/png"))
+                with urllib.request.urlopen(url.format(s=server.ports[0], z=8, x=137, y=87) + "?again") as r:  # the map's second try
+                    self.assertEqual(r.read(), PNG)
                 with self.assertRaises(urllib.error.HTTPError):
-                    urllib.request.urlopen(url.format(z=8, x=1, y=1))
+                    urllib.request.urlopen(url.format(s=server.ports[0], z=8, x=1, y=1))
                 with self.assertRaises(urllib.error.HTTPError):
-                    urllib.request.urlopen(url.format(z=99, x=0, y=0))
+                    urllib.request.urlopen(url.format(s=server.ports[0], z=99, x=0, y=0))
             finally:
                 server.close()
+
+    def test_a_screenful_of_requests_waits_its_turn(self):
+        # Accepting is stopped while the connections come in, so all of them have to wait, however fast this computer
+        # is: more than the 128 a Mac lets wait at one port.
+        with tempfile.TemporaryDirectory() as tmp:
+            make_mbtiles(Path(tmp) / "a.mbtiles")
+            server = tilemaps.TileServer()
+            clients = []
+            try:
+                [(url, _src)], _failed = server.set_maps([str(Path(tmp) / "a.mbtiles")])
+                ports = server.ports
+                path = url.format(s=0, z=8, x=137, y=87).split(":0", 1)[1]
+                server._pause()
+                for i in range(300):
+                    client = socket.create_connection(("127.0.0.1", ports[i % len(ports)]), timeout=10)
+                    clients.append(client)
+                    client.sendall(f"GET {path} HTTP/1.0\r\n\r\n".encode())
+                server._listen()
+                for client in clients:
+                    with client.makefile("rb") as answer:
+                        self.assertTrue(answer.read().endswith(PNG))
+            finally:
+                for client in clients:
+                    client.close()
+                server.close()
+
+    @unittest.skipIf(importlib.util.find_spec("resource") is None, "no such limit on Windows")
+    def test_starting_makes_room_for_a_screenful_of_connections(self):
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY and hard <= 512:
+            self.skipTest("this system does not allow more")
+        self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (256, hard))  # what a Mac gives an app
+        server = tilemaps.TileServer()
+        self.addCleanup(server.close)
+        self.assertEqual(len(set(server.ports)), tilemaps.PORTS)
+        wanted = tilemaps.OPEN_FILES if hard == resource.RLIM_INFINITY else min(tilemaps.OPEN_FILES, hard)
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_NOFILE), (wanted, hard))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (wanted - 1, hard))
+        tilemaps.allow_more_open_files()
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_NOFILE)[0], wanted)
 
 
 if __name__ == "__main__":
