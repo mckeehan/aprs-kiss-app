@@ -532,15 +532,17 @@ Each profile has:
   can carry an **overlay** – a digit or letter drawn on the icon (a car with a 3, a digipeater with an L); it is sent
   in place of the table character (`3>`), as the APRS 1.2 spec says.
 - **Comment** sent with the position (up to 43 characters).
-- **Sends my position**: *Only when I send it* (nothing by itself; the position button still sends it once);
-  *Beacon* – every N minutes (at least 10), the typed-in position or the GPS's, for a station that stays put (Home);
-  *Tracker – fixed interval* – the GPS position every N minutes (from 1); or *Tracker – SmartBeaconing* by how you
-  travel (**I travel**: on foot, by bike, by car, or a type of your own – *Settings › SmartBeaconing*) – rarely when standing, more often when moving fast, at once in a
-  turn. Switching to the profile starts or stops the tracker as chosen here; the position button in the top bar still
-  starts and stops it in between (while the tracker runs, the beacon waits).
 - **My position from**: *Fixed* – its **latitude and longitude** in degrees, or *Pick on the map* (also: right-click
   the map › Set as my position, for the active profile) – or *GPS*: the one set up in *Settings › My Location*
-  (without a fix, the fixed position, if the profile has one).
+  (without a fix, the fixed position, if the profile has one). It holds for both ways of sending below.
+- **Stationary (tracker off)**: *Only when I send it* (nothing by itself; the position button still sends it once), or
+  *Fixed interval* – a beacon every N minutes (at least 10), for a station that stays put (Home).
+- **Moving (tracker on)**, with the GPS: *Fixed interval* – the position every N minutes (from 1) – or *SmartBeaconing*
+  by how you travel (**I travel**: on foot, by bike, by car, or a type of your own –
+  *Settings › SmartBeaconing*) – rarely when standing, more often when moving fast, at
+  once in a turn. The position button in the top bar starts and stops the tracker; while it runs, the beacon waits.
+- **Start the tracker when I switch to this profile** (with more than one profile): ticked, switching to the profile
+  starts the tracker; not ticked, it stops it. Profiles from older versions that sent with the tracker have it ticked.
 - **Position format**: *Plain* (readable by every program), *Compressed* (shorter and exact to about 1 m, course and
   speed included; a less exact position from the privacy setting goes plain) or *Mic-E*: the position in the shortest
   packet (less time on air) with a **Mic-E status** (Off duty, En route, In service, Returning, Committed, Special,

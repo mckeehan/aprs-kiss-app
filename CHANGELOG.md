@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Station profiles: the position with the tracker off and on, set apart** (*Settings › Station*): *My position from*
+  comes first and holds for both; *Stationary (tracker off)* is *Only when I send it* or a beacon at a fixed interval;
+  *Moving (tracker on)* is a fixed interval or SmartBeaconing. A profile can now have both, so when the tracker is
+  switched off its beacon goes on.
+- **Start the tracker when I switch to this profile** is a choice of its own; profiles that sent with the tracker have
+  it ticked, so switching works as before. Changing how the active profile sends no longer starts or stops the tracker:
+  the position button does.
+- With one profile and a regular beacon, Settings showed *Only when I send it* and the next Save switched the beacon off.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,

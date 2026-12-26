@@ -1584,15 +1584,20 @@ class SettingsView(View):
         own = p.get("comment")
         row["comment"] = ft.TextField(label=t("comment"), max_length=43, width=670,
                                       value=own if isinstance(own, str) else c.comment)
-        # how this profile sends its position: nothing by itself, the beacon, the tracker (fixed or smart)
+        # how its position goes out: with the tracker off nothing by itself or the beacon, while the tracker runs
+        # at a fixed interval or with SmartBeaconing; and whether switching to the profile starts the tracker
         own = lambda key, default: p[key] if key in p else default  # noqa: E731
-        send = own("send", "off")
-        row["trk_keep"] = own("tracker_mode", c.tracker_mode)  # the tracker's way while it is not the choice
-        shown = row["trk_keep"] if send == "tracker" else send
         visible = lambda _e: self._prof_send_changed(row)  # noqa: E731
-        row["send"] = ft.Dropdown(label=t("send_label"), value=shown, width=330, on_select=visible,
-                                  options=[ft.DropdownOption(key=k, text=t(f"send_{k}"))
-                                           for k in ("off", "beacon", "fixed", "smart")])
+        row["send"] = ft.Dropdown(label=t("send_label"), width=330, on_select=visible,
+                                  value=own("send", "beacon" if c.beacon_minutes else "off"),
+                                  options=[ft.DropdownOption(key="off", text=t("send_off")),
+                                           ft.DropdownOption(key="beacon", text=t("send_fixed"))])
+        row["trk_mode"] = ft.Dropdown(label=t("send_moving"), value=own("tracker_mode", c.tracker_mode), width=330,
+                                      on_select=visible,
+                                      options=[ft.DropdownOption(key=k, text=t(f"send_{k}"))
+                                               for k in profiles.TRACKER_MODES])
+        row["trk_start"] = ft.Checkbox(label=t("trk_with_profile"), value=bool(own("tracker_start", False)))
+        row["trk_none"] = ft.Text(t("trk_no_gps_profile"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         bmin = int(own("beacon_minutes", c.beacon_minutes or profiles.BEACON_DEFAULT))
         row["beacon_min"] = ft.Dropdown(label=t("beacon_every"), value=str(bmin), width=330,
                                         options=[ft.DropdownOption(key=str(n), text=f"{n} min")
@@ -1625,7 +1630,6 @@ class SettingsView(View):
         row["status"] = ft.Dropdown(label=t("mice_status"), value=status, width=330,
                                     options=[ft.DropdownOption(key=k, text=t(f"mice_{k}")) for k in profiles.STATUSES])
         row["mice_hint"] = ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        self._prof_send_changed(row, update=False)
         row["pic"] = ft.Text(size=22)
         row["title"] = ft.Text(weight=ft.FontWeight.BOLD, size=TEXT)
         row["badge"] = ft.Container(ft.Text(t("profile_active"), size=11, color=ft.Colors.ON_PRIMARY),
@@ -1637,14 +1641,18 @@ class SettingsView(View):
         row["remove"] = ft.TextButton(t("profile_remove"), icon=ft.Icons.DELETE_OUTLINE,
                                       style=ft.ButtonStyle(color=ft.Colors.ERROR),
                                       on_click=lambda _e: self._prof_remove(row))
+        row["trk"] = ft.Row([row["trk_mode"], row["trk_min"], row["trk_move"]], wrap=True)
+        self._prof_send_changed(row, update=False)
         body = ft.Column([row["name"],
                           ft.Row([row["ssid"], row["symbol"].control], wrap=True,
                                  vertical_alignment=ft.CrossAxisAlignment.CENTER),
                           row["comment"],
-                          ft.Row([row["send"], row["beacon_min"], row["trk_min"], row["trk_move"]], wrap=True),
+                          # where the position comes from, for both ways of sending it below
                           ft.Row([row["source"], row["gps_note"]], wrap=True,
                                  vertical_alignment=ft.CrossAxisAlignment.CENTER),
                           row["where"],
+                          ft.Row([row["send"], row["beacon_min"]], wrap=True),
+                          row["trk"], row["trk_start"], row["trk_none"],
                           ft.Row([row["format"], row["status"]], wrap=True), row["mice_hint"],
                           ft.Row([row["use"], row["remove"]], wrap=True)], spacing=8, tight=True)
         _compact(body)
@@ -1679,6 +1687,7 @@ class SettingsView(View):
             row["badge"].visible = active
             row["use"].visible = not active
             row["remove"].visible = len(self.prof_rows) > 1
+            self._prof_send_changed(row, update=False)
         self._show_float_save(update=False)
         if update:
             self.app.update_shown()
@@ -1748,15 +1757,17 @@ class SettingsView(View):
             row["call"] = profiles.full_call(self._prof_base, int(row["ssid"].value or 0))
 
     def _prof_send_changed(self, row: dict, update: bool = True) -> None:
-        """What a profile's block shows: the beacon's or the tracker's interval as it sends; the typed-in
-        position or a note on the GPS; the Mic-E status with Mic-E."""
-        send = row["send"].value
-        row["beacon_min"].visible = send == "beacon"
-        row["trk_min"].visible = send == "fixed"
-        row["trk_move"].visible = send == "smart"
+        """What a profile's block shows: the typed-in position or a note on the GPS; the beacon's interval; the
+        tracker's settings, or with a fixed position that it needs the GPS; the Mic-E status with Mic-E."""
         manual = row["source"].value == "manual"
         row["where"].visible = manual
         row["gps_note"].visible = not manual
+        row["beacon_min"].visible = row["send"].value == "beacon"
+        row["trk"].visible = not manual
+        row["trk_min"].visible = row["trk_mode"].value == "fixed"
+        row["trk_move"].visible = row["trk_mode"].value == "smart"
+        row["trk_start"].visible = not manual and len(self.prof_rows) > 1  # nothing to switch from otherwise
+        row["trk_none"].visible = manual
         row["status"].visible = row["mice_hint"].visible = row["format"].value == "mic_e"
         if update:
             self.app.update_shown()
@@ -1778,18 +1789,15 @@ class SettingsView(View):
     def _prof_item(self, row: dict, call: str) -> dict:
         """A profile's block as it would be stored (call: the callsign typed, for a name that is just it)."""
         ssid = int(row["ssid"].value or 0)
-        send = row["send"].value or "off"
-        tracking = send in ("fixed", "smart")
-        if tracking:
-            row["trk_keep"] = send
         return {"name": profiles.renamed(row["name"].value, row["call"], profiles.full_call(call, ssid)),
                 "ssid": ssid, "symbol": row["symbol"].value or "/-",
                 "comment": (row["comment"].value or "").strip(),
-                "send": "tracker" if tracking else send,
+                "send": row["send"].value or "off",
                 "beacon_minutes": int(row["beacon_min"].value or profiles.BEACON_DEFAULT),
-                "tracker_mode": send if tracking else row["trk_keep"],
+                "tracker_mode": row["trk_mode"].value or "fixed",
                 "tracker_minutes": int(row["trk_min"].value or 2),
                 "tracker_profile": row["trk_move"].value or "car",
+                "tracker_start": bool(row["trk_start"].value),
                 "pos_format": row["format"].value or "plain",
                 "mic_e_status": row["status"].value or "en_route",
                 "gps_source": row["source"].value or "manual",
@@ -2146,13 +2154,10 @@ class SettingsView(View):
         # never had profiles and still just the one, named after the callsign: stays so (no profiles stored)
         one = (len(items) == 1 and not old.profiles
                and item["name"] == profiles.full_call(call, item["ssid"]))
-        # the tracker starts or stops as the profile says when another one becomes active, or when the active
-        # one's way of sending changed; otherwise it stays as the top bar's button left it
-        saved = profiles.load(old)
-        before = saved[old.profile]["send"] if 0 <= old.profile < len(saved) and "send" in saved[old.profile] \
-            else "tracker" if old.tracker_on else "off"
+        # another profile becomes active: the tracker starts or stops as it says; otherwise it stays as the top
+        # bar's button left it
         switched = self.prof_rows[active] is not self._prof_saved_row
-        tracker_on = item["send"] == "tracker" if switched or item["send"] != before else old.tracker_on
+        tracker_on = profiles.starts(item) if switched else old.tracker_on
         data = {
             **old.to_dict(),
             "tnc_enabled": bool(self.tnc_enabled.value),

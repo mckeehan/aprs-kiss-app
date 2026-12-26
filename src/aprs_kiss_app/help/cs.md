@@ -520,15 +520,17 @@ pořadí; v tom pořadí je ukazuje i seznam v horní liště (po **Uložit**). 
   tabulky mohou nést **překryv** – číslici nebo písmeno přes ikonu (auto s trojkou, digipeater s L); posílá se místo
   znaku tabulky (`3>`), jak říká specifikace APRS 1.2.
 - **Komentář** posílaný s polohou (nejvýš 43 znaků).
-- **Posílá moji polohu**: *Jen když ji pošlu* (sama nic; tlačítko polohy ji dál pošle jednou); *Maják* – každých
-  N minut (nejméně 10), zadanou polohu nebo z GPS, pro stanici, která stojí (Doma); *Tracker – pevný interval* –
-  polohu z GPS každých N minut (od 1); nebo *Tracker – SmartBeaconing* podle toho, jak se pohybuješ (**Pohybuji se**:
-  pěšky, na kole, autem, nebo vlastní způsob – *Nastavení › SmartBeaconing*) – vstoje zřídka, při rychlé jízdě častěji, v zatáčce hned. Přepnutím na profil se tracker
-  spustí nebo zastaví podle této volby; tlačítkem polohy v horní liště ho mezitím dál spouštíš a zastavuješ (když
-  tracker běží, maják čeká).
 - **Moje poloha z**: *Pevná* – její **zeměpisná šířka a délka** ve stupních, nebo *Vybrat na mapě* (také: pravé
   tlačítko na mapě › Nastavit jako moji polohu, pro aktivní profil) – nebo *GPS*: ta nastavená v *Nastavení › Moje
-  poloha* (bez fixu pevná poloha, pokud ji profil má).
+  poloha* (bez fixu pevná poloha, pokud ji profil má). Platí pro oba způsoby posílání níže.
+- **Na místě (tracker vypnutý)**: *Jen když ji pošlu* (sama nic; tlačítko polohy ji dál pošle jednou), nebo *Pevný
+  interval* – maják každých N minut (nejméně 10), pro stanici, která stojí (Doma).
+- **V pohybu (tracker běží)**, s GPS: *Pevný interval* – poloha každých N minut (od 1) – nebo *SmartBeaconing* podle
+  toho, jak se pohybuješ (**Pohybuji se**: pěšky, na kole, autem nebo vlastní způsob –
+  *Nastavení › SmartBeaconing*) – vstoje zřídka, při rychlé jízdě častěji, v zatáčce
+  hned. Tracker spouští a zastavuje tlačítko polohy v horní liště; když běží, maják čeká.
+- **Spustit tracker, když přepnu na tento profil** (když je profilů víc): zaškrtnuté – přepnutím na profil se tracker
+  spustí; nezaškrtnuté – zastaví se. Profily ze starších verzí, které posílaly trackerem, to mají zaškrtnuté.
 - **Formát polohy**: *Obyčejný* (přečte ho každý program), *Komprimovaný* (kratší a přesný asi na 1 m, včetně kurzu
   a rychlosti; méně přesná poloha z nastavení soukromí jde obyčejně) nebo *Mic-E*: poloha v nejkratším paketu (kratší
   vysílání) se **stavem Mic-E** (Mimo službu, Na cestě, Ve službě, Na zpáteční cestě, Zaneprázdněn, Zvláštní,

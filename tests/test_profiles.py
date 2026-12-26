@@ -34,7 +34,8 @@ class ProfilesTest(unittest.TestCase):
         conf.validate()
         self.assertEqual(profiles.load(conf), [{"name": "OK1SIM-9", "ssid": 9, "symbol": "/>", "comment": "",
                                                 "tracker_mode": "fixed", "tracker_minutes": 2,
-                                                "tracker_profile": "car", "send": "off", "beacon_minutes": 30,
+                                                "tracker_profile": "car", "tracker_start": False,
+                                                "send": "off", "beacon_minutes": 30,
                                                 "pos_format": "plain", "mic_e_status": "en_route",
                                                 "gps_source": "manual"}])
         self.assertEqual((conf.profile, conf.callsign), (0, "OK1SIM-9"))
@@ -108,8 +109,9 @@ class ProfileSendingTest(unittest.TestCase):
 
     HOME = {"name": "Home", "ssid": 0, "symbol": "/-", "send": "beacon", "beacon_minutes": 60,
             "pos_format": "compressed", "gps_source": "manual", "latitude": 49.75, "longitude": 13.38}
-    MOBILE = {"name": "Mobile", "ssid": 9, "symbol": "/>", "send": "tracker", "tracker_mode": "smart",
-              "tracker_profile": "car", "pos_format": "mic_e", "mic_e_status": "in_service", "gps_source": "gps"}
+    MOBILE = {"name": "Mobile", "ssid": 9, "symbol": "/>", "send": "off", "tracker_start": True,
+              "tracker_mode": "smart", "tracker_profile": "car", "pos_format": "mic_e", "mic_e_status": "in_service",
+              "gps_source": "gps"}
     WALK = {"name": "Walking", "ssid": 9, "symbol": "/[", "send": "off", "gps_source": "gps"}
 
     def conf(self, active=0, **kw):
@@ -127,10 +129,38 @@ class ProfileSendingTest(unittest.TestCase):
 
     def test_switching_starts_or_stops_the_tracker(self):
         home = self.conf(tracker_on=False)
-        self.assertTrue(profiles.switch(home, 1).tracker_on)  # Mobile: the tracker
+        self.assertTrue(profiles.switch(home, 1).tracker_on)  # Mobile: starts it
         mobile = profiles.switch(home, 1)
-        self.assertFalse(profiles.switch(mobile, 0).tracker_on)  # Home: the beacon
-        self.assertFalse(profiles.switch(mobile, 2).tracker_on)  # Walking: only when sent by hand
+        self.assertFalse(profiles.switch(mobile, 0).tracker_on)  # Home, Walking: not ticked
+        self.assertFalse(profiles.switch(mobile, 2).tracker_on)
+
+    def test_a_fixed_position_never_starts_the_tracker(self):
+        fixed = {**self.HOME, "tracker_start": True}
+        conf = Config(callsign="OK1SIM", gps_type="usb", profile=1,
+                      profiles=profiles.dump([fixed, self.WALK])).validate()
+        self.assertFalse(profiles.switch(conf, 0).tracker_on)  # nothing to follow
+        self.assertTrue(profiles.load(conf)[0]["tracker_start"])  # kept for when it uses the GPS again
+
+    def test_a_beacon_and_the_tracker_in_one_profile(self):
+        both = {**self.MOBILE, "send": "beacon", "beacon_minutes": 30}
+        conf = Config(callsign="OK1SIM", gps_type="usb", profile=1,
+                      profiles=profiles.dump([self.HOME, both])).validate()
+        self.assertEqual((conf.beacon_minutes, conf.tracker_mode, conf.gps_source), (30, "smart", "usb"))
+        again = profiles.switch(profiles.switch(conf, 0), 1)
+        self.assertEqual((again.beacon_minutes, again.tracker_on), (30, True))
+
+    def test_a_profile_that_sent_with_the_tracker(self):
+        """Saved before the two were apart: nothing by itself with the tracker off, switching to it starts it."""
+        old = '[{"name": "Home", "ssid": 0, "symbol": "/-", "send": "beacon", "beacon_minutes": 60}, ' \
+              '{"name": "Mobile", "ssid": 9, "symbol": "/>", "send": "tracker", "tracker_mode": "smart", ' \
+              '"beacon_minutes": 30, "gps_source": "gps"}]'
+        conf = Config(callsign="OK1SIM", gps_type="usb", tracker_on=True, profiles=old).validate()
+        self.assertEqual([(p["send"], p["tracker_start"]) for p in profiles.load(conf)],
+                         [("beacon", False), ("off", True)])
+        mobile = profiles.switch(conf, 1)
+        self.assertEqual((mobile.tracker_on, mobile.tracker_mode, mobile.beacon_minutes), (True, "smart", 0))
+        again = Config.from_dict(mobile.to_dict()).validate()  # saved and read again: the same
+        self.assertEqual((again.profiles, again.tracker_on), (mobile.profiles, True))
 
     def test_the_tracker_runs_as_the_top_bar_left_it_until_a_switch(self):
         home = self.conf(tracker_on=True)  # started from the top bar while at home
