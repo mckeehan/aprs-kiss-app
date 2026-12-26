@@ -6,38 +6,38 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
-- **Manage maps…** in the map button's menu opens Settings at its Offline maps block, unfolded, instead of at the
+- **Manage maps…** (#116, William McKeehan) in the map button's menu opens Settings at its Offline maps block, unfolded, instead of at the
   top.
-- **Offline maps: no missing tiles** when the map asks for many at once (several maps on top of each other, a big
+- **Offline maps: no missing tiles** (#122, William McKeehan) when the map asks for many at once (several maps on top of each other, a big
   window): the app's own tile server ran out of room for the connections, on a Mac, iPhone and iPad also out of
   open files (256 for an app; it now asks for more), and those parts of the map stayed empty. A tile that did not
   load is asked for once more, and one that fails again is written to app.log.
-- **Bulletins and weather alerts: the same distances as the map filter** – 20, 50 or 100 km, in miles 10, 30 or 60
+- **Bulletins and weather alerts: the same distances as the map filter** (#124, William McKeehan) – 20, 50 or 100 km, in miles 10, 30 or 60
   (it was 50, 150 and 500 km, shown as 31, 93 and 311 mi), or all. A distance saved before counts as the nearest of
   the new ones: 150 and 500 km are now 100 km (60 mi). For alerts from farther away choose all.
-- **Imported offline maps after an update of the app on an iPhone or iPad**: iOS may give the app's folder another
+- **Imported offline maps after an update of the app on an iPhone or iPad** (#125, William McKeehan): iOS may give the app's folder another
   name with an update, and the maps, still there, were listed as unreadable. The app now finds them again by itself.
-- **Connections in the top bar**: a tap on the *TNC*, *IS* or *GPS* lamp opens the live state of all three, each with
+- **Connections in the top bar** (#119, William McKeehan): a tap on the *TNC*, *IS* or *GPS* lamp opens the live state of all three, each with
   a switch (at once, and saved; the other two run on) and a cog to its settings. What is not set up yet opens its
   settings instead.
-- **Offline maps: show, hide, rename and arrange them** (*Settings › Offline maps*): an eye for each imported map says
+- **Offline maps: show, hide, rename and arrange them** (#123, William McKeehan; *Settings › Offline maps*): an eye for each imported map says
   whether it is used – a hidden one stays imported, and among the shown ones the most detailed is still on top as
   before. ⋮ › *Rename…* gives a map a name of your own (the file keeps its name), and maps are dragged by their handles
   into any order, which is for this list only. With every imported map hidden the basic offline map shows. *Remove* is
   now in the same ⋮ menu.
-- **Tactical callsigns**: give a station a name for an event (MEDIC1, Aid 3) in its details. The map's tag, the
+- **Tactical callsigns** (#117, William McKeehan): give a station a name for an event (MEDIC1, Aid 3) in its details. The map's tag, the
   station list, the last-heard box, Messages and TAK show it, with the real callsign in the details; the search finds
   either, and kept across restarts. *Only stations with a tactical callsign* in the filter (map and list). Xastir's
   way over the air: *Send to TACTICAL* (the badge button above the station list, or one station from its editor)
   sends them in messages to TACTICAL, split at 67 characters, once and only on your tap (clearing one that was
-  sent sends the clearing too, the same way); *Accept tactical
-  callsigns from others* (on by default; also in Settings › Messaging) applies the ones others send, never over one you set.
-- **SmartBeaconing with travel types of your own** (*Settings › SmartBeaconing*): make a new one or a copy of *On
+  sent sends the clearing too, the same way); *Accept tactical callsigns from others* (on by default; also in
+  Settings › Messaging) applies the ones others send, never over one you set.
+- **SmartBeaconing with travel types of your own** (#121, William McKeehan; *Settings › SmartBeaconing*): make a new one or a copy of *On
   foot*, *By bike* or *By car*, name it, and set its speeds, intervals and turns, each explained, in km/h or mph; every
   station profile's *I travel* list offers it. Values that would crowd the channel or go against each other are refused
   with the reason.
-- **The floating Save in Settings** also shows for changes in a station profile added since Settings was opened.
-- **ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor: shown only, never transmitted nor sent to
+- **The floating Save in Settings** (#121) also shows for changes in a station profile added since Settings was opened.
+- **ADS-B aircraft** (#118, William McKeehan) on the map, in *More › Aircraft* and in the Monitor: shown only, never transmitted nor sent to
   APRS-IS, and off until a source is chosen in *Settings › ADS-B aircraft*. From your own receiver (readsb,
   dump1090-fa, tar1090, PiAware, the original dump1090 of EmComm Tools; also behind a password), or from
   airplanes.live or ADS-B Exchange with your own key. Coloured by altitude, with a tag and a 5-minute trail;
