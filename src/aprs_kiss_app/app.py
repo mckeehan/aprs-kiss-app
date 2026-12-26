@@ -28,7 +28,7 @@ from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
 from aprs_kiss_core import connection, diskguard, maplist, startmode, tilemaps, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
-from . import theme, titlebar, window_place
+from . import tactical_ui, theme, titlebar, window_place
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
@@ -1335,6 +1335,12 @@ class App:
                 self.toast(self.t("sos_ended", call=data["call"]))
         elif kind == "bell":
             self._bell(data["remote"])
+        elif kind == "tactical":
+            tactical_ui.tactical_changed(self)
+            if data.get("from"):  # received in a message to TACTICAL (as Xastir sends them)
+                names = self.engine.tactical_names
+                self.toast(self.t("tactical_received", call=data["from"],
+                                  list=", ".join(f"{c}={names.get(c, '')}" for c in data.get("calls", []))), seconds=8)
         elif kind == "query" and not self._away():
             code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST",
                     "version": "?APRSV"}.get(
@@ -2828,6 +2834,7 @@ class App:
                                 + (f" · {course:.0f}°" if isinstance(course, (int, float)) else "")))
         if placed:
             rows.append(self._trail_track_box(call))
+        rows.append(tactical_ui.details_row(self, call))  # its tactical callsign (an event's MEDIC1): Set / Change
 
         # ─── the actions: three at hand, the rest under More ───
         async def on_map(_e) -> None:
@@ -2993,7 +3000,10 @@ class App:
         self.show_dialog(ft.AlertDialog(
             # the symbol as the map draws it (the aprs.fi picture, or the emoji in the map's old look)
             title=ft.Row([legend.symbol_icon(self, entry.get("symbol_table"), entry.get("symbol"), pic, size=32),
-                          ft.Text(call, expand=True), graph_btn, info],
+                          # with a tactical callsign: the tactical, the real callsign under it
+                          ft.Column([ft.Text(tac), ft.Text(call, size=13, color=dim)], spacing=0, tight=True,
+                                    expand=True) if (tac := self.engine.tactical_names.get(call.upper()))
+                          else ft.Text(call, expand=True), graph_btn, info],
                          spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             content=body,
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.pop_dialog())],

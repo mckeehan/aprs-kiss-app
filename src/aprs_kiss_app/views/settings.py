@@ -694,6 +694,9 @@ class SettingsView(View):
                                         helper=t("msg_retries_hint"))
         self.msg_groups = ft.TextField(label=t("msg_groups"), value=c.message_groups, width=320,
                                        helper=t("msg_groups_helper"))
+        # the same switch as in the list of tactical callsigns (tactical_ui): kept in step (refresh)
+        self.tactical_receive = ft.Checkbox(label=t("tactical_receive"), value=c.tactical_receive)
+        self._tactical_synced = c.tactical_receive
         self.backup = BackupSection(self.app, c)
         # Mic-E EMERGENCY: for all profiles (it stays on across a switch), only after a clear yes
         self.sos = ft.Checkbox(label=t("mice_sos_switch"), value=c.mic_e_status == "emergency",
@@ -777,6 +780,7 @@ class SettingsView(View):
                          ft.Divider(height=8),
                          self.msg_groups,
                          ft.Text(t("msg_groups_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.tactical_receive,
                          ft.Divider(height=8),
                          ft.Text(t("tpl_title"), weight=ft.FontWeight.BOLD),
                          ft.Text(t("tpl_settings_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -1460,8 +1464,18 @@ class SettingsView(View):
             self.wl_password.value = saved
         self._wl_password_synced = saved
 
+    def _sync_tactical(self) -> None:
+        """Keep the box in step when the switch in the list of tactical callsigns was flipped."""
+        saved = self.engine.config.tactical_receive
+        if saved == self._tactical_synced:
+            return
+        if bool(self.tactical_receive.value) == self._tactical_synced:  # not changed here since
+            self.tactical_receive.value = saved
+        self._tactical_synced = saved
+
     def refresh(self) -> None:
         self._sync_wl_password()
+        self._sync_tactical()
         self._show_gps_now()
         self._show_tnc()
         s = self.engine.status().get("aprsis")
@@ -2078,6 +2092,7 @@ class SettingsView(View):
             "watch_on_air": bool(self.watch_on_air.value), "watch_near_km": self.watch_near.value or "0",
             "watch_direct": bool(self.watch_direct.value), "watch_silent_min": self.watch_silent.value or "0",
             "sos_alerts": bool(self.sos_alerts.value), "answer_queries": bool(self.answer_queries.value),
+            "tactical_receive": bool(self.tactical_receive.value),
             "bbs_ssid": self.bbs_ssid.value or "1",
             "gps_device": (self.gps_device.value or "").strip(),
             "gps_baudrate": self.gps_baud.value or "0",
@@ -2248,6 +2263,7 @@ class SettingsView(View):
         self._prof_saved(conf)
         self.app.restore_look()  # the appearance and colours tried in the form are now the saved ones
         self._wl_password_synced = conf.winlink_password
+        self._tactical_synced = conf.tactical_receive
         self.msg_groups.value = conf.message_groups  # as kept: capitals, each once, bulletins and junk left out
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away

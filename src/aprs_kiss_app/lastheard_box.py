@@ -75,11 +75,15 @@ class LastHeardBox:
         dim = ft.Colors.ON_SURFACE_VARIANT
         rows: list[ft.Control] = []
 
-        # under the callsign: whose object it is, or the device it sends with ("Kenwood TH-D72")
+        # under the callsign: whose object it is, or the device it sends with ("Kenwood TH-D72"); with a tactical
+        # callsign, the tactical is the big name and the real callsign comes first underneath
         under = t("object_of", call=entry["object_of"]) if entry.get("object_of") else str(entry.get("device") or "")
+        tac = app.engine.tactical_names.get(call.upper())
+        if tac:
+            under = " · ".join(x for x in (call, under) if x)
         head = [symbol_icon(app, entry.get("symbol_table"), entry.get("symbol"),
                             emoji(entry.get("symbol_table"), entry.get("symbol")), size=28),
-                ft.Column([ft.Text(call, size=17, weight=ft.FontWeight.BOLD, selectable=True,
+                ft.Column([ft.Text(tac or call, size=17, weight=ft.FontWeight.BOLD, selectable=True,
                                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
                           + ([ft.Text(under, size=11, color=dim, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
                              if under else []), spacing=0, tight=True, expand=True),

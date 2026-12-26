@@ -64,6 +64,13 @@ class EventTest(unittest.TestCase):
         self.assertEqual(takgate.targets(":4242 127.0.0.1:0 127.0.0.1:70000 127.0.0.1:-1", mobile=False),
                          [("239.2.3.1", 6969)])
 
+    def test_tactical_callsign(self):
+        ev = takgate.parse(takgate.station_event(entry(call="N1CALL-9"), NOW, name="MEDIC1"))
+        self.assertEqual((ev.callsign, ev.uid), ("MEDIC1", "APRS-N1CALL-9"))  # the same marker, a new label
+        self.assertTrue(ev.extra["remarks"].startswith("N1CALL-9 mobile"))
+        plain = takgate.parse(takgate.station_event(entry(call="N1CALL-9"), NOW))
+        self.assertFalse(plain.extra["remarks"].startswith("N1CALL-9"))
+
     def test_non_finite_and_invalid_values(self):
         for bad in (
             entry(latitude=float("nan")),
@@ -107,6 +114,25 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
         gw._heard(tak.pli("ANDROID-1", "N0CALL", 50.0, 14.0).encode(), ("192.168.0.9", 6969))
         gw._heard(takgate.station_event(entry(), NOW), ("192.168.0.9", 6969))  # an APRS station: skipped
         self.assertEqual([e.callsign for e in heard], ["N0CALL"])
+
+    async def test_tactical_names_and_renamed(self):
+        rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        rx.bind(("127.0.0.1", 0))
+        rx.settimeout(2)
+        self.addCleanup(rx.close)
+        now = time.time()
+        names = {}
+        gw = takgate.TakGateway([rx.getsockname()], False, lambda: [entry(call="N1CALL-9", last_heard=now)],
+                                lambda ev, who: None, names=lambda: names)
+        await gw.start()
+        self.addAsyncCleanup(gw.stop)
+        self.assertEqual(gw.flush(now), 1)
+        self.assertEqual(takgate.parse(rx.recv(8192)).callsign, "N1CALL-9")
+        names["N1CALL-9"] = "SAG1"
+        self.assertEqual(gw.flush(now + 2), 0)  # not heard again: it waits for the resend…
+        gw.renamed(["N1CALL-9"])
+        self.assertEqual(gw.flush(now + 3), 1)  # …unless its name changed
+        self.assertEqual(takgate.parse(rx.recv(8192)).callsign, "SAG1")
 
     async def test_listen_only_no_task_and_socket_closed_on_bind_error(self):
         gw = takgate.TakGateway([], False, lambda: [], lambda ev, who: None, send=False)

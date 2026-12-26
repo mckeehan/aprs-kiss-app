@@ -25,6 +25,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   before. ⋮ › *Rename…* gives a map a name of your own (the file keeps its name), and maps are dragged by their handles
   into any order, which is for this list only. With every imported map hidden the basic offline map shows. *Remove* is
   now in the same ⋮ menu.
+- **Tactical callsigns**: give a station a name for an event (MEDIC1, Aid 3) in its details. The map's tag, the
+  station list, the last-heard box, Messages and TAK show it, with the real callsign in the details; the search finds
+  either, and kept across restarts. *Only stations with a tactical callsign* in the filter (map and list). Xastir's
+  way over the air: *Send to TACTICAL* (the badge button above the station list, or one station from its editor)
+  sends them in messages to TACTICAL, split at 67 characters, once and only on your tap (clearing one that was
+  sent sends the clearing too, the same way); *Accept tactical
+  callsigns from others* (on by default; also in Settings › Messaging) applies the ones others send, never over one you set.
 
 ## 2.15.0 – 2026-12-21
 

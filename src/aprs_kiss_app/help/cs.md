@@ -293,6 +293,22 @@ Tlačítko s megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kol
 *iGaty kolem* (?IGATE?) a *Meteostanice kolem* (?WX?) – každý nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Zprávy*),
 s náhodným zpožděním a omezeně, aby nezahltila kanál.
 
+**Taktické značky** (akce: občerstvovačky, doprovodná auta, řídicí stanice): v detailu stanice
+*Taktická značka › Nastavit* jí dá jméno jako MEDIC1 nebo Občerstvení 3 (nejvýš 57 znaků, bez = a ;). Štítek na
+mapě, seznam stanic, okénko poslední slyšené stanice a Zprávy pak ukazují taktickou značku; skutečná značka zůstává
+v hlavičce detailu a pod taktickou a hledání najde obě. *Změnit* nebo smazat (*Vymazat*) ji jde stejně; drží se i po
+restartu. **Jen stanice s taktickou značkou**: políčko ve filtru (stejné na mapě i v seznamu). Tlačítko s visačkou
+nad seznamem otevře **všechny taktické značky**: klepnutím ji změníš. *Poslat na TACTICAL* pošle ty, které jsi
+nastavil, tak jako Xastir – zprávy na `TACTICAL` s textem `N0CALL-9=MEDIC1;N1CALL=AID 3`, každá nejvýš 67 znaků, takže dlouhý
+seznam zabere víc zpráv. Odejdou jednou, bez čísla zprávy (nikdo je nepotvrzuje), a jen když po zobrazení přesného
+textu klepneš na *Odeslat*; v editoru totéž pro jednu stanici udělá *Poslat ji i ostatním* (prázdná pošle
+`N0CALL-9=`, což ji smaže). Když už značka, kterou jsi nastavil, odešla, *Vymazat* pošle smazání samo, stejnou
+cestou (rádiem, internetem nebo obojím); editor to napíše. **Přijímat taktické značky od ostatních** (výchozí zapnuto; také v Nastavení › Zprávy): zprávy na TACTICAL od
+ostatních nastaví taktické značky stanic – samotné `MEDIC1` pojmenuje odesílatele – ale nikdy ne značku nastavenou
+tady; ty ukazují „od“ stanice, která je poslala. Z APRS-IS přijdou jen tehdy, když je přinese tvůj vlastní filtr
+(aplikace do něj nic nepřidává). Se zapnutým *TAK v síti* ukazují taktickou jako jméno stanice i ATAK, WinTAK a
+iTAK, se skutečnou značkou na začátku poznámky; nové jméno přejmenuje tutéž značku na mapě.
+
 ## Kdo mě slyší
 
 Menu › Ostatní › *Kdo mě slyší*, nebo klepnutí na vlastní stanici na mapě. Za poslední hodinu nebo den: které

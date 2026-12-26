@@ -2,7 +2,8 @@
 
 Sources (where a station was heard) and types (what it is) are boxes, all ticked by default: an unticked one
 hides its stations. Each section has All / None (None, then one box: only that). Then APRS objects on or off,
-unverified stations (no passcode, e.g. CWOP weather) hidden or not (also in Settings › APRS-IS), how far
+unverified stations (no passcode, e.g. CWOP weather) hidden or not (also in Settings › APRS-IS), only the stations
+with a tactical callsign (tactical.py: an event's MEDIC1, AID3…) or all, how far
 (internet and radio stations), and "Show all stations". A change shows on both screens at once.
 """
 
@@ -37,6 +38,8 @@ def hidden_names(t, conf) -> list[str]:
         names.append(t("map_objects_off"))
     if conf.hide_unverified:
         names.append(t("hide_unverified_short"))
+    if conf.tactical_only:
+        names.append(t("tactical_only_short"))
     if conf.map_rf_km:
         names.append(f"{t('reach_rf', unit=units.current.unit)} {units.current.from_km(conf.map_rf_km):.0f}")
     return names
@@ -77,7 +80,10 @@ class FilterMenu:
         unverified_item, self.unverified_box = check_item(
             t("hide_unverified").split(" (")[0], ft.Icons.CLOUD_OFF_OUTLINED, conf.hide_unverified,
             lambda _e: self._toggle_unverified())
-        items += [ft.PopupMenuItem(), objects_item, unverified_item]
+        # only the stations with a tactical callsign (an event: the aid stations, the sag wagons…)
+        tactical_item, self.tactical_box = check_item(t("tactical_only"), ft.Icons.BADGE_OUTLINED,
+                                                      conf.tactical_only, lambda _e: self._toggle_tactical())
+        items += [ft.PopupMenuItem(), objects_item, unverified_item, tactical_item]
         self.reach_is_chips: dict[int, ft.Container] = {}
         self.reach_rf_chips: dict[int, ft.Container] = {}
         if with_distance:
@@ -151,6 +157,7 @@ class FilterMenu:
             box.value = kind not in hidden_types
         self.objects_box.value = conf.map_objects
         self.unverified_box.value = conf.hide_unverified
+        self.tactical_box.value = conf.tactical_only
         if 0 in self.reach_is_chips:
             self.reach_is_chips[0].visible = bool(conf.aprsis_filter)
         self._mark_chips(self.reach_is_chips, conf.aprsis_radius_km)
@@ -207,6 +214,11 @@ class FilterMenu:
         self._settings_unverified()
         filters_changed(self.app)
 
+    def _toggle_tactical(self) -> None:
+        conf = self.app.engine.config
+        conf.tactical_only = not conf.tactical_only
+        filters_changed(self.app)
+
     def _settings_unverified(self) -> None:
         """The settings form's box follows (a later Save there keeps this choice)."""
         if self.app.has_view("settings"):
@@ -230,16 +242,19 @@ class FilterMenu:
     def _show_all(self) -> None:
         conf = self.app.engine.config
         conf.hidden_types = conf.hidden_sources = ""
-        conf.map_objects, conf.map_rf_km, conf.hide_unverified = True, 0, False
+        conf.map_objects, conf.map_rf_km, conf.hide_unverified, conf.tactical_only = True, 0, False, False
         self._settings_unverified()
         if not conf.show_internet:
             self.app.set_show_internet(True)
         filters_changed(self.app)
 
 
-def passes(entry: dict, conf, now: float, here) -> bool:
+def passes(entry: dict, conf, now: float, here, tacs: dict[str, str] | None = None) -> bool:
     """Shown by the filter: its source, its type (and as an object), how far (not for TAK users: the limits are
-    for APRS stations). The age and the search: each screen's own."""
+    for APRS stations); with "only tactical callsigns", only one in `tacs` (callsign → tactical). The age and the
+    search: each screen's own."""
+    if conf.tactical_only and entry["call"].upper() not in (tacs or {}):
+        return False
     return (mapfilter.source_shown(entry, mapfilter.parse_sources(conf.hidden_sources), conf.show_internet)
             and mapfilter.shown(entry, mapfilter.parse_types(conf.hidden_types), now, conf.map_objects,
                                 not conf.hide_unverified)

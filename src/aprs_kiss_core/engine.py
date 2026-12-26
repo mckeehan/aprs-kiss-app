@@ -34,6 +34,7 @@ from typing import Any
 from . import aprs as aprs_build
 from . import aprsfi
 from . import direwolf
+from . import tactical
 from . import kissserver, lastheard, locgrid, logupload, mesnet, ota, queries, thursday, watch, wxnow
 from . import bulletins as bln
 from . import nwsalert, nwsareas
@@ -154,6 +155,9 @@ class Engine:
         self._msg_counter = 0
         self.messages_deleted: dict[str, float] = {}  # conversations deleted: when (aprs.fi must not bring them back)
         self.aprsfi_synced = 0.0  # message history last fetched from aprs.fi (0: never)
+        # tactical callsigns (tactical.py): callsign → {"tac": …, "from": …}; tactical_names: callsign → tactical
+        self.tacticals: dict[str, dict[str, str]] = {}
+        self.tactical_names: dict[str, str] = {}
         self._aprsfi_asked: dict[str, float] = {}  # "" (all) or a conversation: when last asked by itself
         self._aprsfi_fails = 0
         self.aprsfi_error = ""  # why the last fetch from aprs.fi failed ("" after one that worked): shown to the user
@@ -324,7 +328,7 @@ class Engine:
             self.takgate = takgate.TakGateway(
                 takgate.targets(conf.tak_net_targets, self.on_phone), conf.tak_net_in,
                 lambda: list(self.station.heard.values()), self._tak_net_event, send=conf.tak_net_out,
-                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons)
+                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons, names=lambda: self.tactical_names)
         self.vara = None
         # VARA and Data2G run on a computer: a phone never talks to them (a setting from a computer's backup stays)
         if conf.vara_host and conf.configured and not self.exclusive_mode and not self.on_phone:
@@ -824,6 +828,8 @@ class Engine:
                 self.thursday.extend(ordered)
             self.messages_deleted = dict(stored.get("messages_deleted") or {})
             self.aprsfi_synced = float(stored.get("aprsfi_synced", 0) or 0)
+            self.tacticals = tactical.from_state(stored.get("tactical"))
+            self.tactical_names = tactical.names(self.tacticals)
             self.thursday_joined = float(stored.get("thursday_joined", 0) or 0)
             self.thursday_cq = float(stored.get("thursday_cq", 0) or 0)
             self.ota.extend(stored.get("ota", []))
@@ -1067,7 +1073,8 @@ class Engine:
                 "ota": list(self.ota), "ota_state": self.ota_state.as_dict(), "ota_log": self.ota_log,
                 "ota_awards": self.ota_awards, "ota_seen": self.ota_seen, "bulletins": self.board.state(), "objects": self.objects.state(),
                 "telemetry_seq": self.telemetry.seq, "messages_deleted": self.messages_deleted,
-                "aprsfi_synced": self.aprsfi_synced, "mesnet": self.mesnet.state()}
+                "aprsfi_synced": self.aprsfi_synced, "mesnet": self.mesnet.state(),
+                "tactical": tactical.to_state(self.tacticals)}
 
     def _schedule_save(self) -> None:
         if self._save_handle:
@@ -1284,6 +1291,9 @@ class Engine:
         self._telemetry_heard(packet)
         self._emit("packet", packet)
         self._bulletin_in(packet, "radio")
+        self._tactical_in(packet)
+        if isinstance(packet.get("thirdparty"), dict):
+            self._tactical_in(packet["thirdparty"])  # relayed to our radio by an iGate
         if packet.get("format") == "unknown" and self.config.answer_queries:
             asked = queries.general(packet.get("text") or "")
             if asked:
@@ -1351,6 +1361,7 @@ class Engine:
         src = packet.get("from", "")
         if packet.get("format") != "message" or (packet.get("addresse") or "").upper().startswith("NWS"):
             self._bulletin_in(packet, "internet")
+        self._tactical_in(packet)
         if self.station.handle_is_packet(packet):
             self.igate_stats["is_messages"] += 1
             return
@@ -1751,6 +1762,86 @@ class Engine:
         x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(lon2 - lon1)
         return {"km": round(distance_m(*here, there["latitude"], there["longitude"]) / 1000, 2),
                 "bearing": round(math.degrees(math.atan2(y, x)) % 360)}
+
+    # ─── tactical callsigns ──────────────────────────────────────────────
+
+    def _tactical_in(self, packet: dict[str, Any]) -> None:
+        """A message to TACTICAL (as Xastir sends them): applied when the user lets others' assignments in,
+        never over one set here. Our own coming back changes nothing."""
+        if (packet.get("format") != "message" or not self.config.tactical_receive
+                or (packet.get("addresse") or "").strip().upper() != tactical.ADDRESSEE
+                or packet.get("response") in ("ack", "rej")):
+            return
+        sender = str(packet.get("from") or "").strip().upper()
+        if not sender or sender == str(self.me).upper():
+            return
+        pairs = tactical.parse_message(sender, aprs_build.fix_mojibake(packet.get("message_text") or ""))
+        changed = tactical.apply_received(self.tacticals, pairs, sender)
+        if changed:
+            _LOGGER.info("Tactical callsigns from %s: %s", sender, ", ".join(changed))
+            self._tacticals_changed(changed, sender)
+
+    def set_tactical(self, call: str, tac: str) -> bool:
+        """The user sets ("" clears) a station's tactical callsign: a local one, which others cannot change.
+        False when it cannot be a tactical (tactical.clean)."""
+        key, tac_ok = tactical.valid_call(call), tactical.clean(tac)
+        if not key or tac_ok is None:
+            return False
+        old = self.tacticals.get(key)
+        if tac_ok:
+            if old and old["tac"] == tac_ok and not old.get("from"):
+                return True
+            self.tacticals[key] = {"tac": tac_ok, "from": ""}
+            if old and not old.get("from") and old.get("sent"):  # others still know the old name: a clear must go
+                self.tacticals[key]["sent"] = old["sent"]
+        elif old:
+            del self.tacticals[key]
+        else:
+            return True
+        self._tacticals_changed([key], "")
+        return True
+
+    def _tacticals_changed(self, calls: list[str], sender: str) -> None:
+        self.tactical_names = tactical.names(self.tacticals)
+        self._schedule_save()
+        self._emit("tactical", {"calls": calls, "from": sender})
+        if self.takgate:
+            self.takgate.renamed(calls)  # TAK shows the new name now, not at the next resend
+        self._on_update()
+
+    async def send_tacticals(self, pairs: list[tuple[str, str]], via: str = "both") -> int:
+        """Send tactical assignments ("CALL=TAC", "CALL=" to clear) to TACTICAL: only ever on the user's own
+        tap. Each message at most 67 characters, unnumbered (nobody acknowledges TACTICAL, so it goes once).
+        The way is remembered with each one of ours, for its clearing later. How many messages went."""
+        texts = tactical.message_texts(pairs)
+        for text in texts:
+            await self.send_aprs_message(tactical.ADDRESSEE, text, via=via, want_ack=False)
+        marked = False
+        for call, tac in pairs:
+            item = self.tacticals.get(call.upper())
+            if tac and item and item["tac"] == tac and not item.get("from") and via in tactical.WAYS:
+                item["sent"], marked = via, True
+        if marked:
+            self._schedule_save()
+        return len(texts)
+
+    def clear_sends(self, call: str) -> str:
+        """The way clearing this station's tactical goes to TACTICAL: how ours was last sent; "" when it never
+        went (or is someone else's)."""
+        item = self.tacticals.get(str(call).upper())
+        return item.get("sent", "") if item and not item.get("from") else ""
+
+    async def clear_tactical(self, call: str) -> str:
+        """The user clears a station's tactical; when ours had been sent to TACTICAL, the clearing ("CALL=") goes
+        the same way – the user's own tap on Clear. Cleared here even when the sending fails. The way, or ""."""
+        key = tactical.valid_call(call)
+        way = self.clear_sends(key) if key else ""
+        if not key or key not in self.tacticals:
+            return ""
+        self.set_tactical(key, "")
+        if way:
+            await self.send_tacticals([(key, "")], via=way)
+        return way
 
     # ─── bulletins ───────────────────────────────────────────────────────
 

@@ -27,7 +27,7 @@ def tak_user(uid, call, lat=50.0, lon=14.5, received=None, stale=None, **more):
 def fake_app(heard=None, tak=None, here=(50.0, 14.4)):
     config = Config().validate()
     config.show_internet, config.map_max_age_min, config.stations_sort = True, 0, "time"
-    engine = types.SimpleNamespace(config=config, tak_stations=tak or {}, my_position=lambda: here,
+    engine = types.SimpleNamespace(config=config, tak_stations=tak or {}, my_position=lambda: here, tactical_names={},
                                    station=types.SimpleNamespace(heard=heard or {}))
     return types.SimpleNamespace(t=i18n.Translator("en"), engine=engine, fit_width=None, tracked=lambda: set())
 

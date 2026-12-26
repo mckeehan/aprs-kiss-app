@@ -11,6 +11,7 @@ import time
 import flet as ft
 import flet_map as fm
 from aprs_kiss_core import deadreckon, localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
+from aprs_kiss_core import tactical
 from aprs_kiss_core import bulletins as bln
 from aprs_kiss_core import nwsalert
 from aprs_kiss_core import area as area_mod
@@ -1433,7 +1434,7 @@ class MapView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("map_here_title", n=len(calls))),
             content=ft.Column([
-                ft.ListTile(leading=ft.Container(self._symbol(drawn[c][1], None), width=32), title=ft.Text(c or me, weight=ft.FontWeight.BOLD if c is None else None),
+                ft.ListTile(leading=ft.Container(self._symbol(drawn[c][1], None), width=32), title=ft.Text(tactical.both(c, self.engine.tactical_names) if c else me, weight=ft.FontWeight.BOLD if c is None else None),
                             dense=True, on_click=pick(c))
                 for c in calls], tight=True, scroll=ft.ScrollMode.AUTO, width=340),
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
@@ -1491,7 +1492,8 @@ class MapView(View):
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
                      int(now // 60),  # as time goes: standing stations, old ones and the tags' colours change
                      int(now // DR_STEP_SECONDS) if self._dr_on else 0,  # where moving stations would be now
-                     conf.aprsis_radius_km, conf.map_rf_km, conf.callsign, conf.symbol, conf.tracked_callsigns)
+                     conf.aprsis_radius_km, conf.map_rf_km, conf.callsign, conf.symbol, conf.tracked_callsigns,
+                     tuple(sorted(self.engine.tactical_names.items())))
         if signature == self._signature or now - self._last_build < REBUILD_SECONDS:
             return
         self._signature = signature
@@ -1514,6 +1516,7 @@ class MapView(View):
         estimates = []  # dead reckoning: (call, icon, colour, estimate)
         coloured = conf.map_tag_colors  # off: every tag white, as before
         fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
+        tacs = self.engine.tactical_names  # tactical callsigns: the tag says the tactical (its details the callsign)
         for e in reversed(heard.values()):
             lat, lon = e.get("latitude"), e.get("longitude")
             if lat is None or lon is None:
@@ -1525,10 +1528,10 @@ class MapView(View):
                 e = {**e, "last_heard": e.get("last_rf") or 0}  # the internet hidden: its age by radio only
             if recent and now - e["last_heard"] > recent:
                 continue
-            if not passes(e, conf, now, here):
+            if not passes(e, conf, now, here, tacs):
                 continue  # the filter: its source, its type, how far
-            if self._search and self._search not in e["call"].upper():
-                continue  # searching: only the stations whose callsign (or object name) has the text
+            if self._search and not tactical.matches(e["call"], tacs, self._search):
+                continue  # searching: only the stations whose callsign (or object name, or tactical) has the text
             if e.get("shape") and conf.map_wx_shapes:
                 shapes.append(e)
             if e.get("area"):
@@ -1573,20 +1576,22 @@ class MapView(View):
         self._layout_spread = self._spreading(self._zoom, self.base.center[0])
         if self._layout_spread:
             shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
-                           sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted], scale=self.text_scale)
+                           sizes=[label_size(k[0] if len(k) > 9 else tactical.label(k[0], tacs), k[6], self.text_scale)
+                                  for k in wanted], scale=self.text_scale)
         else:
             shown = [(k[1], k[2]) for k in wanted]
         cache, markers, leaders, dots = {}, [], [], []
         for key, (slat, slon) in zip(wanted, shown):
             moved = (slat, slon) != (key[1], key[2])
             ghost = len(key) == 9 and key[0] in ghosts  # our own never fades
-            ckey = (key, round(slat, 7), round(slon, 7), ghost)
+            label = key[0] if len(key) > 9 else tactical.label(key[0], tacs)  # a tactical in place of the callsign
+            ckey = (key, round(slat, 7), round(slon, 7), ghost, label)
             marker = self._cache.get(ckey)
             if marker is None:
                 call, _lat, _lon, icon, color, bold, freq, via, course = key[:9]
                 click = ((lambda _e: self._station_tapped(None)) if len(key) > 9  # our own: who hears us
                          else (lambda _e, c=call: self._station_tapped(c)))
-                marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via,
+                marker = self._marker(slat, slon, label, icon, color, on_click=click, bold=bold, freq=freq, via=via,
                                       course=course, faded=ghost)
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)
