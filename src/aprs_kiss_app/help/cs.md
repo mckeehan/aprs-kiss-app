@@ -224,7 +224,10 @@ bulletiny. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti. **Vla
 
 Výstrahy americké meteorologické služby (NWS) na vlastní obrazovce, aby nezahltily bulletiny: varování (červeně),
 hlídky (žlutě) a upozornění (modře) pro NWS-WARN, NWS-WATCH, NWS-ADVIS…, jejich zrušení a plné texty pro SKY a kód
-úřadu (SKYFWD). U každé je vidět, kdy končí; mapa vykreslí její okresy a zóny. Vzdálenost (tlačítko filtru) je stejná
+úřadu (SKYFWD). U každé je vidět, kdy končí; mapa vykreslí její okresy a zóny. **Klepnutím na výstrahu**
+s ikonou mapy (nebo ⋮ › *Ukázat na mapě*) ji uvidíš na mapě: všechny její okresy a zóny najednou, silnějším obrysem,
+dokud nezavřeš rámeček dole nebo výstraha neskončí – i když jsou oblasti výstrah v menu mapy vypnuté. Zrušení, test
+a výstraha bez známé oblasti ikonu mapy nemají. Vzdálenost (tlačítko filtru) je stejná
 jako na Nástěnce, měřená k nejbližší oblasti výstrahy. Když je *Nastavení › Výstrahy počasí (NWS)* vypnuté, jsou to
 obyčejné bulletiny na Nástěnce.
 

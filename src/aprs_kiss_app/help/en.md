@@ -231,9 +231,11 @@ number, the text and for how long (1–48 h) – the app shows how many times it
 
 The US National Weather Service's alerts, on a screen of their own so they do not bury the bulletins: warnings (red),
 watches (yellow) and advisories (blue) to NWS-WARN, NWS-WATCH, NWS-ADVIS…, their cancels, and the full-text statements
-to SKY plus the office (SKYFWD). Each shows when it ends; the map draws its counties and zones. The distance (the tune
-button) is the same as on Bulletins, measured to the alert's nearest area. With *Settings › Weather alerts (NWS)* off
-they are ordinary bulletins, on the Bulletins screen.
+to SKY plus the office (SKYFWD). Each shows when it ends; the map draws its counties and zones. **Tap an
+alert** with the map icon (or ⋮ › *Show on map*) to see it on the map: all its counties and zones in view, with a
+thicker outline, until you close the box below or the alert ends – also when the alerts' areas are off in the map's
+menu. A cancel, a test or an alert with no known area has no map icon. The distance (the tune button) is the same as on
+Bulletins, measured to the alert's nearest area. With *Settings › Weather alerts (NWS)* off they are ordinary bulletins, on the Bulletins screen.
 
 ## APRS Thursday
 

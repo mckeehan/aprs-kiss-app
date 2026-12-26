@@ -103,7 +103,7 @@ class BulletinsView(View):
         mine = [] if self.nws else list(eng.board.mine)
         signature = (tuple((e["from"], e["addressee"], e["text"], e.get("count"), e.get("km")) for e in shown),
                      tuple((m["addressee"], m["sent"], m["text"]) for m in mine), int(now // 30),
-                     eng.config.bulletin_km, units.current.miles)
+                     eng.config.bulletin_km, units.current.miles, eng.nws_areas.loaded)
         if signature == self._signature:
             return
         self._signature = signature
@@ -152,17 +152,32 @@ class BulletinsView(View):
                                              weight=ft.FontWeight.BOLD),
                                      bgcolor=ft.Colors.PRIMARY, border_radius=8,
                                      padding=ft.Padding.symmetric(horizontal=6, vertical=1)))
+        placed = self.nws and self.engine.alert_drawable(e, now)  # a tap shows its counties and zones on the map
+
+        async def on_map(_e, who=e["from"], key=bln.key_of(e)) -> None:
+            self.app.select("map")
+            await self.app.view("map").show_alert(who, key)
         menu = [] if self.nws else [  # the weather service reads no replies
             ft.PopupMenuItem(content=ft.Text(self.t("bln_reply")), icon=ft.Icons.REPLY,
                              on_click=lambda _e, c=e["from"]: self._reply(c))]
+        if placed:
+            menu.append(ft.PopupMenuItem(content=ft.Text(self.t("show_on_map")), icon=ft.Icons.MAP_OUTLINED,
+                                         on_click=on_map))
         menu.append(ft.PopupMenuItem(content=ft.Text(self.t("bbs_delete")), icon=ft.Icons.DELETE_OUTLINE,
                                      on_click=lambda _e, s=e["from"], a=e["addressee"], k=e.get("key"):
                                      self._delete(s, a, k)))
         head.append(ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, icon_size=18, items=menu))
+        last = ft.Text(" · ".join(meta), size=11, color=ft.Colors.ON_SURFACE_VARIANT)
+        if placed:
+            last.expand = True
+            last = ft.Row([last, ft.Container(ft.Icon(ft.Icons.MAP_OUTLINED, size=18, color=ft.Colors.PRIMARY,
+                                                      tooltip=self.t("show_on_map")),
+                                              padding=ft.Padding.only(right=11))])  # under the menu's dots
         return ft.Container(
             ft.Column([ft.Row(head, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                       message_text(self.app, e["text"], size=15),
-                       ft.Text(" · ".join(meta), size=11, color=ft.Colors.ON_SURFACE_VARIANT)], spacing=4, tight=True),
+                       # a selectable text keeps its taps from the card
+                       message_text(self.app, e["text"], size=15, on_tap=on_map if placed else None), last], spacing=4, tight=True),
+            on_click=on_map if placed else None, ink=placed,
             padding=ft.Padding.only(left=12, right=4, top=6, bottom=10), border_radius=12,
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
             border=ft.Border.all(1, ft.Colors.PRIMARY) if new else None,

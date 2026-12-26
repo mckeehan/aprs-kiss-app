@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Weather alerts: a tap shows the alert on the map** – all its counties and zones in view, with a thicker outline and
+  a box saying what it is and until when; also from the alert's ⋮ menu. Alerts with no known area cannot be tapped.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,

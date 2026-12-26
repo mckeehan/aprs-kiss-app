@@ -2041,16 +2041,15 @@ class Engine:
         """The weather alerts to draw: those on the board (within its distance) that are warnings, watches or
         advisories (not a cancel, not a test), not ended, with areas we know the outline of. Each the board's
         entry; their areas' outlines are in nws_areas."""
-        if not self.config.nws_alerts or not self.nws_areas.loaded:
-            return []
         now = time.time() if now is None else now
-        out = []
-        for e in self.bulletins_shown(nws=True):
-            alert = e.get("alert") or {}
-            if (alert.get("level") in ("warn", "watch", "advisory") and not bln.ended(e, now)
-                    and any(self.nws_areas.rings(code) for code in alert.get("areas", ()))):
-                out.append(e)
-        return out
+        return [e for e in self.bulletins_shown(nws=True) if self.alert_drawable(e, now)]
+
+    def alert_drawable(self, e: dict[str, Any], now: float) -> bool:
+        """The map can draw this board entry: a weather alert in effect with areas we know the outline of."""
+        alert = e.get("alert") or {}
+        return bool(self.config.nws_alerts and self.nws_areas.loaded
+                    and alert.get("level") in ("warn", "watch", "advisory") and not bln.ended(e, now)
+                    and any(self.nws_areas.rings(code) for code in alert.get("areas", ())))
 
     def weather_alerts(self) -> int:
         """How many weather service alerts (NWS-…) are on the board."""

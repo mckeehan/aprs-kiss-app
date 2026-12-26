@@ -234,6 +234,7 @@ class MapView(View):
         self._wx_shapes: list[dict] = []  # the entries drawn, for a tap into one
         self._wx_key: tuple | None = None
         self._wx_alerts: list[dict] = []
+        self._alert_shown: tuple[str, str] | None = None  # the alert opened from Weather alerts: sender, board key
         # area objects (APRS12c ch. 11: circles, boxes, lines… in the owner's colour), over the warnings' areas
         self.area_fill = fm.PolygonLayer(polygons=[], polygon_labels=False)
         self.area_lines = fm.PolylineLayer(polylines=[])
@@ -369,6 +370,22 @@ class MapView(View):
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=84, visible=False,
         )
+        # the weather alert opened from Weather alerts: what and where it is, until closed or ended
+        self.alert_text = ft.Text(size=13, weight=ft.FontWeight.BOLD, max_lines=3, overflow=ft.TextOverflow.ELLIPSIS,
+                                  expand=True)
+        self.alert_icon = ft.Icon(ft.Icons.WARNING_AMBER, size=18)
+        self.alert_box = ft.Container(
+            ft.Row([ft.Container(
+                ft.Row([self.alert_icon, self.alert_text,
+                        ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("close"),
+                                      on_click=self._alert_close)],
+                       tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
+                padding=ft.Padding.only(left=12, right=2, top=6, bottom=6),
+                shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
+            )], alignment=ft.MainAxisAlignment.CENTER),
+            left=70, right=70, bottom=84, visible=False,
+        )
         # Following us, the map moved by hand: a button back to us, its ring running out until it goes back by itself;
         # its right end is a ring running out with a pause in it (the map then stays put until play is tapped).
         self.back_text = ft.Text(size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY)
@@ -441,7 +458,7 @@ class MapView(View):
             left=110, right=64, bottom=6, visible=False)
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
                          self.adsb_legend,
-                         self.measure_box, self.path_box, self.back_btn, self.nav_box, self.last_box.control], expand=True,
+                         self.measure_box, self.path_box, self.alert_box, self.back_btn, self.nav_box, self.last_box.control], expand=True,
                         on_size_change=self._sized)
 
     # ─── the locator grid ─────
@@ -1756,7 +1773,7 @@ class MapView(View):
             if trail:
                 trails.append(trail)
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
-        self._draw_shapes(shapes, self.engine.alerts_on_map(now) if conf.map_wx_shapes else [])
+        self._draw_shapes(shapes, self._alerts_to_draw(now))
         self._draw_areas(areas)
         self._count_points = everywhere
         self._me_point = (*here, self.engine.status()["callsign"] or "") if here else None
@@ -1956,7 +1973,7 @@ class MapView(View):
                      for e in entries),
                tuple((a["from"], bln.key_of(a), a["alert"]["level"], a["alert"]["ends"], tuple(a["alert"]["areas"]))
                      for a in alerts),
-               self.engine.config.alert_opacity)
+               self.engine.config.alert_opacity, self._alert_shown)
         if key == self._wx_key:
             return
         if (len(entries), len(alerts)) != (len(self._wx_shapes), len(self._wx_alerts)):
@@ -1972,12 +1989,16 @@ class MapView(View):
         fill = self.engine.config.alert_opacity / 100  # Settings › Weather alerts
         for a in alerts:
             color = ALERT_COLORS[a["alert"]["level"]]
+            chosen = self._alert_id(a) == self._alert_shown  # told from those it overlaps by a thicker line
             for code in a["alert"]["areas"]:
                 for ring in areas.rings(code):
                     points = [fm.MapLatitudeLongitude(lat, lon) for lat, lon in ring]
                     fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(fill, color),
                                                   border_stroke_width=0))
-                    lines.append(fm.PolylineMarker(coordinates=points + points[:1], color=color, stroke_width=2))
+                    lines.append(fm.PolylineMarker(coordinates=points + points[:1], color=color,
+                                                   stroke_width=5 if chosen else 2,
+                                                   border_color=ft.Colors.with_opacity(0.6, "#000000"),
+                                                   border_stroke_width=1 if chosen else 0))
         for e in entries:
             shape = e["shape"]
             color, pattern = SHAPE_COLORS.get(multiline.LINE_STYLES.get(shape["style"], ("red", ""))[0]), \
@@ -1995,6 +2016,52 @@ class MapView(View):
                                 else fm.SolidStrokePattern())))
         self.wx_fill.polygons = fills
         self.wx_lines.polylines = lines
+
+    @staticmethod
+    def _alert_id(e: dict) -> tuple[str, str]:
+        return e["from"], bln.key_of(e)
+
+    def _alerts_to_draw(self, now: float) -> list[dict]:
+        """The weather alerts on the map (none when they are off in its menu), and on top the one opened from
+        Weather alerts, whatever the menu and the distance say; ended or cancelled, it goes with its box."""
+        alerts = self.engine.alerts_on_map(now) if self.engine.config.map_wx_shapes else []
+        if self._alert_shown is None:
+            return alerts
+        chosen = next((e for e in self.engine.board.heard
+                       if self._alert_id(e) == self._alert_shown and self.engine.alert_drawable(e, now)), None)
+        if chosen is None:
+            self._alert_shown, self.alert_box.visible = None, False
+            return alerts
+        alert, areas = chosen["alert"], self.engine.nws_areas
+        line = nwsalert.kind_text(alert["kind"]) or chosen["addressee"]
+        if alert.get("ends") and not alert.get("guessed"):
+            line += " · " + self.t("bln_until", when=units.current.time_text(alert["ends"]))
+        self.alert_text.value = f"{line} · " + ", ".join(areas.name(code) or code for code in alert["areas"])
+        self.alert_icon.color = ALERT_COLORS[alert["level"]]
+        self.alert_box.visible = True
+        return [a for a in alerts if self._alert_id(a) != self._alert_shown] + [chosen]
+
+    async def show_alert(self, sender: str, key: str) -> None:
+        """A weather alert from the Weather alerts screen: its counties and zones all in view, outlined thicker,
+        what it is in a box below."""
+        self._path_clear()
+        self._alert_shown = (sender, key)
+        self._draw_shapes(self._wx_shapes, self._alerts_to_draw(time.time()))
+        if self._alert_shown is None:  # ended or cancelled since the list was drawn
+            self.app.update_shown()
+            return
+        points = [p for code in self._wx_alerts[-1]["alert"]["areas"] for ring in self.engine.nws_areas.rings(code)
+                  for p in ring]
+        lons = [lon for _lat, lon in points]
+        if max(lons) - min(lons) > 180:  # either side of the date line (the Aleutians): the short way round
+            points = [(lat, lon + 360 if lon < 0 else lon) for lat, lon in points]
+        await self._fit_points(points)
+        self.app.update_shown()
+
+    def _alert_close(self, _e=None) -> None:
+        self._alert_shown, self.alert_box.visible = None, False
+        self._draw_shapes(self._wx_shapes, self._alerts_to_draw(time.time()))
+        self.app.update_shown()
 
     def _draw_areas(self, entries: list[dict]) -> None:
         """Area objects in their colours: a filled one half see-through (it covers the map, APRS12c ch. 11), an open
@@ -2211,6 +2278,8 @@ class MapView(View):
         known = [h for h in hops if h["lat"] is not None and h["lon"] is not None]
         if len(known) < 2:
             return
+        if self._alert_shown:
+            self._alert_close()  # one box at a time
         self.path_line.polylines = [fm.PolylineMarker(
             coordinates=[fm.MapLatitudeLongitude(h["lat"], h["lon"]) for h in known],
             color=PATH_COLOR, stroke_width=4, border_color=ft.Colors.WHITE, border_stroke_width=1.5)]
@@ -2240,7 +2309,8 @@ class MapView(View):
         span_w, span_h = max(x2 - x1, 1e-9), max(y2 - y1, 1e-9)
         zoom = max(3.0, min(15.0, math.log2(min(room_w / span_w, room_h / span_h))))
         cx, cy = (x1 + x2) / 2 * 2 ** zoom, (y1 + y2) / 2 * 2 ** zoom + (bottom - top) / 2
-        await self.centre(*from_px(cx, cy, zoom), zoom)
+        lat, lon = from_px(cx, cy, zoom)
+        await self.centre(lat, (lon + 180) % 360 - 180, zoom)
 
     def _measure_clear(self, _e=None) -> None:
         self._measure = []
