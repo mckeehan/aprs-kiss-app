@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.16.0" date="2026-12-26" type="stable">
+      <description>
+        <p>ADS-B aircraft on the map, in a list and in the Monitor (shown only, off by default); tactical callsigns for an event, shared the way Xastir does; SmartBeaconing travel types of your own; offline maps shown, hidden, renamed and arranged, with no missing tiles; TNC, APRS-IS and GPS switched from the top bar; the same distances for bulletins and weather alerts as for the map filter.</p>
+      </description>
+    </release>
     <release version="2.15.0" date="2026-12-21" type="stable">
       <description>
         <p>The packet terminal no longer sends a second acknowledgement after answering a node's poll; the Raspberry Pi e-paper display's counters fit their cells; the help explains a node's FRACK at 1200 Bd.</p>

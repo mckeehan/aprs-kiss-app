@@ -241,8 +241,10 @@ class Browser:
 class Run:
     """The fake TNC and the app (web) with prepared settings, for one language, theme and screen."""
 
-    def __init__(self, lang, theme, phone=False, tak=False, send_file=0, usb=False, unread=None, **conf):
+    def __init__(self, lang, theme, phone=False, tak=False, send_file=0, usb=False, unread=None, extra_state=None,
+                 **conf):
         self.lang, self.theme, self.phone, self.tak, self.conf = lang, theme, phone, tak, conf
+        self.extra_state = extra_state or {}
         self.usb, self.unread = usb, unread or {}
         self.send_file = send_file
 
@@ -253,7 +255,7 @@ class Run:
         c = config(self.lang, self.theme, **self.conf)
         c.pop("_now")
         (self.data / "config.json").write_text(json.dumps(c))
-        (self.data / "state.json").write_text(json.dumps(state(self.lang)))
+        (self.data / "state.json").write_text(json.dumps({**state(self.lang), **self.extra_state}))
         winlink_mail(self.data / "winlink", self.lang)
         # unread conversations, with how many messages each: the counts on the circles, filters and menu
         (self.data / "unread.json").write_text(json.dumps({"OK1ABC-9": 2, "OK1MNO-7": 1, "OK2XYZ-7": 1,
@@ -654,6 +656,58 @@ async def desktop(lang, theme, only):
 SCHEME_NAMES = ("sage", "slate", "sand", "classic")
 
 
+ADSB_PORT = 8013
+# aircraft around Plzeň from a simulated receiver (readsb's aircraft.json): (hex, flight, lat, lon, ft, kt, track,
+# squawk, registration, type)
+AIRCRAFT = [
+    ("4b1a01", "EZY12AB", 49.9500, 13.0500, 36000, 450, 95, "", "", "A320"),
+    ("49d001", "TVS1234", 49.9200, 13.7300, 24500, 390, 250, "", "OK-TVA", "B738"),
+    ("3c6a01", "DLH4XY", 49.5600, 13.1000, 38000, 470, 60, "", "", "A321"),
+    ("49d002", "", 49.6100, 13.6200, 2500, 95, 300, "7000", "OK-ABC", "C172"),
+    ("4ca001", "RYR8QW", 49.9900, 13.4500, 31000, 440, 140, "", "", "B38M"),
+    ("49d003", "OKRAF", 49.8400, 12.8900, 1800, 70, 20, "", "OK-RAF", "EC35"),
+]
+
+
+def serve_aircraft() -> tuple[subprocess.Popen, str]:
+    """A little web server with aircraft.json, as a readsb receiver on the network gives it."""
+    free(ADSB_PORT)
+    folder = Path(tempfile.mkdtemp(prefix="adsb-"))
+    (folder / "aircraft.json").write_text(json.dumps({"now": time.time(), "aircraft": [
+        {"hex": h, "flight": f, "lat": la, "lon": lo, "alt_baro": ft, "gs": kt, "track": tr, "seen_pos": 1,
+         **({"squawk": sq} if sq else {}), **({"r": r} if r else {}), **({"t": t} if t else {})}
+        for h, f, la, lo, ft, kt, tr, sq, r, t in AIRCRAFT]}))
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(ADSB_PORT), "--bind", "127.0.0.1",
+                               "--directory", str(folder)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return server, str(folder)
+
+
+TACTICAL = {"OK1LOR-7": {"tac": "MEDIC1"}, "OK1CAR-9": {"tac": "Aid 3"}, "OK1TRK-14": {"tac": "Net Control"},
+            "OK1WX-13": {"tac": "WX Base"}}
+
+
+async def new_216(lang, theme, only) -> None:
+    """2.16: ADS-B aircraft on the map, tactical callsigns in the station list."""
+    want = lambda name: not only or name in only  # noqa: E731
+    if not (want("map-adsb") or want("stations-tactical")):
+        return
+    server, folder = serve_aircraft()
+    try:
+        async with Run(lang, theme, bbs_sentence_ok=False, adsb_source="local",
+                       adsb_receiver=f"http://127.0.0.1:{ADSB_PORT}/aircraft.json",
+                       extra_state={"tactical": TACTICAL}) as b:
+            await b.wait(8)
+            if want("map-adsb"):
+                await b.shot(out("map-adsb", lang, theme))
+            if want("stations-tactical"):
+                await b.click(52, RAIL["stations"], 2)
+                await b.shot(out("stations-tactical", lang, theme))
+    finally:
+        server.terminate()
+        server.wait()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 async def schemes(lang) -> None:
     """One picture of the four colour schemes, dark above and light below (Messages with a conversation)."""
     from PIL import Image  # noqa: PLC0415
@@ -805,6 +859,7 @@ async def main(only):
             await desktop(lang, theme, only)
             await phone(lang, theme, only)
             await phone_new(lang, theme, only)
+            await new_216(lang, theme, only)
         if not only or "schemes" in only:
             await schemes(lang)
 

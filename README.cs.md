@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 2.15, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.15) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 2.16, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.16) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** a **iPadu** ji každý den používá
 [William McKeehan](https://github.com/mckeehan) (viz [Platformy](#platformy)) – zprávy o našich hotových sestaveních pro macOS a iOS jsou pořád vítané.
@@ -38,6 +38,25 @@ Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** 
 a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počítače; **tracker** na Androidu v autě
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
+
+## Novinky ve 2.16
+
+<table><tr>
+<td width="50%" align="center"><a href="assets/cs/map-adsb.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-adsb-light.png"><img src="assets/cs/map-adsb.png" alt="Letadla ADS-B"></picture></a><br><b>Letadla ADS-B na mapě</b></td>
+<td width="50%" align="center"><a href="assets/cs/stations-tactical.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/stations-tactical-light.png"><img src="assets/cs/stations-tactical.png" alt="Taktické značky"></picture></a><br><b>Taktické značky v seznamu stanic</b></td>
+</tr></table>
+
+- **✈️ Letadla ADS-B** na mapě, v *Další › Letadla* a v Monitoru – z vlastního přijímače (readsb, dump1090,
+  PiAware) nebo z airplanes.live / ADS-B Exchange s vlastním klíčem. Jen zobrazená, nikdy se nevysílají, a vypnutá,
+  dokud se v *Nastavení › Letadla ADS-B* nevybere zdroj ([návod](docs/ADSB.md)).
+- **🏷️ Taktické značky** pro akci (MEDIC1, Net Control): ukazují se místo volací značky na mapě, v seznamech i ve
+  Zprávách a dají se sdílet vysíláním stejně jako v Xastiru.
+- **🚶 SmartBeaconing s vlastními způsoby pohybu** – vidíte, co dělá u každého způsobu pohybu, můžete ho zkopírovat
+  a nastavit rychlosti, intervaly a zatáčky.
+- **🗺️ Offline mapy po svém**: importované zobrazit, skrýt, přejmenovat a seřadit; žádné chybějící dlaždice při více
+  mapách; po aktualizaci na iPhonu či iPadu se najdou znovu.
+- **🔌 Připojení v horní liště**: klepnutím na kontrolku TNC, IS nebo GPS je zapnete či vypnete a dostanete se k
+  jejich nastavení.
 
 ## Novinky ve 2.14
 
