@@ -57,7 +57,15 @@ Good to know:
 - **Lost connections come back by themselves.** If the radio or the internet drops out for a while, the app reconnects without being opened.
 - **BBS SERVER is the exception.** In that mode the app doesn't use your location, so iOS stops it when it leaves the screen.
 
-**Don't turn Location Services off while the tracker runs off screen.** The app will probably not recover until you open it again. This hasn't been tested yet.
+**Don't turn Location Services off while the tracker runs off screen.** iOS pauses the app soon afterwards, and turning the location on again doesn't wake it. The tracker stays stopped until you open the app, and then goes on by itself.
+
+### The "Tracker stopped" notification
+
+If iOS pauses the app while the tracker runs off screen, or the app loses the location, a **Tracker stopped** notification appears about 5 minutes later. Tap it to open the app; the tracker then goes on.
+
+- The app asks for permission to send notifications the first time the tracker runs with *Keep running in the background* on. Choose **Allow**, or you won't be told.
+- The notification can't restart the tracker by itself. Only opening the app does.
+- It also comes if you swipe the app away with the tracker on, because that stops the tracker too. *Quit* and pausing the tracker don't trigger it. ([How it works](#how-the-notification-works))
 
 ## The tracker
 
@@ -98,7 +106,9 @@ With the default fixed interval of 2 minutes the GPS doesn't rest either. It nee
 - **You seem to be driving:** with the tracker off, the app offers to start it.
 - **You have stood still for 1.5 hours:** with the tracker on, the app offers to switch it off. Until you accept, it keeps sending your position, even if the phone lies still and iOS reports nothing new. Once it's off, the app stops sending your position by itself until you start the tracker again. The exception is a profile with *Stationary (tracker off)* set to *Fixed interval*, which goes back to its regular beacon. It can still go out when you tap the position button, or as an answer when another station asks for it (*Answer APRS queries* in *Settings › Messaging*, on by default).
 
-On the iPhone neither offer can reach you as a notification. It waits in the app until you open it. Both can be switched off in *Settings › Tracker*.
+The driving offer needs about a minute of really moving, so picking up the phone at home doesn't trigger it.
+
+On the iPhone neither offer can reach you as a notification. It waits in the app until you open it. The driving offer is dropped if the drive is over by then. Both can be switched off in *Settings › Tracker*.
 
 ## What uses the battery
 
@@ -127,6 +137,7 @@ To save battery during a long stop, pause the tracker. That matters most when th
 | Your position is kilometres off | Turn on Precise Location. |
 | Your position on the map is about 100 m off, or moves in steps | The GPS is resting. Start the tracker, or turn on *More accurate* if it's already running. |
 | There's no satellite lamp in the top bar | The GPS is switched off. Tap the TNC lamp and switch it on. |
+| A "Tracker stopped" notification | Tap it to open the app. If it comes again, check that Location Services is on. |
 | Your track has a gap | Check that *Keep running in the background* is on, and that the app wasn't swiped away or Location Services turned off. |
 | The tracker sends too rarely while you move slowly | Pick a slower travel type, or lower the slow speed of your own. |
 
@@ -134,7 +145,7 @@ To save battery during a long stop, pause the tracker. That matters most when th
 
 ## Technical details
 
-This section describes version 2.16.0 together with two changes that are not merged yet: separate profile settings for the tracker off and on (branch `claude/profile-beacon-tracker`, no pull request yet), and the last position staying in use while the phone lies still (branch `claude/parked-tracker-fix`, no pull request yet). The Connections dialog ([#119](https://github.com/michalsiman/aprs-kiss-app/pull/119)) and travel types of your own ([#121](https://github.com/michalsiman/aprs-kiss-app/pull/121)) came with 2.16.0; the other changes in that version don't affect how the app uses location. It comes from reading `phone_gps.py`, `links_ui.py`, `app.py`, `tracker.py`, `engine.py` and `pyproject.toml`.
+This section describes version 2.16.1 beta. Since 2.16.0 these changed how the app uses location: the notification when the tracker has stopped ([#129](https://github.com/michalsiman/aprs-kiss-app/pull/129)), separate profile settings for the tracker off and on ([#130](https://github.com/michalsiman/aprs-kiss-app/pull/130)), and the last position staying in use while the phone lies still ([#131](https://github.com/michalsiman/aprs-kiss-app/pull/131)). It comes from reading `phone_gps.py`, `ios_notify.py`, `links_ui.py`, `app.py`, `tracker.py`, `drivedetect.py`, `engine.py` and `pyproject.toml`.
 
 ### The four location modes
 
@@ -176,6 +187,14 @@ Changing the accuracy means starting the location stream again. With the "While 
 
 Since 2.14.0 ([#109](https://github.com/michalsiman/aprs-kiss-app/pull/109)) the app takes its off-screen settings just before it leaves the screen, and keeps them until it is back. With the tracker running that is always Full GPS, even when nothing can be sent at that moment, because sending may become possible while the app is off screen.
 
+### After a location error
+
+If the location stream reports an error off screen, such as Location Services being switched off, the app leaves the stream running, because iOS would refuse a new one there. The last position isn't used again, since you may have moved. The stream is started again as soon as the app is on screen, unless positions have come back by then.
+
+### How the notification works
+
+A suspended app can't tell you anything, so the notification is set beforehand. While the tracker runs off screen with *Keep running in the background* on, the app keeps one waiting 5 minutes ahead and puts it off about every minute. When the app no longer runs, or runs without a location, nobody puts it off and iOS shows it. So it comes 4 to 5 minutes after the app last put it off. It is taken back when you open the app or when positions come again.
+
 ### When the GPS rests
 
 With the tracker running, *More accurate* off and the app on screen, `precise_due()` is checked every few seconds. The app uses Full GPS when any of these is true, and Saving otherwise:
@@ -208,7 +227,10 @@ Your own types can't go below 1 minute between positions, or 15 seconds after th
 
 - A position counts as current for 10 minutes. After that the tracker waits for a new one, and a regular beacon uses the typed-in position.
 - In Calm and Saving, silence means you haven't moved. After 5 minutes without a report the app uses the last position again, without speed or course, so it doesn't expire.
-- In Full GPS, iOS also goes quiet while the phone lies still. An iPhone log showed no new position for two hours, so the tracker stopped sending until the phone moved. With the fix in `claude/parked-tracker-fix` and *Keep running in the background* on, the app uses the last position again here too. It doesn't if that position was taken while moving (you may be in a tunnel), or if iOS had suspended the app since.
+- In Full GPS, iOS also goes quiet while the phone lies still. An iPhone log showed no new position for two hours, and the tracker stopped sending until the phone moved. Since 2.16.1 beta, with *Keep running in the background* on, the app uses the last position again here too. It doesn't in these cases, until the next position comes:
+  - The last position was taken at 3 km/h or more: you may be in a tunnel or a garage.
+  - iOS had suspended the app since.
+  - The location stream reported an error since.
 - The first position after the tracker starts waits up to 30 seconds for one accurate to 50 m, then the best available goes out. Later ones don't wait.
 
 ### Precise Location off
@@ -225,9 +247,11 @@ Your own types can't go below 1 minute between positions, or 15 seconds after th
 - **Radio and internet lost and found again off screen:** both came back by themselves, and the tracker went on sending.
 - **SmartBeaconing with a travel type of your own:** a real drive behaved as its values say.
 
+- **Location Services turned off and on with the app off screen:** the tracker didn't come back by itself. The *Tracker stopped* notification came, on an iPhone.
+- **An iPhone lying still overnight with the tracker on,** about 7½ hours off screen: a position went out about every 15 minutes, the interval set for standing, with no gaps. iOS kept sending new positions that night, so this doesn't prove the fix for a silent iPhone.
+
 ### Open points
 
-1. **Location Services turned off and on while off screen.** The app tries to start the location stream again after 15 seconds, which iOS probably refuses until the app is opened. Not tested.
-2. **Precise Location off gives no warning.**
-3. **The default fixed interval of 2 minutes never rests the GPS.** Only 3 minutes or more does.
-4. **Battery use has not been measured.**
+1. **Precise Location off gives no warning.**
+2. **The default fixed interval of 2 minutes never rests the GPS.** Only 3 minutes or more does.
+3. **Battery use has not been measured.**
