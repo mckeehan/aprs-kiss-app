@@ -255,6 +255,9 @@ class App:
         self.phone_gps.sync()
         await self.apply_screen()
         page.run_task(self._tick)
+        if os.environ.get("NAVIT_PROBE"):  # prototype only
+            from . import navit_probe  # noqa: PLC0415
+            page.run_task(navit_probe.run, self)
         page.run_task(self._check_updates_later)
         page.run_task(self._device_db)
         page.run_task(self._watch_internet)

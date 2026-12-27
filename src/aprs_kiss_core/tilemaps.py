@@ -73,6 +73,7 @@ class TileSource:
     bounds: tuple[float, float, float, float] | None = None  # west, south, east, north
     attribution: str = ""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    drawn = False  # drawn by the app (a street map): under the pictures someone chose for a place
 
     def tile(self, z: int, x: int, y: int) -> bytes | None:
         raise NotImplementedError
@@ -413,6 +414,10 @@ def open_source(path: str | Path) -> TileSource:
                 return SQLiteDB(path)
             raise MapError("unknown", "SQLite without tiles")
         if head.startswith(b"PK"):
+            from . import navitmap  # noqa: PLC0415
+            if navitmap.is_navit(path):
+                from .navitdraw import NavitTiles  # noqa: PLC0415 - and Pillow with it: only for such a map
+                return NavitTiles(path)
             return ZipTiles(path)
     except MapError:
         raise
@@ -601,7 +606,7 @@ def draw_order(sources: list[TileSource], auto: bool = True) -> list[int]:
     by_user = list(range(len(sources)))[::-1]
     if not auto:
         return by_user
-    return sorted(by_user, key=lambda i: (sources[i].max_zoom, -_area(sources[i]), -i))
+    return sorted(by_user, key=lambda i: (not sources[i].drawn, sources[i].max_zoom, -_area(sources[i]), -i))
 
 
 OPEN_FILES = 4096
