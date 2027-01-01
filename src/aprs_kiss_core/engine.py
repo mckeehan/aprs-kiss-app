@@ -422,11 +422,6 @@ class Engine:
         here = here or self.my_position()
         return bool(self.config.nws_alerts and here and nwsalert.near_us(*here))
 
-    def refresh_is_filter(self) -> None:
-        """The APRS-IS filter sent again (the weather alerts switched on or off): at once, no reconnecting."""
-        if self.aprsis:
-            self.aprsis.set_filter(self._is_area())
-
     def set_is_radius(self, km: int) -> None:
         """Chosen on the map: the server is asked for the new area at once (no reconnecting)."""
         self.config.aprsis_radius_km = int(km)

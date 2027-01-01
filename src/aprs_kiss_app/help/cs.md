@@ -941,7 +941,8 @@ hned, bez *Uložit*.
 
 **Nejpodrobnější mapa nahoře**: kde se mapy překrývají, ukáže se ta nejpodrobnější. Vypnuto: rozhoduje pořadí –
 seznam pak ukazuje, jak se mapy kreslí, první nahoře, a mění se úchyty nebo šipkami. Obě pořadí se pamatují zvlášť,
-takže po zapnutí se vrátí to tvoje. **Vzhled APRSdos**: černé pozadí a pod mapami APRSdos nic dalšího.
+takže po zapnutí se vrátí to tvoje. **Vzhled APRSdos**: černé pozadí a pod mapami APRSdos nic dalšího
+(zůstane po *Uložit*).
 
 ## Nastavení › Trasy a značky
 
@@ -958,7 +959,7 @@ kreslí (*Výstrahy počasí (oblasti)* v menu mapy) a zrušení je ukončí. Vy
 oblastí jsou součástí aplikace; čerstvá kopie se stahuje jednou za měsíc, když výstrahy chodí (řádek pod tím říká,
 kolik oblastí zná).
 
-**Výplň oblastí výstrah na mapě** (0–60 %), projeví se hned. **Smazat všechny výstrahy počasí** je odebere z nástěnky
+**Výplň oblastí výstrah na mapě** (0–60 %). Obojí zůstane po *Uložit*. **Smazat všechny výstrahy počasí** je odebere z nástěnky
 i z mapy, po dotazu.
 
 ## Nastavení › API pro jiné programy
@@ -971,7 +972,7 @@ jestli běží. *Jak ho použít (API.md)*.
 
 ## Nastavení › Vzhled
 
-Motiv (světlý / tmavý / podle systému) a menu schované za ☰.
+Motiv (světlý / tmavý / podle systému) a menu schované za ☰ (na počítači; telefon a tablet ho tam mají vždy).
 
 **Barvy**: čtyři schémata – Šalvěj (jemná zelená, výchozí), Břidlice (tlumená modrá), Písek (teplá béžová)
 a Klasická (indigo). Vzhled i barvy se po výběru hned ukážou, ale zůstanou jen po *Uložit*; při odchodu z Nastavení

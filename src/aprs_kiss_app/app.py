@@ -510,6 +510,12 @@ class App:
         look = ("map_tag_colors", "map_aprs_symbols", "map_spread", "map_ambiguity", "map_tag_fields", "map_course_arrow")
         relook = any(getattr(config, k) != getattr(old, k) for k in look)
         refilter = config.hide_unverified != old.hide_unverified  # the station filter (Settings › APRS-IS): both screens
+        if config.menu_hidden != old.menu_hidden:
+            self._show_menu()
+        if config.map_dos_retro != old.map_dos_retro:
+            self.base_maps_changed()
+        if (config.nws_alerts, config.alert_opacity) != (old.nws_alerts, old.alert_opacity):
+            self.alerts_changed()
         for v in self.views:  # the last-heard box turned on or off
             if v.key == "map" and v.built:
                 v.last_box.sync()
@@ -1684,16 +1690,13 @@ class App:
 
         self.page.run_task(go)
 
-    def set_menu_hidden(self, hidden: bool) -> None:
-        """From Settings (a computer): the menu behind ☰ or the rail, at once and saved."""
-        self.engine.config.menu_hidden = bool(hidden)
+    def _show_menu(self) -> None:
+        """A computer: the menu behind ☰ or the rail, as saved in Settings."""
         self.side_menu = self.compact or bool(self.engine.config.menu_hidden)
         self.page.drawer = self.drawer if self.side_menu else None
         self.menu_btn.visible = self.side_menu
         self.rail_box.visible = self.rail_divider.visible = not self.side_menu
         self._show_update()
-        self.save_config_soon()
-        self.refresh_now()
 
     def _scheme(self) -> str:
         """The colour scheme chosen; the default until the settings are loaded."""
@@ -2044,6 +2047,17 @@ class App:
         for v in self.views:
             if v.built and hasattr(v, "base_map_changed"):
                 v.base_map_changed()
+
+    def alerts_changed(self) -> None:
+        """The weather alerts switched on or off, cleared, or filled otherwise: the map and the boards drawn anew."""
+        for v in self.views:
+            if not v.built:
+                continue
+            if v.key == "map":
+                v.force()
+            elif v.key in ("bulletins", "wxalerts"):
+                v._signature = None  # the same alerts, judged anew (by their areas, or as bulletins)
+                v.refresh()
 
     def offline_map(self) -> bool:
         """The offline base map: chosen by the user, or because there is no internet."""

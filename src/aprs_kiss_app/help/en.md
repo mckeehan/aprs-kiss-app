@@ -966,7 +966,7 @@ map is drawn. All this applies at once, without *Save*.
 **The most detailed map on top**: where maps overlap, the one with most detail shows. Off, you choose: the list then
 shows the order the maps are drawn in, the first on top, set by the handles or the arrows. The two orders are kept
 apart, so your own comes back when it is on again. **APRSdos look**: black background and nothing else under APRSdos
-maps.
+maps (kept with *Save*).
 
 ## Settings › Routes and markers
 
@@ -983,7 +983,7 @@ warnings (areas)* in the map's menu), and a cancel ends them. Off: they are ordi
 with the app; a fresh copy is downloaded once a month while alerts arrive (the line under it says how many areas are
 known).
 
-**Fill of the warning areas on the map** (0–60 %), shown at once. **Clear all weather alerts** removes them from the
+**Fill of the warning areas on the map** (0–60 %). Both are kept with *Save*. **Clear all weather alerts** removes them from the
 board and the map, asked first.
 
 ## Settings › API for other programs
@@ -996,7 +996,7 @@ read the state, the stations heard, the frames on the air and stations sending E
 
 ## Settings › Appearance
 
-Theme (light / dark / system) and the menu behind ☰.
+Theme (light / dark / system) and the menu behind ☰ (on a computer; a phone or tablet always has it there).
 
 **Colours**: four schemes – Sage (soft green, the default), Slate (muted blue), Sand (warm beige) and Classic
 (indigo). The appearance and the colours show at once when picked, but are kept only with *Save*; leaving Settings

@@ -690,8 +690,7 @@ class SettingsView(View):
                                       options=[ft.DropdownOption(key=m, text=t(f"start_{m}")) for m in START_MODES])
         self.start_hint = ft.Text(t("start_mode_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
                                   visible=not self.app.mobile)
-        self.menu_hidden = ft.Checkbox(label=t("menu_hidden"), value=c.menu_hidden, visible=not self.app.mobile,
-                                       on_change=lambda e: self.app.set_menu_hidden(bool(e.control.value)))
+        self.menu_hidden = ft.Checkbox(label=t("menu_hidden"), value=c.menu_hidden, visible=not self.app.mobile)
         # how the map draws the stations (they were in the map's menu): kept with Save, like the rest of the form
         self.map_tag_colors = ft.Checkbox(label=t("map_tag_colors"), value=c.map_tag_colors)
         self.map_aprs_symbols = ft.Checkbox(label=t("map_aprs_symbols"), value=c.map_aprs_symbols)
@@ -1879,10 +1878,10 @@ class SettingsView(View):
     # ─── imported offline maps: take effect at once, no Save needed ─────
 
     def _alerts_section(self) -> ft.Control:
-        """The US weather service's alerts: on or off, how strongly their areas are filled (both apply at once:
-        the map shows the fill while the slider moves), whether the areas' outlines are here yet."""
+        """The US weather service's alerts: on or off, how strongly their areas are filled (both kept with Save),
+        whether the areas' outlines are here yet."""
         t, conf = self.t, self.engine.config
-        self.alerts_on = ft.Checkbox(label=t("alerts_enabled"), value=conf.nws_alerts, on_change=self._alerts_changed)
+        self.alerts_on = ft.Checkbox(label=t("alerts_enabled"), value=conf.nws_alerts)
         self.alerts_fill_text = ft.Text(t("alerts_opacity", pct=conf.alert_opacity))
         self.alerts_fill = ft.Slider(min=0, max=60, divisions=12, value=conf.alert_opacity,
                                      label="{value} %", on_change=self._alerts_fill_changed)
@@ -1923,25 +1922,13 @@ class SettingsView(View):
 
     def _alerts_redraw(self) -> None:
         self.app.save_config_soon()
-        if self.app.has_view("map") and self.app.view("map").built:
-            self.app.view("map").force()
-        for key in ("bulletins", "wxalerts"):
-            if self.app.has_view(key) and self.app.view(key).built:
-                board = self.app.view(key)
-                board._signature = None  # the same alerts, judged anew (by their areas, or as bulletins)
-                board.refresh()
+        self.app.alerts_changed()
         self.app.update_shown()
 
-    def _alerts_changed(self, e) -> None:
-        self.engine.config.nws_alerts = bool(e.control.value)
-        self.engine.refresh_is_filter()  # the alert messages asked from the server, or no longer
-        self._alerts_redraw()
-
     def _alerts_fill_changed(self, e) -> None:
-        pct = int(round(float(e.control.value or 0)))
-        self.engine.config.alert_opacity = pct
-        self.alerts_fill_text.value = self.t("alerts_opacity", pct=pct)
-        self._alerts_redraw()
+        """The number follows the slider; the map is filled that way after Save."""
+        self.alerts_fill_text.value = self.t("alerts_opacity", pct=int(round(float(e.control.value or 0))))
+        self.app.update_shown()
 
     def _maps_section(self) -> ft.Control:
         t = self.t
@@ -1957,9 +1944,8 @@ class SettingsView(View):
         self.maps_auto = ft.Checkbox(label=t("maps_auto_order"), value=self.engine.config.map_auto_order,
                                      on_change=self._maps_auto_changed)
         self._list_maps()
-        # APRSdos maps drawn as APRSdos did: on black, with nothing else under them (applies at once)
-        self.dos_retro = ft.Checkbox(label=t("maps_dos_retro"), value=self.engine.config.map_dos_retro,
-                                     on_change=self._dos_retro_changed)
+        # APRSdos maps drawn as APRSdos did: on black, with nothing else under them (kept with Save)
+        self.dos_retro = ft.Checkbox(label=t("maps_dos_retro"), value=self.engine.config.map_dos_retro)
         return _section(t("maps_section"), ft.Icons.TERRAIN,
                         ft.Text(t("maps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         ft.Text(t("maps_dos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -2131,12 +2117,6 @@ class SettingsView(View):
         kept = self._maps_kept()
         kept.move(paths, old, new)
         self._maps_changed(kept)
-
-    def _dos_retro_changed(self, e) -> None:
-        self.engine.config.map_dos_retro = bool(e.control.value)
-        self.app.save_config_soon()
-        self.app.base_maps_changed()
-        self.app.update_shown()
 
     async def _remove_map(self, path: str) -> None:
         paths = [p for p in self.engine.config.map_paths if p != path]
@@ -2312,7 +2292,8 @@ class SettingsView(View):
             "theme": self.theme.value or "auto", "color_scheme": theme.scheme_name(self.scheme.value), "menu_hidden": bool(self.menu_hidden.value),
             "last_heard_box": self.last_heard_box.value or "off",
             "map_tag_colors": bool(self.map_tag_colors.value), "map_aprs_symbols": bool(self.map_aprs_symbols.value),
-            "map_ambiguity": bool(self.map_ambiguity.value),
+            "map_ambiguity": bool(self.map_ambiguity.value), "map_dos_retro": bool(self.dos_retro.value),
+            "nws_alerts": bool(self.alerts_on.value), "alert_opacity": int(round(float(self.alerts_fill.value or 0))),
             "map_spread": bool(self.map_spread.value), "map_course_arrow": bool(self.map_course_arrow.value),
             "map_tag_fields": self._tag_fields(old.map_tag_fields),
         }

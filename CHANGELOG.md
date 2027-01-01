@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **More of Settings waits for Save.** *Menu hidden behind ☰*, the weather alerts with the fill of their areas, and
+  *APRSdos look* took effect at once; now they are kept with *Save*, like the rest of the form, and *Discard* drops them.
+
 ## 2.18.4 beta – 2026-12-31
 
 - **A conversation left open shows new messages again.** On a phone the app could take itself for hidden after it was
