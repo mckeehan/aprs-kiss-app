@@ -61,8 +61,8 @@ GROUND = "#f2efe9"
 EDGE = "#b9b3aa"  # beside the roads
 TEXT, HALO = "#333333", "#ffffff"  # the letters, and around them
 # the same things at night, in the order of the tables above: a dark ground, the larger a road the brighter
-NIGHT_AREAS = ("#1d2126", "#22242a", "#15261c", "#1a2c1e", "#20242a", "#1b3a54", "#2a2e35")
-NIGHT_LINES = ("#1b3a54", "#1b3a54", "#1b3a54", "#4b4058", "#75608a", "#5e4a42", "#5b626b", "#3f4751", "#4b5460",
+NIGHT_AREAS = ("#1d2126", "#22242a", "#15261c", "#1a2c1e", "#20242a", "#152b3f", "#2a2e35")
+NIGHT_LINES = ("#152b3f", "#152b3f", "#152b3f", "#4b4058", "#75608a", "#5e4a42", "#5b626b", "#3f4751", "#4b5460",
                "#56606d", "#7d7440", "#94703a", "#ab6636", "#b5613c", "#c46a42")
 NIGHT_GROUND, NIGHT_EDGE = "#14171b", "#0c0e11"
 NIGHT_TEXT, NIGHT_HALO = "#c3c8ce", "#101317"
