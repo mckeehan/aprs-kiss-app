@@ -29,7 +29,7 @@ BORDER = "#7B5EA7"
 COAST = "#4A7FB0"
 WATER_HINT = "#DCE9F5"
 # The map is light in the dark mode too, like the OSM and imported tiles: land, names and dots in fixed colours
-# (with night maps, Settings › Offline maps, in those of NIGHT below)
+# (with night maps, Settings › Appearance, in those of NIGHT below)
 LAND = "#F2EFE9"  # OpenStreetMap's land colour, also under tiles still loading
 CITY_COLOR = "#2B2B2B"
 TOWN_COLOR = "#555555"

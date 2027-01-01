@@ -36,7 +36,7 @@ TAG_BG = {"rf": "#B9E0BB", "both": "#DBEFDC", "is": "#FFFFFF",
           "me": "#D32F2F",  # our own station: full red with white letters, like nothing else on the map
           "tr": "#1565C0"}  # a tracked callsign (Settings): full blue with white letters
 SOLID_TAGS = ("me", "tr")
-# On the offline map in its night colours (Settings › Offline maps): dark tags with light letters; the solid ones stay
+# On the offline map in its night colours (Settings › Appearance): dark tags with light letters; the solid ones stay
 NIGHT_TEXT = {COLOR_RF: "#90CAF9", COLOR_IS: "#B0BEC5", COLOR_TRACKED: "#FFB74D", COLOR_ME: "#EF9A9A"}
 NIGHT_TEXT_OTHER = "#DDE2E6"
 NIGHT_BAND = {"2 m": "#A5D6A7", "70 cm": "#F48FB1", "°C": "#81D4FA"}
