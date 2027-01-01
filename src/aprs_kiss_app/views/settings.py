@@ -686,6 +686,10 @@ class SettingsView(View):
         self.scheme = ft.Dropdown(label=t("color_scheme"), value=theme.scheme_name(c.color_scheme), width=240,
                                   options=[ft.DropdownOption(key=k, text=t(f"scheme_{k}")) for k in theme.SCHEMES],
                                   on_select=self._preview_look)
+        # the maps the app draws itself in dark colours: alone, or with the dark look
+        self.maps_night = ft.Dropdown(label=t("maps_night"), value=c.map_night, width=320,
+                                      options=[ft.DropdownOption(key=k, text=t(f"maps_night_{k}"))
+                                               for k in ("off", "theme", "always")])
         self.start_mode = ft.Dropdown(label=t("start_mode"), value=c.start_mode, width=420, visible=not self.app.mobile,
                                       options=[ft.DropdownOption(key=m, text=t(f"start_{m}")) for m in START_MODES])
         self.start_hint = ft.Text(t("start_mode_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
@@ -922,7 +926,8 @@ class SettingsView(View):
                                                                                       API_DOCS)))]),
                 # how the app looks: light or dark, its colours, the menu (shown at once, kept with Save)
                 _section(t("appearance_section"), ft.Icons.PALETTE_OUTLINED,
-                         ft.Row([self.theme, self.scheme], wrap=True), self.menu_hidden,
+                         ft.Row([self.theme, self.scheme], wrap=True), self.maps_night,
+                         ft.Text(t("maps_night_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.menu_hidden,
                          ft.Divider(height=8),
                          self.map_aprs_symbols, self.map_tag_colors, self.map_spread, self.map_ambiguity,
                          ft.Text(t("map_tags_title"), weight=ft.FontWeight.BOLD),
@@ -2312,7 +2317,7 @@ class SettingsView(View):
             "theme": self.theme.value or "auto", "color_scheme": theme.scheme_name(self.scheme.value), "menu_hidden": bool(self.menu_hidden.value),
             "last_heard_box": self.last_heard_box.value or "off",
             "map_tag_colors": bool(self.map_tag_colors.value), "map_aprs_symbols": bool(self.map_aprs_symbols.value),
-            "map_ambiguity": bool(self.map_ambiguity.value),
+            "map_ambiguity": bool(self.map_ambiguity.value), "map_night": self.maps_night.value or "off",
             "map_spread": bool(self.map_spread.value), "map_course_arrow": bool(self.map_course_arrow.value),
             "map_tag_fields": self._tag_fields(old.map_tag_fields),
         }

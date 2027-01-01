@@ -36,6 +36,12 @@ TAG_BG = {"rf": "#B9E0BB", "both": "#DBEFDC", "is": "#FFFFFF",
           "me": "#D32F2F",  # our own station: full red with white letters, like nothing else on the map
           "tr": "#1565C0"}  # a tracked callsign (Settings): full blue with white letters
 SOLID_TAGS = ("me", "tr")
+# On the offline map in its night colours (Settings › Offline maps): dark tags with light letters; the solid ones stay
+NIGHT_TEXT = {COLOR_RF: "#90CAF9", COLOR_IS: "#B0BEC5", COLOR_TRACKED: "#FFB74D", COLOR_ME: "#EF9A9A"}
+NIGHT_TEXT_OTHER = "#DDE2E6"
+NIGHT_BAND = {"2 m": "#A5D6A7", "70 cm": "#F48FB1", "°C": "#81D4FA"}
+NIGHT_BAND_OTHER = "#D7CCC8"
+NIGHT_BG = {**TAG_BG, "rf": "#234D2A", "both": "#33443A", "is": "#2B3038"}
 
 
 def heard_via(entry: dict, now: float) -> str:
@@ -50,23 +56,25 @@ def heard_via(entry: dict, now: float) -> str:
 
 
 def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, sub: str | None = None,
-              band: str | None = None, via: str | None = None) -> ft.Control:
-    """A station's name on the map: dark text on a light, slightly see-through tag (theme.GLASS).
+              band: str | None = None, via: str | None = None, night: bool = False) -> ft.Control:
+    """A station's name on the map: dark text on a light, slightly see-through tag (theme.GLASS). night: light on dark.
 
     sub: a second, smaller line (a repeater's frequency), coloured by its band.
     via: 'rf', 'both' or 'is' (heard_via), or 'me' (our own: red) or 'tr' (tracked: blue), both with white letters: the tag's background; None white."""
+    texts, other = (NIGHT_TEXT, NIGHT_TEXT_OTHER) if night else (MAP_TEXT, MAP_TEXT_OTHER)
+    bands, other_band = (NIGHT_BAND, NIGHT_BAND_OTHER) if night else (BAND_TEXT, BAND_TEXT_OTHER)
     name = ft.Text(text, size=11, no_wrap=True,
-                   color=ft.Colors.WHITE if via in SOLID_TAGS else MAP_TEXT.get(color, MAP_TEXT_OTHER),
+                   color=ft.Colors.WHITE if via in SOLID_TAGS else texts.get(color, other),
                    weight=ft.FontWeight.BOLD if bold else ft.FontWeight.W_600)
     if sub:
         name = ft.Column([name, ft.Text(sub, size=10, no_wrap=True, weight=ft.FontWeight.BOLD,
                                         color=ft.Colors.WHITE if via in SOLID_TAGS  # a red or blue tag: white
-                                        else BAND_TEXT.get(band, BAND_TEXT_OTHER))],
+                                        else bands.get(band, other_band))],
                          spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     return ft.Container(
         name,
-        bgcolor=ft.Colors.with_opacity(theme.GLASS_COLOR if via in SOLID_TAGS else theme.GLASS, TAG_BG.get(via or "is", "#FFFFFF")),
-        border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
+        bgcolor=ft.Colors.with_opacity(theme.GLASS_COLOR if via in SOLID_TAGS else theme.GLASS, (NIGHT_BG if night else TAG_BG)[via or "is"]),
+        border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.WHITE if night else ft.Colors.BLACK)),
         padding=ft.Padding.symmetric(horizontal=5, vertical=1), border_radius=6, opacity=opacity,
     )
 

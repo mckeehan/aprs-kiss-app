@@ -7,6 +7,7 @@ import math
 import tempfile
 import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -275,6 +276,52 @@ class TilesTest(MapTest):
         self.assertIsNone(source.tile(Z, TX + 50, TY))
         self.assertIsNone(source.tile(navitdraw.MIN_ZOOM - 1, 0, 0))
         self.assertIsNone(source.tile(navitdraw.MAX_ZOOM + 1, 0, 0))
+
+    def test_at_night_the_same_picture_in_other_colours(self):
+        source = self.tiles(item(WOOD, square(0, 0, 1024, 1024)), item(LAKE, square(100, 100, 200, 200)),
+                            line(MOTORWAY, (0, 450), (512, 450)), town(CITY, 256, 300, "City"))
+        with mock.patch.object(navitdraw, "draw", wraps=draw) as drawing:
+            day, night = (Image.open(io.BytesIO(data)) for data in (source.tile(Z, TX, TY), source.night_tile(Z, TX, TY)))
+            self.assertEqual(drawing.call_count, 1)
+        self.assertEqual(day.tobytes(), night.tobytes())
+        night = night.convert("RGB")
+        for place, row, rows, colours in (((20, 20), WOOD, navitdraw.AREAS, navitdraw.NIGHT_AREAS),
+                                          ((150, 150), LAKE, navitdraw.AREAS, navitdraw.NIGHT_AREAS),
+                                          ((256, 450), MOTORWAY, navitdraw.LINES, navitdraw.NIGHT_LINES)):
+            at_night = next(c for c, r in zip(colours, rows, strict=True) if row in r[0])
+            self.assertEqual(night.getpixel(place), rgb(at_night))
+        self.assertIn(rgb(navitdraw.NIGHT_TEXT), {c for _n, c in night.getcolors(9999)})
+        self.assertIsNone(source.night_tile(Z, TX + 50, TY))
+        with self.assertRaises(ValueError):
+            navitdraw.at_night(b"\x89PNG\r\n\x1a\n" + b"another picture" * 20)
+
+    def test_night_colours_are_dark_and_readable(self):
+        def light(colour: str) -> float:
+            parts = [c / 255 / 12.92 if c <= 10 else ((c / 255 + .055) / 1.055) ** 2.4 for c in rgb(colour)]
+            return sum(w * c for w, c in zip((.2126, .7152, .0722), parts))
+
+        def contrast(a: str, b: str) -> float:
+            low, high = sorted((light(a), light(b)))
+            return (high + .05) / (low + .05)
+        self.assertGreater(contrast(navitdraw.NIGHT_TEXT, navitdraw.NIGHT_HALO), 7)
+        for colour in (navitdraw.NIGHT_GROUND, *navitdraw.NIGHT_AREAS):
+            self.assertLess(light(colour), .05, colour)
+            self.assertGreater(contrast(navitdraw.NIGHT_TEXT, colour), 4.5, colour)
+        roads = [n for row, n in zip(navitdraw.LINES, navitdraw.NIGHT_LINES, strict=True) if row[4]]
+        seen = [contrast(n, navitdraw.NIGHT_GROUND) for n in roads]
+        self.assertEqual(seen, sorted(seen))  # the larger the road, the brighter
+        self.assertGreater(seen[1], 2)
+        self.assertGreater(seen[-1], 4)
+
+    def test_the_night_tiles_have_an_address_of_their_own(self):
+        server = tilemaps.TileServer()
+        self.addCleanup(server.close)
+        [(url, source)], _failed = server.set_maps([str(self.map(item(LAKE, square(0, 0, 1024, 1024))))])
+        for address, expected in ((url, source.tile(Z, TX, TY)), (server.night_url(url), source.night_tile(Z, TX, TY))):
+            for again in ("", "?again"):
+                with urllib.request.urlopen(address.format(s=server.ports[0], z=Z, x=TX, y=TY) + again, timeout=5) as r:
+                    self.assertEqual(r.read(), expected)
+        self.assertNotEqual(source.tile(Z, TX, TY), source.night_tile(Z, TX, TY))
 
     def test_a_name_across_the_edge_of_two_tiles_is_whole(self):
         source = self.tiles(town(CITY, PX, 256, "Between"))

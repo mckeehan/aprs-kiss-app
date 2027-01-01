@@ -25,7 +25,7 @@ from aprs_kiss_core import trails as trails_mod
 
 from .. import nav_ui
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
-from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer, zoom_limits
+from ..offline_map import MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer, zoom_limits
 from ..symbols import emoji, picture
 from ..declutter import label_size, from_px, spread, spreads, to_px
 from .aircraft import aircraft_picture
@@ -104,6 +104,10 @@ PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGa
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
 WAY_SECONDS = 8  # how long a packet's way stays drawn
+# …and on the map in its night colours, those too dark for it
+NIGHT_COLORS = {NAV_COLOR: "#64B5F6", MEASURE_COLOR: "#CE93D8", GRID_TEXT: "#CCEF9A9A",
+                "#3949AB": "#7986CB", "#8E24AA": "#BA68C8"}  # two of the trails' (trails.PALETTE)
+NIGHT_DISC = "#B3A9B2BC"  # under each symbol there: light enough for a black outline, no glare (ARGB)
 COVER_COLORS = (ft.Colors.BLUE_700, ft.Colors.PURPLE_600, ft.Colors.ORANGE_800, ft.Colors.TEAL_700, ft.Colors.PINK_600,
                 ft.Colors.INDIGO_500, ft.Colors.BROWN_500, ft.Colors.CYAN_800)
 OVERLAP_PX = 22  # markers closer than this (their symbols' discs touch) count as one place for a tap
@@ -222,6 +226,7 @@ class MapView(View):
     key = "map"
     lazy = True
     keep_alive = True
+    night = False  # the map shown is in its night colours (BaseMap.night)
     top = 0.0  # how much of the map's top the app's top bar covers (set_top; App.top_height when built)
     icon = ft.Icons.MAP_OUTLINED
     selected_icon = ft.Icons.MAP
@@ -333,15 +338,17 @@ class MapView(View):
                       self.area_lines, self.vague_layer, self.tak_net, self.aircraft_lines, self.aircraft_layer):
             layer._isolated = True  # noqa: SLF001 - what Flet's @control(isolated=True) sets
         self.tiles = self.base.tiles
+        layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
+                                          self.engine.config.map_dos_retro, self.app.night_map())
+        self.night = self.base.night
         self.map = fm.Map(
             expand=True,
-            bgcolor=LAND,  # light in the dark mode too, like all the maps (black with the APRSdos look, below)
+            bgcolor=self.base.land,
             initial_center=fm.MapLatitudeLongitude(*center),
             initial_zoom=self._zoom,
             min_zoom=MIN_ZOOM,
             interaction_configuration=gestures(),
-            layers=self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
-                                          self.engine.config.map_dos_retro),
+            layers=layers,
             # Right click (long press on touch screens): "set as my position".
             on_secondary_tap=self._menu,
             on_long_press=self._menu,
@@ -352,8 +359,6 @@ class MapView(View):
             on_pointer_cancel=self._finger_up if self.app.mobile else None,
             on_tap=self._tap,
         )
-        if self.base.retro:
-            self.map.bgcolor = "#000000"
         self._picked: tuple[float, float] | None = None
         self.menu = ft.ContextMenu(
             self.map, primary_trigger=None, secondary_trigger=None, tertiary_trigger=None,
@@ -584,7 +589,7 @@ class MapView(View):
         self.grid_labels.markers = [fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon), width=80, height=18, alignment=ft.Alignment.BOTTOM_RIGHT,
             content=ft.Container(ft.Text(text, size=11, weight=ft.FontWeight.BOLD,
-                                         color=GRID_TEXT),
+                                         color=self._over(GRID_TEXT)),
                                  padding=ft.Padding.only(left=3, top=1), alignment=ft.Alignment.TOP_LEFT))
             for lat, lon, text in labels]
 
@@ -630,7 +635,7 @@ class MapView(View):
                     alignment=ft.Alignment.TOP_CENTER,
                     content=ft.Container(ft.Column([
                         ft.Icon(ft.Icons.FLAG, size=20, color=item.get("color")),
-                        *([map_label(name[:24])] if name else []),
+                        *([map_label(name[:24], night=self.night)] if name else []),
                     ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                         on_click=lambda _e, la=lat, lo=lon, n=name, r=item["id"]: nav_ui.waypoint_dialog(
                             self.app, la, lo, n, r))))
@@ -660,7 +665,7 @@ class MapView(View):
         if goal and goal[0] == "way" and (nav.target or {}).get("kind") == "trail":  # where the station went
             lines.append(fm.PolylineMarker(
                 coordinates=[fm.MapLatitudeLongitude(*p) for p in routes_mod.thinned(goal[1].points)],
-                color=NAV_COLOR, stroke_width=5, border_color=ft.Colors.WHITE, border_stroke_width=1.5))
+                color=self._over(NAV_COLOR), stroke_width=5, border_color=ft.Colors.WHITE, border_stroke_width=1.5))
         if status is None:
             self.nav_arrow.visible = False
             self.nav_dist.value = name
@@ -695,7 +700,7 @@ class MapView(View):
             if here and status.goal:
                 lines.append(fm.PolylineMarker(
                     coordinates=[fm.MapLatitudeLongitude(*here), fm.MapLatitudeLongitude(*status.goal)],
-                    color=NAV_COLOR, stroke_width=3, stroke_pattern=fm.DashedStrokePattern(segments=[10, 8])))
+                    color=self._over(NAV_COLOR), stroke_width=3, stroke_pattern=fm.DashedStrokePattern(segments=[10, 8])))
             nav.announce(status)
             if here and status.goal and self.engine.config.nav_fit:
                 self.app.page.run_task(self._fit_nav, here, status.goal)
@@ -1205,12 +1210,30 @@ class MapView(View):
         """Called by the app when the internet goes away or returns."""
         if hasattr(self, "map"):
             self.map.layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
-                                          self.engine.config.map_dos_retro)
-            self.map.bgcolor = "#000000" if self.base.retro else LAND  # the APRSdos look: black like the DOS screen
+                                          self.engine.config.map_dos_retro, self.app.night_map())
+            self.map.bgcolor = self.base.land
+            if self.night != self.base.night:
+                self.night = self.base.night
+                self._recolour()
             self.muted.disabled = self.app.offline_map()
             self.radar_item.disabled = self.app.offline_map()
             self.radar_strength_item.disabled = self.app.offline_map()
             self.source_btn.refresh()
+
+    def _recolour(self) -> None:
+        """The map turned dark or light: what lies over it drawn again in the colours that show on it."""
+        self._cache, self._ac_cache, self._me_look = {}, {}, None
+        self._ac_key = self._tak_key = self._routes_key = self._grid_key = None
+        self._ac_next = 0.0
+        self.routes_changed()
+        self._draw_grid()
+        self.force()
+        if self._measure:
+            self._draw_measure()
+
+    def _over(self, color: str) -> str:
+        """A colour of something drawn over the map, as it shows on the map there is now."""
+        return NIGHT_COLORS.get(color, color) if self.night else color
 
     def _offline_btn(self) -> ft.Control:
         self.muted, self.muted_box = check_item(self.t("map_muted"), ft.Icons.FILTER_B_AND_W,
@@ -1524,8 +1547,8 @@ class MapView(View):
         return float(seen[3]) if seen else 0.0
 
     @classmethod
-    def _symbol(cls, icon: str | tuple, course: float | None = None) -> ft.Control:
-        disc = cls._disc(icon)
+    def _symbol(cls, icon: str | tuple, course: float | None = None, night: bool = False) -> ft.Control:
+        disc = cls._disc(icon, night)
         if course is None:
             return disc
         # a small arrowhead on the rim, pointing the way the station goes: the symbol itself is not turned
@@ -1537,17 +1560,20 @@ class MapView(View):
         return ft.Stack([disc, pointer], width=30, height=30, clip_behavior=ft.ClipBehavior.NONE)
 
     @staticmethod
-    def _disc(icon: str | tuple) -> ft.Control:
+    def _disc(icon: str | tuple, night: bool = False) -> ft.Control:
         if isinstance(icon, tuple):  # the aprs.fi picture, as on aprs.fi: no disc under it, its own colours
             base, overlay = picture(icon[1], icon[2])
             images = [ft.Image(src=base, width=28, height=28, fit=ft.BoxFit.CONTAIN)]
             if overlay:  # the overlay character (I&, L#, ...) over the symbol
                 images.append(ft.Image(src=overlay, width=28, height=28, fit=ft.BoxFit.CONTAIN))
+            # at night a soft disc after all: their black outlines are lost on a dark map
             return ft.Container(ft.Stack(images, width=28, height=28), width=30, height=30,
-                                alignment=ft.Alignment.CENTER)
+                                alignment=ft.Alignment.CENTER, border_radius=15 if night else None,
+                                bgcolor=NIGHT_DISC if night else None)
         # the emoji on a small light disc: it no longer melts into a green or brown map
         return ft.Container(ft.Text(icon, size=18), width=30, height=30, alignment=ft.Alignment.CENTER,
-                            border_radius=15, bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
+                            border_radius=15,
+                            bgcolor=NIGHT_DISC if night else ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
                             border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
 
     def _marker(self, lat: float, lon: float, label: str, icon: str | tuple, color, on_click=None, bold=False,
@@ -1565,8 +1591,8 @@ class MapView(View):
                 padding=ft.Padding.only(top=extra), opacity=GHOST_OPACITY if faded else 1.0,
                 content=ft.Column(
                     [
-                        self._symbol(icon, course),
-                        map_label(label, color, bold, sub=freq, via=via,
+                        self._symbol(icon, course, self.night),
+                        map_label(label, color, bold, sub=freq, via=via, night=self.night,
                                   band="°C" if freq and freq.endswith(("°C", "°F"))
                                   else freq.split(" · ")[1] if freq and " · " in freq else None),
                     ],
@@ -1729,7 +1755,7 @@ class MapView(View):
             markers.append(fm.Marker(
                 coordinates=fm.MapLatitudeLongitude(st["lat"], st["lon"]), width=140, height=44,
                 # content by name: Semantics' first positional argument is the tooltip (the marker drew grey)
-                content=ft.Semantics(content=ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0)],
+                content=ft.Semantics(content=ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0, night=self.night)],
                                                        spacing=2, tight=True,
                                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                                      label=f"TAK {label}")))
@@ -1874,13 +1900,13 @@ class MapView(View):
         plane = ft.Container(
             aircraft_picture(kind, color, 22, heading),
             width=28, height=28, alignment=ft.Alignment.CENTER, border_radius=14,
-            bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
+            bgcolor=NIGHT_DISC if self.night else ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
             border=ft.Border.all(2 if alarm else 0.8, color if alarm else ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
         wide = label_size(label, sub, k)[0] + 8
         # the plane in the very middle of the marker – on the aircraft's position – and its tag below: as much empty
         # room above it as the tag takes below (not tappable, so a tap there reaches the map)
         tag_h = round(25 * k) + round(14 * k)
-        text = map_label(label, bold=alarm, sub=sub or None, via="me" if alarm else None)  # red: alarm
+        text = map_label(label, bold=alarm, sub=sub or None, via="me" if alarm else None, night=self.night)  # red: alarm
         tag = ft.Container(text, height=tag_h, alignment=ft.Alignment.TOP_CENTER)
         marker = fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon),
@@ -2015,7 +2041,7 @@ class MapView(View):
                            self._course(e, now)))
             if quiet and now - e["last_heard"] > quiet and not emergency(e):
                 ghosts.add(e["call"])  # an emergency never fades
-            color = trails_mod.color_for(e["call"], colors)
+            color = self._over(trails_mod.color_for(e["call"], colors))
             if self._has_circle(e, lat):
                 vague[e["call"]] = (lat, lon, e["posambiguity"], color)
             est = deadreckon.estimate(e, now) if conf.show_internet or not by_internet else None
@@ -2138,7 +2164,7 @@ class MapView(View):
             # under the stations: it never takes a tap meant for a station's marker (its own is at the line's start);
             # pointing at it (a long press on a phone) says whose it is and how old
             ghosts.append(fm.Marker(coordinates=end, width=30, height=30, content=ft.Container(
-                self._disc(icon), opacity=DR_OPACITY, tooltip=self.t("dr_tooltip", call=call,
+                self._disc(icon, self.night), opacity=DR_OPACITY, tooltip=self.t("dr_tooltip", call=call,
                                                                      min=max(1, round(est.age / 60))))))
         self._dr_on = bool(estimates)
         self.dr_lines.polylines = lines
@@ -2151,6 +2177,8 @@ class MapView(View):
         level = math.ceil(self._zoom)  # as exact as this zoom can show (a whole level's lines are kept)
         flat = TRAIL_FLAT_PX * 360 / (256 * 2 ** level)
         for key in sorted(set(trails)):  # one line object only once
+            if self.night and len(key) > 2:
+                key = (*key[:2], self._over(key[2]), *key[3:])
             line = self._trail_cache.get((level, key))
             if line is None:
                 kind, points = key[:2]
@@ -2647,7 +2675,7 @@ class MapView(View):
             # above the point: the tip of the pin is where the position is
             coordinates=fm.MapLatitudeLongitude(lat, lon), width=180, height=58, alignment=ft.Alignment.TOP_CENTER,
             content=ft.Column([
-                map_label(label, None, True) if label else ft.Container(),
+                map_label(label, None, True, night=self.night) if label else ft.Container(),
                 ft.Icon(ft.Icons.LOCATION_ON, size=36, color="#C62828"),
             ], spacing=0, alignment=ft.MainAxisAlignment.END, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )]
@@ -2661,14 +2689,14 @@ class MapView(View):
 
     def _draw_measure(self) -> None:
         points = self._measure
-        self.measure_pins.markers = [self._pin(*points[0], MEASURE_COLOR)] if points else []
+        self.measure_pins.markers = [self._pin(*points[0], self._over(MEASURE_COLOR))] if points else []
         self.measure_line.polylines = []
         if len(points) == 2:
             (lat1, lon1), (lat2, lon2) = points
-            self.measure_pins.markers.append(self._pin(lat2, lon2, MEASURE_COLOR))
+            self.measure_pins.markers.append(self._pin(lat2, lon2, self._over(MEASURE_COLOR)))
             self.measure_line.polylines = [fm.PolylineMarker(
                 coordinates=[fm.MapLatitudeLongitude(lat1, lon1), fm.MapLatitudeLongitude(lat2, lon2)],
-                color=MEASURE_COLOR, stroke_width=3,
+                color=self._over(MEASURE_COLOR), stroke_width=3,
                 stroke_pattern=fm.DashedStrokePattern(segments=[12, 8]))]
             km = distance_km(lat1, lon1, lat2, lon2)
             self.measure_text.value = f"{distance_text(km)} · {bearing_deg(lat1, lon1, lat2, lon2):.0f}°"

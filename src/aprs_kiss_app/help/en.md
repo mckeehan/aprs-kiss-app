@@ -1002,6 +1002,10 @@ Theme (light / dark / system) and the menu behind ☰.
 (indigo). The appearance and the colours show at once when picked, but are kept only with *Save*; leaving Settings
 without saving asks, and *Discard* brings the saved look back.
 
+**Night maps** (kept with *Save*): the basic map and street maps from Navit in dark colours, for driving at night, with
+dark tags for the stations. *With the dark theme* follows the theme above, *Always* keeps them dark in the light theme
+too. Online maps and imported maps made of pictures stay as they are.
+
 **How the map draws the stations** (kept with *Save*, the map shows it at once):
 
 - **APRS icons (aprs.fi)**: the standard aprs.fi symbols; off, the earlier emoji on a white disc.

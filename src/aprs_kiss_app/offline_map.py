@@ -19,7 +19,7 @@ from pathlib import Path
 import flet as ft
 import flet_map as fm
 
-from aprs_kiss_core import aprsdos, radar, tilemaps, units
+from aprs_kiss_core import aprsdos, navitdraw, radar, tilemaps, units
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +29,7 @@ BORDER = "#7B5EA7"
 COAST = "#4A7FB0"
 WATER_HINT = "#DCE9F5"
 # The map is light in the dark mode too, like the OSM and imported tiles: land, names and dots in fixed colours
+# (with night maps, Settings › Offline maps, in those of NIGHT below)
 LAND = "#F2EFE9"  # OpenStreetMap's land colour, also under tiles still loading
 CITY_COLOR = "#2B2B2B"
 TOWN_COLOR = "#555555"
@@ -138,7 +139,7 @@ def _polylines(lines: list, color: str, width: float) -> list[fm.PolylineMarker]
             for line in lines]
 
 
-def city_markers(level: int, region: Region | None = None) -> list[fm.Marker]:
+def city_markers(level: int, region: Region | None = None, color: str = CITY_COLOR) -> list[fm.Marker]:
     out = []
     keep = TIERS[level][1]
     for name, lat, lon, pop, capital in data()["cities"]:
@@ -148,9 +149,9 @@ def city_markers(level: int, region: Region | None = None) -> list[fm.Marker]:
             coordinates=fm.MapLatitudeLongitude(lat, lon), width=140, height=30,
             content=ft.Column([
                 ft.Container(width=7 if capital else 5, height=7 if capital else 5, border_radius=4,
-                             bgcolor=CITY_COLOR),
+                             bgcolor=color),
                 ft.Text(name, size=11 if capital else 10, weight=ft.FontWeight.BOLD if capital else None,
-                        color=CITY_COLOR, no_wrap=True),
+                        color=color, no_wrap=True),
             ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         ))
     return out
@@ -164,11 +165,31 @@ MAIN_ROAD = "#FFB74D"
 PEAK_COLOR = "#8D6E63"
 
 
+@dataclass(frozen=True)
+class Look:
+    """The bundled map's colours."""
+
+    land: str = LAND
+    coast: str = COAST
+    border: str = BORDER
+    motorway: str = MOTORWAY
+    main_road: str = MAIN_ROAD
+    city: str = CITY_COLOR
+    town: str = TOWN_COLOR
+    peak: str = PEAK_COLOR
+
+
+DAY = Look()
+# beside and under the street maps the app draws at night (navitdraw.NIGHT_…): the same ground and roads
+NIGHT = Look(land=navitdraw.NIGHT_GROUND, coast="#3A6E96", border="#8A72A3", motorway=navitdraw.NIGHT_LINES[-1],
+             main_road=navitdraw.NIGHT_LINES[-4], city=navitdraw.NIGHT_TEXT, town="#98A0A8", peak="#A98B7F")
+
+
 def _limit(tiers, zoom):
     return next(value for upto, value in tiers if zoom < upto)
 
 
-def town_markers(zoom: float, region: Region | None = None) -> list[fm.Marker]:
+def town_markers(zoom: float, region: Region | None = None, color: str = TOWN_COLOR) -> list[fm.Marker]:
     """Smaller towns (GeoNames, Europe): the bigger ones first as you zoom in, all of 5000+ people close up."""
     least = _limit(TOWN_TIERS, zoom)
     if least is None:
@@ -176,14 +197,14 @@ def town_markers(zoom: float, region: Region | None = None) -> list[fm.Marker]:
     return [fm.Marker(
         coordinates=fm.MapLatitudeLongitude(lat, lon), width=120, height=26,
         content=ft.Column([
-            ft.Container(width=4, height=4, border_radius=2, bgcolor=TOWN_COLOR),
-            ft.Text(name, size=9, color=TOWN_COLOR, no_wrap=True),
+            ft.Container(width=4, height=4, border_radius=2, bgcolor=color),
+            ft.Text(name, size=9, color=color, no_wrap=True),
         ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
     ) for name, lat, lon, pop in data().get("towns", [])
         if pop >= least and (region is None or region.contains(lat, lon))]
 
 
-def peak_markers(zoom: float, region: Region | None = None) -> list[fm.Marker]:
+def peak_markers(zoom: float, region: Region | None = None, color: str = PEAK_COLOR) -> list[fm.Marker]:
     """Each country's highest peaks: the very highest first, the others as you zoom in."""
     ranks = _limit(PEAK_TIERS, zoom)
     if ranks is None:
@@ -191,8 +212,8 @@ def peak_markers(zoom: float, region: Region | None = None) -> list[fm.Marker]:
     return [fm.Marker(
         coordinates=fm.MapLatitudeLongitude(lat, lon), width=130, height=30,
         content=ft.Column([
-            ft.Text("▲", size=10, color=PEAK_COLOR),
-            ft.Text(f"{name} {metres} m", size=9, color=PEAK_COLOR, weight=ft.FontWeight.BOLD, no_wrap=True),
+            ft.Text("▲", size=10, color=color),
+            ft.Text(f"{name} {metres} m", size=9, color=color, weight=ft.FontWeight.BOLD, no_wrap=True),
         ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
     ) for name, lat, lon, metres, rank in data().get("peaks", [])
         if rank < ranks and (region is None or region.contains(lat, lon))]
@@ -205,7 +226,8 @@ class OfflineLayers:
     out to what the zoom can show; when the map is moved far enough or zoomed, the box is refilled.
     """
 
-    def __init__(self, lat: float, lon: float, zoom: float) -> None:
+    def __init__(self, lat: float, lon: float, zoom: float, look: Look = DAY) -> None:
+        self.look = look
         self.coast = fm.PolylineLayer(polylines=[])
         self.roads = fm.PolylineLayer(polylines=[])  # under the borders: motorways, closer up main roads too
         self.borders = fm.PolylineLayer(polylines=[])
@@ -218,25 +240,32 @@ class OfflineLayers:
     def layers(self) -> list:
         return [self.coast, self.roads, self.borders, self.cities]
 
+    def set_look(self, look: Look, lat: float, lon: float, zoom: float) -> None:
+        """Day or night: everything sent again, in the other colours."""
+        if look != self.look:
+            self.look, self.region, self.places = look, None, None
+            self.moved(lat, lon, zoom)
+
     def moved(self, lat: float, lon: float, zoom: float) -> bool:
         """The map moved: refill the layers when the box no longer covers it; True when they changed."""
         changed = False
+        look = self.look
         if not (self.region and self.region.covers(lat, lon, zoom)):
             d = data()
             self.region = region = Region.around(lat, lon, zoom)
-            self.coast.polylines = _polylines(clip(d["coast"], region), COAST, 1.0)
-            self.borders.polylines = _polylines(clip(d["borders"], region), BORDER, 1.4)
+            self.coast.polylines = _polylines(clip(d["coast"], region), look.coast, 1.0)
+            self.borders.polylines = _polylines(clip(d["borders"], region), look.border, 1.4)
             _, motorways, main = next(t for t in ROAD_TIERS if zoom < t[0])
             self.roads.polylines = (
-                (_polylines(clip(d.get("roads", []), region), MAIN_ROAD, 1.2) if main else [])
-                + (_polylines(clip(d.get("motorways", []), region), MOTORWAY, 2.0) if motorways else []))
+                (_polylines(clip(d.get("roads", []), region), look.main_road, 1.2) if main else [])
+                + (_polylines(clip(d.get("motorways", []), region), look.motorway, 2.0) if motorways else []))
             changed = True
         if not (self.places and self.places.covers(lat, lon, zoom)):
             # names only around what is on screen (about a screen and a half each way): close up there
             # are thousands of towns within the lines' box, too many labels for a phone
             self.places = places = Region.around(lat, lon, zoom, screens=PLACE_SCREENS, min_half=0.2)
-            self.cities.markers = (peak_markers(zoom, places) + town_markers(zoom, places)
-                                   + city_markers(tier(zoom), places))  # the big cities drawn on top
+            self.cities.markers = (peak_markers(zoom, places, look.peak) + town_markers(zoom, places, look.town)
+                                   + city_markers(tier(zoom), places, look.city))  # the big cities drawn on top
             changed = True
         return changed
 
@@ -325,10 +354,10 @@ def dos_maps() -> list[aprsdos.DosMap]:
 
 class DosLayers:
     """The APRSdos maps: their lines in APRSdos colours (EGA; darker ones on a light map), their labels from the
-    zoom their range asks for. retro: as APRSdos drew them, on black."""
+    zoom their range asks for. retro: as APRSdos drew them, on black. night: in the same colours, on the dark map."""
 
-    def __init__(self, maps: list[aprsdos.DosMap], retro: bool) -> None:
-        palette = aprsdos.EGA if retro else aprsdos.ON_LIGHT
+    def __init__(self, maps: list[aprsdos.DosMap], retro: bool, night: bool = False) -> None:
+        palette = aprsdos.EGA if retro or night else aprsdos.ON_LIGHT
         self.lines = fm.PolylineLayer(polylines=[
             fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in f.points],
                               color=palette[f.color], stroke_width=aprsdos.WIDTH.get(f.color, 1.0))
@@ -475,6 +504,7 @@ class BaseMap:
         self.dos: DosLayers | None = None
         self._dos_key: tuple | None = None
         self.retro = False  # the APRSdos look is on: a black map with nothing but the APRSdos maps
+        self.night = False  # what is shown now is in dark colours (layers)
         # weather radar over the online map (the map view sets it): the layer and "Radar: IEM NEXRAD 14:35"
         self.radar: fm.TileLayer | None = None
         self.radar_credit = ""
@@ -484,27 +514,34 @@ class BaseMap:
                                    bgcolor=ft.Colors.with_opacity(0.55, ft.Colors.SURFACE),
                                    border_radius=ft.BorderRadius.only(top_left=4))
 
-    def layers(self, offline: bool, imported: bool = False, online: str = "osm", retro: bool = False) -> list:
+    def layers(self, offline: bool, imported: bool = False, online: str = "osm", retro: bool = False,
+               night: bool = False) -> list:
         """online: "osm" OpenStreetMap, "otm" OpenTopoMap (when not offline). retro: the APRSdos look (black, only
-        the APRSdos maps) when they are shown."""
+        the APRSdos maps) when they are shown. night: the maps the app draws itself in dark colours; the online map and
+        imported pictures stay as they are."""
+        self.night = night and offline
         topo = online == "otm"
         self.tiles.url_template = TOPO_TILES if topo else TILES
         self.tiles.max_zoom = 17 if topo else 19
         if offline and self.offline is None:
-            self.offline = OfflineLayers(*self.center, self.zoom)
+            self.offline = OfflineLayers(*self.center, self.zoom, NIGHT if night else DAY)
+        elif offline:
+            self.offline.set_look(NIGHT if night else DAY, *self.center, self.zoom)
         self.tiles.visible = not offline
         custom = custom_maps() if offline and imported else []
         custom = [custom[i] for i in tilemaps.draw_order([s for _, s in custom], _auto_order[0])]  # bottom first
+        if night:
+            custom = [(tilemaps.TileServer.night_url(url) if source.drawn else url, source) for url, source in custom]
         self._custom = {url: self._custom.get(url) or _custom_layer(url, source) for url, source in custom}
         extra = (self.offline.layers if self.offline else []) + list(self._custom.values())
         for layer in extra:
             layer.visible = offline
         dos = dos_maps() if offline and imported else []
         self.retro = bool(dos) and retro
-        key = (tuple(id(m) for m in dos), self.retro)
+        key = (tuple(id(m) for m in dos), self.retro, self.night)
         if key != self._dos_key:
             self._dos_key = key
-            self.dos = DosLayers(dos, self.retro) if dos else None
+            self.dos = DosLayers(dos, self.retro, self.night) if dos else None
             if self.dos:
                 self.dos.zoomed(self.zoom)
         if self.retro:  # nothing of the bundled map under them: APRSdos drew on black
@@ -521,6 +558,11 @@ class BaseMap:
             self.credit_text.value += " · " + self.radar_credit
         return [self.tiles, *extra, *dos_layers, *radar_layers, *self.under, *([self.trails] if self.trails else []),
                 self.markers, *self.overlays]
+
+    @property
+    def land(self) -> str:
+        """The map's ground, for what is shown now (layers); the APRSdos look: black like the DOS screen."""
+        return "#000000" if self.retro else NIGHT.land if self.night else LAND
 
     def moved(self, lat: float, lon: float, zoom: float, offline: bool) -> bool:
         """Remember where the map is; True when the offline layers were refilled and need an update."""

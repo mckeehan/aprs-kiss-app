@@ -20,7 +20,7 @@ from ..legend import map_label
 from .map_source import MapSourceButton
 from .base import View, clock, composer, send_button, distance_km, distance_short, stamp, template_menu, with_days
 from .bbs import _plain
-from ..offline_map import LAND, MIN_ZOOM, BaseMap, ScaleBar, gestures
+from ..offline_map import MIN_ZOOM, BaseMap, ScaleBar, gestures
 from .base import toggle
 from .map import MapControls
 
@@ -97,11 +97,12 @@ class TakView(View):
         self._zoom = 12 if here else 7
         self.base = BaseMap(self.markers, here or (49.8, 15.5), self._zoom)
         self._camera_asked = 0.0
+        layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
+                                  self.engine.config.map_dos_retro, self.app.night_map())
         self.map = fm.Map(
-            expand=True, bgcolor=LAND,  # light in the dark mode too, like all the maps
+            expand=True, bgcolor=self.base.land,
             initial_center=fm.MapLatitudeLongitude(*(here or (49.8, 15.5))), initial_zoom=self._zoom, min_zoom=MIN_ZOOM,
-            layers=self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
-                                          self.engine.config.map_dos_retro), on_pointer_up=self._gesture_end,
+            layers=layers, on_pointer_up=self._gesture_end,
             interaction_configuration=gestures(),
         )
         self.source_btn = MapSourceButton(self.app)
@@ -169,8 +170,13 @@ class TakView(View):
     def base_map_changed(self) -> None:
         """Called by the app when the internet goes away or returns."""
         if hasattr(self, "map"):
+            night = self.base.night
             self.map.layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
-                                          self.engine.config.map_dos_retro)
+                                          self.engine.config.map_dos_retro, self.app.night_map())
+            self.map.bgcolor = self.base.land
+            if night != self.base.night:  # the tags too
+                self._signature = None
+                self.refresh()
             self.source_btn.refresh()
 
     def _gesture_end(self, _e=None) -> None:
@@ -301,7 +307,7 @@ class TakView(View):
         dot = ft.Container(width=16 if me else 14, height=16 if me else 14, border_radius=8, bgcolor=color,
                            border=ft.Border.all(2, ft.Colors.WHITE if me else ft.Colors.BLACK),
                            opacity=0.45 if stale else 1.0)
-        tag = map_label(label, bold=True, opacity=0.6 if stale else 1.0)
+        tag = map_label(label, bold=True, opacity=0.6 if stale else 1.0, night=self.base.night)
         return fm.Marker(coordinates=fm.MapLatitudeLongitude(lat, lon), width=120, height=44,
                          content=ft.Column([dot, tag], spacing=2, tight=True,
                                            horizontal_alignment=ft.CrossAxisAlignment.CENTER))

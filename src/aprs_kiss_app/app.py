@@ -138,6 +138,7 @@ class App:
         self._save_lock = asyncio.Lock()
         self.update_state = updates.UpdateState()
         self._desktop_dark: bool | None = None
+        self._night_shown = False  # the maps drawn by the app are in dark colours (_follow_night)
         self._building = False
         self._disk_told = 0.0
         _WATCH_PAUSED[:] = [lambda: self.mobile and self.screen_hidden()]  # a Mac's radio goes on: still watched
@@ -177,6 +178,7 @@ class App:
         if self._mac_window():
             mac_awake.stay_awake()
         page.on_resize = self._on_resize
+        page.on_platform_brightness_change = self._brightness_changed
         page.on_app_lifecycle_state_change = self._lifecycle  # phones, a Mac's window: out of sight or back
         self._watch_taps()
 
@@ -517,6 +519,7 @@ class App:
                     v.force()
             elif v.key == "stations" and v.built and refilter:
                 v.force()
+        self._follow_night()  # Settings › Appearance › Night maps
         self.refresh_now()
         if shared.engine():  # the station server: other browsers show the new settings too
             for other in [a for a in _LIVE_APPS if a is not self and not a._closing]:
@@ -527,6 +530,7 @@ class App:
     async def _settings_elsewhere(self) -> None:
         """Settings were changed in another browser (station server): the screens built again."""
         self.build()
+        self._follow_night()
         self.refresh_now()
 
     async def send_position_text(self, lat: float, lon: float, where: str, locator: bool = False) -> None:
@@ -1666,6 +1670,7 @@ class App:
         if mode != self.page.theme_mode:
             self.page.theme_mode = mode
             self.page.update()
+        self._follow_night()
         self._title_bar()
 
     def _title_bar(self) -> None:
@@ -1719,6 +1724,7 @@ class App:
             self.page.dark_theme = theme.base(True, scheme, **self._look_extra())
         self.page.theme_mode = theme.theme_mode(mode, self._desktop_dark)
         self.page.update()
+        self._follow_night()
         self._title_bar()
 
     def _update_status(self) -> None:
@@ -2044,6 +2050,29 @@ class App:
         for v in self.views:
             if v.built and hasattr(v, "base_map_changed"):
                 v.base_map_changed()
+
+    def night_map(self) -> bool:
+        """Settings › Appearance › Night maps: the maps the app draws itself in dark colours now."""
+        choice = self.engine.config.map_night
+        if choice != "theme":
+            return choice == "always"
+        mode = self.page.theme_mode
+        if mode == ft.ThemeMode.SYSTEM:
+            return self.page.platform_brightness == ft.Brightness.DARK
+        return mode == ft.ThemeMode.DARK
+
+    def _follow_night(self) -> None:
+        """The look may have turned dark or light: night maps with it."""
+        night = self.night_map()
+        if night != self._night_shown:
+            self._night_shown = night
+            self.base_maps_changed()
+            self.update_shown()
+
+    def _brightness_changed(self, _e) -> None:
+        """The system turned light or dark. Told at the start too, before the settings are there: apply_theme looks."""
+        if self.engine:
+            self._follow_night()
 
     def offline_map(self) -> bool:
         """The offline base map: chosen by the user, or because there is no internet."""

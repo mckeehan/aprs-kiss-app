@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Night maps.** The offline basic map and street maps from Navit files can be shown in dark colours, for driving at
+  night; the stations' tags turn dark with them. *Settings › Appearance › Night maps*: off (as before), with the dark
+  theme, or always. Online maps and imported maps made of pictures stay as they are.
+
 ## 2.18.4 beta – 2026-12-31
 
 - **A conversation left open shows new messages again.** On a phone the app could take itself for hidden after it was

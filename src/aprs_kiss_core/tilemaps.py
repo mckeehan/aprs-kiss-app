@@ -100,6 +100,10 @@ class TileSource:
     def tile(self, z: int, x: int, y: int) -> bytes | None:
         raise NotImplementedError
 
+    def night_tile(self, z: int, x: int, y: int) -> bytes | None:
+        """The tile in dark colours, from a map the app draws itself (drawn); a picture stays as it is."""
+        return self.tile(z, x, y)
+
     def close(self) -> None:
         """Takes the lock where a file is kept open: a tile may be being read from it in another thread, and closing
         an SQLite file under it crashes the whole app."""
@@ -690,7 +694,8 @@ def allow_more_open_files() -> None:
 
 
 class TileServer:
-    """http://127.0.0.1:{s}/<key>/{z}/{x}/{y} for each open map; nothing else is served. {s} is one of the ports.
+    """http://127.0.0.1:{s}/<key>/{z}/{x}/{y} for each open map, /<key>/night/{z}/{x}/{y} for its dark colours; nothing
+    else is served. {s} is one of the ports.
 
     Several ports, because the map asks for a whole screen of tiles at once, for every open map, and a Mac refuses
     connections past 128 waiting at one port, whatever the backlog asked for: more than that wait when the app is
@@ -719,6 +724,9 @@ class TileServer:
             def do_GET(self) -> None:  # noqa: N802
                 parts = self.path.split("?")[0].strip("/").split("/")
                 data, fmt = None, "png"
+                night = len(parts) == 5 and parts[1] == "night"
+                if night:
+                    del parts[1]
                 with lock:
                     source = sources.get(parts[0]) if len(parts) == 4 else None
                 if source is not None:
@@ -726,7 +734,7 @@ class TileServer:
                                              zipfile.BadZipFile, EOFError, MapError, struct.error, IndexError):
                         z, x, y = int(parts[1]), int(parts[2]), int(parts[3].split(".")[0])
                         if 0 <= z <= 24 and x >= 0 and y >= 0:
-                            data, fmt = source.tile(z, x, y), source.fmt
+                            data, fmt = (source.night_tile if night else source.tile)(z, x, y), source.fmt
                 if data is None:
                     self.send_response(404)
                     self.send_header("Content-Length", "0")
@@ -850,6 +858,11 @@ class TileServer:
     @staticmethod
     def _url(key: str) -> str:
         return f"http://127.0.0.1:{{s}}/{key}/{{z}}/{{x}}/{{y}}"
+
+    @staticmethod
+    def night_url(url: str) -> str:
+        """The address of the same map's tiles in dark colours: another one, as the map keeps tiles by address."""
+        return url.replace("/{z}/", "/night/{z}/")
 
     def close(self) -> None:
         self._pause()

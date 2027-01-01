@@ -13,7 +13,7 @@ import flet_map as fm
 
 from aprs_kiss_core.geotext import position_to_locator
 
-from .offline_map import LAND, MIN_ZOOM, BaseMap, gestures
+from .offline_map import MIN_ZOOM, BaseMap, gestures
 
 if TYPE_CHECKING:
     from .app import App
@@ -57,10 +57,11 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
         show_where()
         app.page.update()
 
-    the_map = fm.Map(expand=True, bgcolor=LAND, initial_center=fm.MapLatitudeLongitude(*center),
+    layers = base.layers(app.offline_map(), False, app.engine.config.map_online, False, app.night_map())
+    the_map = fm.Map(expand=True, bgcolor=base.land, initial_center=fm.MapLatitudeLongitude(*center),
                      initial_zoom=zoom, min_zoom=MIN_ZOOM, on_tap=tapped, on_secondary_tap=tapped,
                      interaction_configuration=gestures(),
-                     layers=base.layers(app.offline_map(), False, app.engine.config.map_online, False))
+                     layers=layers)
     controls = MapControls(the_map, t, lambda: None)
 
     def done(_e) -> None:

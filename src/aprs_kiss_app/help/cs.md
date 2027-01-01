@@ -977,6 +977,10 @@ Motiv (světlý / tmavý / podle systému) a menu schované za ☰.
 a Klasická (indigo). Vzhled i barvy se po výběru hned ukážou, ale zůstanou jen po *Uložit*; při odchodu z Nastavení
 bez uložení se aplikace zeptá a *Zahodit* vrátí uložený vzhled.
 
+**Noční mapy** (zůstanou po *Uložit*): základní mapa a mapy ulic z Navitu v tmavých barvách pro jízdu v noci, s tmavými
+štítky stanic. *S tmavým vzhledem* se řídí motivem výše, *Vždy* je nechá tmavé i ve světlém. Online mapy a importované
+obrázkové mapy zůstávají, jak jsou.
+
 **Jak mapa kreslí stanice** (zůstane po *Uložit*, mapa to hned ukáže):
 
 - **Ikony APRS (aprs.fi)**: standardní symboly aprs.fi; vypnuté, dřívější emoji na bílém kolečku.

@@ -11,9 +11,12 @@ import functools
 import io
 import math
 import sys
+import struct
 import threading
 import time
 import unicodedata
+import zlib
+from collections.abc import Iterable
 from pathlib import Path
 
 from . import navitmap as nm
@@ -57,6 +60,12 @@ LINES = [  # the lesser drawn first
 GROUND = "#f2efe9"
 EDGE = "#b9b3aa"  # beside the roads
 TEXT, HALO = "#333333", "#ffffff"  # the letters, and around them
+# the same things at night, in the order of the tables above: a dark ground, the larger a road the brighter
+NIGHT_AREAS = ("#1d2126", "#22242a", "#15261c", "#1a2c1e", "#20242a", "#1b3a54", "#2a2e35")
+NIGHT_LINES = ("#1b3a54", "#1b3a54", "#1b3a54", "#4b4058", "#75608a", "#5e4a42", "#5b626b", "#3f4751", "#4b5460",
+               "#56606d", "#7d7440", "#94703a", "#ab6636", "#b5613c", "#c46a42")
+NIGHT_GROUND, NIGHT_EDGE = "#14171b", "#0c0e11"
+NIGHT_TEXT, NIGHT_HALO = "#c3c8ce", "#101317"
 LONG = 1000  # points: from here on an area's outline is worth a look for those it can do without
 EDGES = 13  # from this zoom the roads have edges
 # zoom: the smallest towns named, by the number in Navit's kind 0x00010001 (nobody) … 0x00010017 (ten million)
@@ -80,15 +89,16 @@ _LINE0 = _AREA0 + len(AREAS)
 _TEXT0 = _LINE0 + len(LINES)
 
 
-def _palette() -> list[int]:
+def _palette(ground: str, edge: str, areas: Iterable[str], lines: Iterable[str], halo: str, text: str) -> list[int]:
     def rgb(colour: str) -> list[int]:
         return [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
-    out = [rgb(c) for c in (GROUND, EDGE, *(row[1] for row in AREAS), *(row[1] for row in LINES))]
-    out += [[round(h + (t - h) * i / (_SHADES - 1)) for h, t in zip(rgb(HALO), rgb(TEXT))] for i in range(_SHADES)]
+    out = [rgb(c) for c in (ground, edge, *areas, *lines)]
+    out += [[round(h + (t - h) * i / (_SHADES - 1)) for h, t in zip(rgb(halo), rgb(text))] for i in range(_SHADES)]
     return [value for colour in out for value in colour]
 
 
-_PALETTE = _palette()
+_PALETTE = _palette(GROUND, EDGE, [row[1] for row in AREAS], [row[1] for row in LINES], HALO, TEXT)
+_NIGHT = _palette(NIGHT_GROUND, NIGHT_EDGE, NIGHT_AREAS, NIGHT_LINES, NIGHT_HALO, NIGHT_TEXT)
 _LETTERS = [_TEXT0 + round(v * (_SHADES - 1) / 255) for v in range(256)]  # how much of a pixel a letter covers: colour
 _AROUND = [255 if v > 9 else 0 for v in range(256)]  # a letter's pixel within two pixels, after a blur of 5 × 5
 
@@ -367,6 +377,23 @@ def _png(image) -> bytes:
     return out.getvalue()
 
 
+def _chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+_COLOURS_AT = 8 + 25  # in a PNG the colours come right after its start and its header
+_DAY_COLOURS, _NIGHT_COLOURS = (_chunk(b"PLTE", bytes(colours)) for colours in (_PALETTE, _NIGHT))
+
+
+def at_night(png: bytes) -> bytes:
+    """A finished tile in the night's colours: only its table of colours is another one, nothing is drawn or packed
+    again."""
+    end = _COLOURS_AT + len(_DAY_COLOURS)
+    if png[_COLOURS_AT:end] != _DAY_COLOURS:
+        raise ValueError("not a tile drawn here")
+    return png[:_COLOURS_AT] + _NIGHT_COLOURS + png[end:]
+
+
 # ─── the tiles, as one more imported map ─────────────────────────────────────
 
 
@@ -418,6 +445,10 @@ class NavitTiles(TileSource):
         finally:
             self._finished(block, tiles)
         return tiles[at]
+
+    def night_tile(self, z: int, x: int, y: int) -> bytes | None:
+        data = self.tile(z, x, y)
+        return at_night(data) if data else data
 
     def _finished(self, block: tuple, tiles: list[bytes | None] | None) -> None:
         with self._guard:

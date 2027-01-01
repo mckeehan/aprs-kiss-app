@@ -146,6 +146,7 @@ class Config:
     map_list: str = ""  # the imported maps hidden, renamed or put in another order in Settings (JSON, maplist.MapList)
     map_imported: bool = True  # offline: the imported map (when there is one) over the bundled one
     map_auto_order: bool = True  # imported maps: the most detailed on top; off: the order of the list (first on top)
+    map_night: str = "off"  # the offline maps drawn by the app in dark colours: off, theme (with the dark look), always
     map_dos_retro: bool = False  # imported APRSdos maps drawn as APRSdos did: on black, nothing else under them
     spot_last: str = ""  # Messages › Spot: the last spot (JSON: program, reference, frequency, mode, gateway)
     map_rf_km: int = 0  # the map shows stations heard on the radio this far (0 = no limit)
@@ -400,6 +401,8 @@ class Config:
         self.hidden_types = mapfilter.join_types(mapfilter.parse_types(self.hidden_types))
         self.hidden_sources = mapfilter.join_sources(mapfilter.parse_sources(self.hidden_sources))
         self.map_rf_km = max(0, int(self.map_rf_km or 0))
+        if self.map_night not in ("off", "theme", "always"):
+            self.map_night = "off"
         if self.map_online not in ("osm", "otm"):
             self.map_online = "osm"
         if self.mic_e_status not in aprs.MIC_E_STATUS:
