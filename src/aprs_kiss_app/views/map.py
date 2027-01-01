@@ -2979,7 +2979,7 @@ class MapView(View):
                 return
             here, middle, want, turn = self._aim(step)
         if self._pinned is None:
-            await self._pin(here, middle, want, turn, ahead)
+            await self._pin_me(here, middle, want, turn, ahead)
             return
         if turn is None and abs(zoom - want) < 0.05 and far < (1 if speed >= GLIDE_MOVING_KMH else FOLLOW_SLACK_PX):
             return
@@ -3001,7 +3001,7 @@ class MapView(View):
                 animation_duration=ft.Duration(milliseconds=round(seconds * 1000)),
                 cancel_ongoing_animations=True), seconds + CAMERA_ANSWER_SECONDS)
 
-    async def _pin(self, here, middle, want: float, turn: float | None, ahead: float) -> None:
+    async def _pin_me(self, here, middle, want: float, turn: float | None, ahead: float) -> None:
         """The map goes to us in one go; there our symbol changes from the map to the same place on the screen."""
         self._me_busy = True
         touched, touches = self._touched, self._touches
