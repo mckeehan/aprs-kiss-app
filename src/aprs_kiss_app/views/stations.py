@@ -80,7 +80,7 @@ class StationsView(View):
         self.search_row = ft.Row([self.filter, ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"),
                                                              on_click=self._search_close)],
                                  spacing=4, visible=False, vertical_alignment=ft.CrossAxisAlignment.CENTER)
-        # the filter shared with the map: sources (radio, iGate, APRS-IS, TAK), types, objects, how far
+        # the filter shared with the map: sources (radio, iGate, APRS-IS, TAK, ADS-B), types, objects, how far
         self.filters = FilterMenu(self.app)
         # "151 of 371": a tap says why the rest is hidden (the phone has no tooltips)
         self.count = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
@@ -240,8 +240,8 @@ class StationsView(View):
                 why = self.t("no_stations_filter")
             elif max_age and (tak or any(visible(self.app, e) for e in heard.values())):
                 why = self.t("no_stations_age", age=f"{max_age // 60} min" if max_age < 3600 else f"{max_age // 3600} h")
-            elif [n for n in hidden_names(self.t, conf) if n != "APRS-IS"]:
-                why = self.t("no_stations_filter")  # the filter hides more than the internet stations
+            elif [n for n in hidden_names(self.t, conf) if n not in ("APRS-IS", self.t("adsb_menu"))]:
+                why = self.t("no_stations_filter")  # not only internet stations (aircraft: never here)
             else:
                 why = self.t("no_stations_internet", n=len(heard))
             self.list.controls = [ft.Text(why, color=ft.Colors.ON_SURFACE_VARIANT)]

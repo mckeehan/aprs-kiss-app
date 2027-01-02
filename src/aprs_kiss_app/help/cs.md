@@ -77,7 +77,8 @@ jinak nechal běžet i po odchodu z ní.
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
   *Spravovat mapy…* na konci seznamu otevře *Nastavení › Offline mapy*.
 - **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy – libovolně
-  kombinovatelné; **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí); **Skrýt
+  kombinovatelné; **Zdroje**: rádio, iGate, APRS-IS, TAK a **Letadla (ADS-B)** (když je odškrtneš, letadla z mapy
+  zmizí; stejný přepínač jako v menu mapy); **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí); **Skrýt
   neověřené stanice** (bez hesla, např. meteostanice CWOP; i v *Nastavení › APRS-IS*); **Jen stanice s taktickou značkou**. Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
 - Tlačítka na liště: *Stanice z internetu*, **hodiny** – jak staré stanice ukazovat (slyšené za posledních 30 min, 1, 2,
   6 nebo 24 h, nebo všechny; výchozí 2 h, platí i pro seznam Stanice; v témže menu
@@ -879,7 +880,8 @@ Když služba řekne, ať počkáme (moc dotazů, vyčerpané dotazy na měsíc)
 hodinu), a pak se zeptá znovu. OpenSky Network v nabídce není: jejich podmínky chtějí pro použití API v aplikaci
 písemnou licenci.
 
-Na mapě (v menu mapy je ukáže nebo skryje **Letadla (ADS-B)**): letadlo, vrtulník nebo kluzák natočený ve směru letu
+Na mapě (ukáže nebo skryje je **Letadla (ADS-B)** v menu mapy nebo mezi zdroji ve filtru: jeden přepínač na dvou
+místech): letadlo, vrtulník nebo kluzák natočený ve směru letu
 (balon svisle), podle kategorie nebo typu, které ADS-B posílá (původní dump1090 neposílá ani jedno: samá letadla), barva
 podle výšky
 (oranžová nízko, přes žlutou, zelenou, tyrkysovou a modrou po fialovou a růžovou vysoko; šedá na zemi; pruh dole
@@ -891,7 +893,8 @@ ukážou podrobnosti a odkaz na mapu dané služby. Kreslí se nejvýš 200 leta
 
 Letadlo, které vysílá i APRS, se ukáže jako jeho stanice APRS, ne dvakrát: značka OGN/FLARM (FLR…, ICA…, OGN…) s
 jeho adresou ICAO, nebo značka stejná jako číslo letu či registrace, když má ta stanice symbol letadla nebo balonu,
-SSID -11, nebo je do 20 km od něj.
+SSID -11, nebo je do 20 km od něj. Když jsou zdroje té stanice ve filtru skryté, ukáže se jako letadlo; když jsou
+skrytá letadla, stanice zůstane.
 
 **Ostatní › Letadla** je vypíše jako seznam Stanic: obrázek natočený a obarvený jako na mapě, číslo letu (nebo
 registrace), vzdálenost a směr, výška, rychlost, kurz, registrace, squawk a model, před jakou dobou slyšeno. Nouzový

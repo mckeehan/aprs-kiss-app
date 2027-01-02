@@ -32,7 +32,7 @@ from .aircraft import aircraft_picture
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
-from .stationfilter import passes
+from .stationfilter import filters_changed, passes
 from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, clock, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
@@ -1738,11 +1738,7 @@ class MapView(View):
     def _toggle_adsb(self, _e) -> None:
         conf = self.engine.config
         conf.map_adsb = not conf.map_adsb
-        self.adsb_check.value = conf.map_adsb
-        self.adsb_trails_item.visible = conf.map_adsb  # trails only matter while aircraft are drawn
-        self.app.save_config_soon()
-        self._show_aircraft()
-        self.app.update_shown()
+        filters_changed(self.app)  # the filter's ADS-B source is the same choice
 
     def _toggle_adsb_trails(self, _e) -> None:
         conf = self.engine.config
@@ -1773,11 +1769,13 @@ class MapView(View):
     def _show_aircraft(self) -> bool:
         """ADS-B aircraft around the part of the map on screen: a plane turned the way it flies, coloured by its
         altitude (red: squawking 7500, 7600 or 7700), its flight and a line with altitude and speed, a short
-        trail. An aircraft that is also an APRS station heard lately is left to the station. True if changed."""
+        trail. An aircraft that is also an APRS station heard lately is left to the station, unless the
+        filter hides all the ways that station was heard. True if changed."""
         conf = self.engine.config
         if getattr(self, "adsb_item", None) is not None:
             self.adsb_item.visible = conf.adsb_source != "off"
-            self.adsb_trails_item.visible = conf.adsb_source != "off" and conf.map_adsb
+            self.adsb_check.value = conf.map_adsb  # also changed in the filter (its ADS-B source)
+            self.adsb_trails_item.visible = conf.adsb_source != "off" and conf.map_adsb  # only while they are drawn
         on = conf.adsb_source != "off" and conf.map_adsb
         if getattr(self, "adsb_legend", None) is not None:
             self.adsb_legend.visible = on
@@ -1792,7 +1790,9 @@ class MapView(View):
         now = time.time()
         shown: list[dict] = []
         if on:
-            index = adsb.aprs_index(self.engine.station.heard.values(), now)
+            index = adsb.aprs_index(mapfilter.heard_shown(
+                self.engine.station.heard.values(), mapfilter.parse_sources(conf.hidden_sources),
+                conf.show_internet), now)
             for ac in store.aircraft.values():
                 if (now - ac["time"] <= adsb.DROP_SECONDS and self._area.contains(ac["lat"], ac["lon"])
                         and not adsb.aprs_match(ac, index)):

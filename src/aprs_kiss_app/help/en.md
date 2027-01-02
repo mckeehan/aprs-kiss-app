@@ -78,7 +78,8 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
   *Manage maps…* at the end of the list opens *Settings › Offline maps*.
 - **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only – in any
-  mix; **Show objects** (untick it and all APRS objects leave the map); **Hide unverified stations** (no passcode,
+  mix; **Sources**: radio, iGate, APRS-IS, TAK and **Aircraft (ADS-B)** (untick it and the aircraft leave the map; the
+  same switch as in the map menu); **Show objects** (untick it and all APRS objects leave the map); **Hide unverified stations** (no passcode,
   e.g. CWOP weather; also in *Settings › APRS-IS*); **Only stations with a tactical callsign**. In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
   20/50/100 km or any distance.
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
@@ -900,7 +901,8 @@ Told to wait (too many requests, a month's requests used up), the app waits as l
 hour) before asking again. The OpenSky Network is not offered: its terms ask for a written licence to use its API in
 an app.
 
-On the map (the map menu's **Aircraft (ADS-B)** shows or hides them): a plane, helicopter or glider turned the way it
+On the map (**Aircraft (ADS-B)** in the map menu, or among the filter's sources, shows or hides them: one
+switch in two places): a plane, helicopter or glider turned the way it
 flies (a balloon upright), by the ADS-B category or type it sends (the original dump1090 sends neither: all planes),
 coloured by its
 altitude (orange low, through yellow, green, cyan and blue, to violet and pink high; grey on the ground; the bar
@@ -914,7 +916,8 @@ nearest to the map's middle first.
 
 An aircraft that also sends APRS is shown as its APRS station, not twice: an OGN/FLARM callsign (FLR…, ICA…, OGN…)
 carrying its ICAO address, or a callsign equal to its flight or registration when that station has an aircraft or
-balloon symbol, an SSID of -11, or is within 20 km of it.
+balloon symbol, an SSID of -11, or is within 20 km of it. With that station's sources hidden in the filter, it is shown
+as an aircraft; with the aircraft hidden, the station stays.
 
 **More › Aircraft** lists them like the Stations list: the picture turned and coloured as on the map, the flight (or
 registration), distance and bearing, altitude, speed, heading, registration, squawk and model, how long ago heard. An

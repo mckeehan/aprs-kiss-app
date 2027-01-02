@@ -5,7 +5,10 @@ Sources (sources_of): where a station was heard. A station is shown while any of
 - igate: by the radio, as relayed by an iGate or gateway (third-party traffic);
 - is: on APRS-IS (shown or hidden by Config.show_internet, the internet button);
 - tak_net: a TAK user on the network (ATAK, WinTAK, iTAK);
-- tak_rf: a TAK user over the radio (TAK, UV-CORE).
+- tak_rf: a TAK user over the radio (TAK, UV-CORE);
+- adsb: aircraft from ADS-B, on the map only (shown or hidden by Config.map_adsb, also in the map's menu). They are no
+  stations: types and distances do not apply. One also heard as an APRS station (adsb.aprs_match) is shown as that
+  station while one of the station's own sources is shown, else as an aircraft (heard_shown).
 
 Types (type_of): what a station is, exactly one each, so hiding a type is predictable. The first that fits:
 - road ("Warnings"): traffic incidents and road trouble (crash, emergency, work zone, flooding, fog, snow and
@@ -41,6 +44,7 @@ warning's polygon) is shown however far it is: the weather service's warnings ar
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from .repeater import is_repeater
@@ -48,8 +52,8 @@ from .tracker import distance_m
 
 KINDS = ("weather", "moving", "repeater", "road")  # the old "show only these" choice (Config.map_filters)
 TYPES = ("road", "weather", "repeater", "digi", "moving", "other")
-SOURCES = ("rf", "igate", "is", "tak_net", "tak_rf")
-HIDEABLE_SOURCES = ("rf", "igate", "tak_net", "tak_rf")  # "is" is Config.show_internet
+SOURCES = ("rf", "igate", "is", "tak_net", "tak_rf", "adsb")
+HIDEABLE_SOURCES = ("rf", "igate", "tak_net", "tak_rf")  # "is" is Config.show_internet, "adsb" Config.map_adsb
 MOVING_SECONDS = 10 * 60
 MOVING_KMH = 3.0  # a reported speed above this, lately: it moves
 IS_KM = (20, 50, 100)  # the map's choices for the APRS-IS radius
@@ -196,6 +200,16 @@ def source_shown(entry: dict[str, Any], hidden_sources: set[str], internet: bool
     if not internet:
         found.discard("is")
     return bool(found - hidden_sources)
+
+
+def heard_shown(entries: Iterable[dict[str, Any]], hidden_sources: set[str],
+                internet: bool = True) -> Iterable[dict[str, Any]]:
+    """The stations whose source is shown; with the internet hidden, as old as when last heard by radio. Nothing
+    hidden: all of them, as they are (asked with every redraw of the aircraft)."""
+    if internet and not hidden_sources:
+        return entries
+    return (e if internet else {**e, "last_heard": e.get("last_rf") or 0}
+            for e in entries if source_shown(e, hidden_sources, internet))
 
 
 def in_reach(entry: dict[str, Any], here: tuple[float, float] | None, is_km: int, rf_km: int) -> bool:

@@ -70,6 +70,37 @@ class MenuTest(unittest.TestCase):
         self.assertEqual((conf.hidden_types, conf.hidden_sources, conf.show_internet, conf.map_objects),
                          ("", "", True, True))
 
+    def test_aircraft_are_a_source(self):
+        app = fake_app()
+        conf = app.engine.config
+        conf.adsb_source = "adsb_fi"
+        menu = stationfilter.FilterMenu(app)
+        self.assertTrue(menu.source_boxes["adsb"].value)
+        menu._toggle_source("adsb")
+        menu.show()
+        self.assertEqual((conf.map_adsb, conf.hidden_sources, conf.show_internet), (False, "", True))  # only them
+        self.assertFalse(menu.source_boxes["adsb"].value)
+        self.assertEqual(menu.button.tooltip, "Hidden: Aircraft (ADS-B)")
+        menu._toggle_source("rf")
+        self.assertFalse(conf.map_adsb)  # another source leaves them as they are
+        menu._all_sources()
+        self.assertTrue(conf.map_adsb)
+        menu._no_sources()
+        self.assertFalse(conf.map_adsb)
+        menu._toggle_source("adsb")  # None, then one: only the aircraft
+        self.assertEqual((conf.map_adsb, conf.hidden_sources, conf.show_internet),
+                         (True, "rf,igate,tak_net,tak_rf", False))
+        menu._no_sources()
+        menu._show_all()
+        self.assertTrue(conf.map_adsb)
+
+    def test_no_aircraft_source_chosen_hides_nothing(self):
+        app = fake_app()
+        app.engine.config.map_adsb = False
+        menu = stationfilter.FilterMenu(app)
+        self.assertFalse(menu.source_boxes["adsb"].value)
+        self.assertEqual(menu.button.tooltip, "Filter stations")
+
     def test_a_change_shows_on_both_screens(self):
         app = fake_app()
         forced = []
@@ -135,6 +166,17 @@ class StationListTest(unittest.TestCase):
         view = self.view(self.app)
         view.refresh()
         self.assertEqual([c.value for c in view.list.controls], ["No station matches the filter."])
+
+    def test_hidden_aircraft_are_not_why_the_list_is_empty(self):
+        self.app.engine.tak_stations = {}
+        heard = self.app.engine.station.heard
+        for call in ("WX1", "DIGI1"):
+            del heard[call]
+        conf = self.app.engine.config
+        conf.adsb_source, conf.map_adsb, conf.show_internet = "adsb_fi", False, False
+        view = self.view(self.app)
+        view.refresh()
+        self.assertEqual([c.value for c in view.list.controls], [self.app.t("no_stations_internet", n=1)])
 
 
 if __name__ == "__main__":

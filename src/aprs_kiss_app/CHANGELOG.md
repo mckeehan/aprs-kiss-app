@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Aircraft in the station filter.** *Aircraft (ADS-B)* is now one of the filter's sources: untick it and the aircraft
+  leave the map. It is the same switch as in the map menu, so your choice stays as it was. An aircraft also heard as an
+  APRS station no longer disappears when the filter hides that station's sources: it is shown as an aircraft.
+
 ## 2.18.4 beta – 2026-12-31
 
 - **A conversation left open shows new messages again.** On a phone the app could take itself for hidden after it was

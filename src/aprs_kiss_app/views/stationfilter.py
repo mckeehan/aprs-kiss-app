@@ -17,7 +17,8 @@ from .. import theme
 from .base import STAY_WIDTH, check_item, menu_line, stay_item, walkie_talkie
 
 SOURCE_ICONS = {"rf": ft.Icons.SETTINGS_INPUT_ANTENNA, "igate": ft.Icons.ROUTER_OUTLINED, "is": ft.Icons.PUBLIC,
-                "tak_net": ft.Icons.LAN_OUTLINED, "tak_rf": ft.Icons.GROUPS_OUTLINED}
+                "tak_net": ft.Icons.LAN_OUTLINED, "tak_rf": ft.Icons.GROUPS_OUTLINED,
+                "adsb": ft.Icons.FLIGHT}
 TYPE_ICONS = {"road": ft.Icons.WARNING_AMBER_ROUNDED, "weather": ft.Icons.THUNDERSTORM_OUTLINED,
               "repeater": ft.Icons.CELL_TOWER, "digi": ft.Icons.SETTINGS_REMOTE_OUTLINED,
               "moving": ft.Icons.DIRECTIONS_CAR_OUTLINED, "other": ft.Icons.HOME_OUTLINED}
@@ -26,13 +27,16 @@ TYPE_ICONS = {"road": ft.Icons.WARNING_AMBER_ROUNDED, "weather": ft.Icons.THUNDE
 def source_label(t, source: str) -> str:
     """A source's name, from texts every language has."""
     return {"rf": t("via_radio"), "igate": f"{t('via_radio')} · iGate", "is": "APRS-IS",
-            "tak_net": f"TAK · {t('via_heard_net')}", "tak_rf": f"TAK · {t('via_heard_rf')}"}[source]
+            "tak_net": f"TAK · {t('via_heard_net')}", "tak_rf": f"TAK · {t('via_heard_rf')}",
+            "adsb": t("adsb_menu")}[source]
 
 
 def hidden_names(t, conf) -> list[str]:
     """What the filter hides, in words (the button's tooltip; empty: nothing)."""
     names = [source_label(t, s) for s in mapfilter.SOURCES
-             if (s == "is" and not conf.show_internet) or s in mapfilter.parse_sources(conf.hidden_sources)]
+             if (s == "is" and not conf.show_internet)
+             or (s == "adsb" and not conf.map_adsb and conf.adsb_source != "off")  # no source chosen: none to hide
+             or s in mapfilter.parse_sources(conf.hidden_sources)]
     names += [t(f"filter_{k}_short") for k in mapfilter.TYPES if k in mapfilter.parse_types(conf.hidden_types)]
     if not conf.map_objects:
         names.append(t("map_objects_off"))
@@ -152,7 +156,8 @@ class FilterMenu:
         hidden_sources = mapfilter.parse_sources(conf.hidden_sources)
         hidden_types = mapfilter.parse_types(conf.hidden_types)
         for source, box in self.source_boxes.items():
-            box.value = conf.show_internet if source == "is" else source not in hidden_sources
+            box.value = (conf.show_internet if source == "is" else conf.map_adsb if source == "adsb"
+                         else source not in hidden_sources)
         for kind, box in self.type_boxes.items():
             box.value = kind not in hidden_types
         self.objects_box.value = conf.map_objects
@@ -170,8 +175,10 @@ class FilterMenu:
 
     # ─── changes ───────────────────────────────────────────────────────────
 
-    def _sources(self, hidden: set[str], internet: bool | None = None) -> None:
+    def _sources(self, hidden: set[str], internet: bool | None = None, adsb: bool | None = None) -> None:
         conf = self.app.engine.config
+        if adsb is not None:
+            conf.map_adsb = adsb  # the map menu's "Aircraft (ADS-B)" follows
         conf.hidden_sources = mapfilter.join_sources(hidden)
         if internet is not None and internet != conf.show_internet:
             self.app.set_show_internet(internet)  # the internet button on the map follows; refreshes the screens
@@ -181,14 +188,16 @@ class FilterMenu:
         conf = self.app.engine.config
         if source == "is":
             self._sources(mapfilter.parse_sources(conf.hidden_sources), internet=not conf.show_internet)
+        elif source == "adsb":
+            self._sources(mapfilter.parse_sources(conf.hidden_sources), adsb=not conf.map_adsb)
         else:
             self._sources(mapfilter.parse_sources(conf.hidden_sources) ^ {source})
 
     def _all_sources(self) -> None:
-        self._sources(set(), internet=True)
+        self._sources(set(), internet=True, adsb=True)
 
     def _no_sources(self) -> None:
-        self._sources(set(mapfilter.HIDEABLE_SOURCES), internet=False)
+        self._sources(set(mapfilter.HIDEABLE_SOURCES), internet=False, adsb=False)
 
     def _types(self, hidden: set[str]) -> None:
         self.app.engine.config.hidden_types = mapfilter.join_types(hidden)
@@ -242,6 +251,7 @@ class FilterMenu:
     def _show_all(self) -> None:
         conf = self.app.engine.config
         conf.hidden_types = conf.hidden_sources = ""
+        conf.map_adsb = True
         conf.map_objects, conf.map_rf_km, conf.hide_unverified, conf.tactical_only = True, 0, False, False
         self._settings_unverified()
         if not conf.show_internet:

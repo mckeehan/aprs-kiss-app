@@ -122,6 +122,28 @@ class SourceTest(unittest.TestCase):
         self.assertFalse(source_shown({"tak": {"net": True}}, {"tak_net"}))
 
 
+class AircraftSourceTest(unittest.TestCase):
+    def test_hidden_by_its_own_setting(self):
+        self.assertIn("adsb", mapfilter.SOURCES)
+        self.assertNotIn("adsb", mapfilter.HIDEABLE_SOURCES)  # Config.map_adsb, like "is" Config.show_internet
+
+    def test_saved_settings_keep_the_aircraft_as_they_were(self):
+        for saved, shown_then in (({}, True), ({"hidden_sources": "rf,igate,tak_net,tak_rf"}, True),
+                                  ({"map_adsb": False}, False), ({"map_adsb": True, "hidden_sources": "rf"}, True)):
+            conf = Config.from_dict(saved).validate()
+            self.assertEqual(conf.map_adsb, shown_then, saved)
+            self.assertEqual(conf.hidden_sources, saved.get("hidden_sources", ""))
+
+    def test_stations_an_aircraft_is_left_to(self):
+        rf, net, both = station(last_rf=NOW), station(last_is=NOW), station(last_rf=NOW - 9000, last_is=NOW)
+        heard = [rf, net, both]
+        self.assertIs(mapfilter.heard_shown(heard, set()), heard)  # nothing hidden: nothing to go through
+        self.assertEqual(list(mapfilter.heard_shown(heard, {"rf"})), [net, both])
+        by_radio = list(mapfilter.heard_shown(heard, set(), internet=False))
+        self.assertEqual([e["last_heard"] for e in by_radio], [NOW, NOW - 9000])  # as old as by radio
+        self.assertEqual(both["last_heard"], NOW - 60)  # the station itself is not changed
+
+
 class OldFilterTest(unittest.TestCase):
     def test_show_only_becomes_hide_the_rest(self):
         conf = Config.from_dict({"map_filters": "weather,repeater"}).validate()

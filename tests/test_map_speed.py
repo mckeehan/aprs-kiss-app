@@ -108,6 +108,51 @@ class AircraftFlyOn(unittest.TestCase):
         self.show()
         self.assertEqual([len(x.coordinates) for x in self.v.aircraft_lines.polylines], [2])
 
+    def test_hidden_by_the_filter_nothing_stays(self):
+        conf = self.v.app.engine.config
+        self.show()
+        conf.map_adsb = False
+        self.assertTrue(self.v._show_aircraft())
+        self.assertEqual((self.v.aircraft_layer.markers, self.v.aircraft_lines.polylines), ([], []))
+        self.assertFalse(self.v._show_aircraft())  # nothing more to send
+        conf.map_adsb, conf.hidden_sources, conf.show_internet = True, "rf,igate,tak_net,tak_rf", False
+        self.assertTrue(self.v._show_aircraft())  # the other sources are not theirs
+        self.assertEqual(len(self.v.aircraft_layer.markers), 1)
+
+    def test_also_heard_over_aprs(self):
+        """Shown as its station while one of the station's sources is shown, else as an aircraft."""
+        conf, now = self.v.app.engine.config, time.time()
+        self.v.app.engine.station.heard["TST1"] = {
+            "call": "TST1", "latitude": 50.0, "longitude": 14.0, "last_heard": now, "last_rf": now, "last_is": now}
+        self.store.aircraft = {"a1": aircraft()}
+
+        def drawn():
+            self.v._show_aircraft()
+            return len(self.v.aircraft_layer.markers)
+        self.assertEqual(drawn(), 0)
+        conf.hidden_sources = "rf"
+        self.assertEqual(drawn(), 0)  # still on APRS-IS
+        conf.show_internet = False
+        self.assertEqual(drawn(), 1)
+        conf.map_adsb = False
+        self.assertEqual(drawn(), 0)
+
+    def test_the_map_menu_and_the_filter_are_one_choice(self):
+        v, conf = self.v, self.v.app.engine.config
+        v.adsb_item, v.adsb_trails_item = SimpleNamespace(visible=True), SimpleNamespace(visible=True)
+        v.adsb_check = SimpleNamespace(value=True)
+        v.app.save_config_soon, v.app.has_view, v.app.view = mock.Mock(), lambda key: key == "map", lambda _key: v
+        v.force = mock.Mock(side_effect=v._show_aircraft)
+        self.show()
+        with mock.patch.object(MapView, "built", True):
+            v._toggle_adsb(None)
+        v.force.assert_called_once()
+        self.assertFalse(conf.map_adsb or v.adsb_check.value or v.adsb_trails_item.visible)
+        self.assertEqual(v.aircraft_layer.markers, [])
+        conf.map_adsb = True  # ticked in the filter
+        v._show_aircraft()
+        self.assertTrue(v.adsb_check.value and v.adsb_trails_item.visible)
+
     def test_a_slow_phone_draws_them_less_often(self):
         clock = [100.0]
 
