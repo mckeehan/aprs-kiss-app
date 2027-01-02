@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **PDF maps as offline maps (GeoPDF).** *Settings › Offline maps › Import map…* now takes PDF maps with position data:
+  US Topo and historical sheets from USGS, Forest Service maps, maps made for Avenza. The map is converted once, with its
+  progress shown and a *Cancel* button, and then works like any other imported map. Margins are cut off, so
+  neighbouring sheets join up. A PDF that cannot be placed is refused with the reason.
+
 ## 2.18.4 beta – 2026-12-31
 
 - **A conversation left open shows new messages again.** On a phone the app could take itself for hidden after it was

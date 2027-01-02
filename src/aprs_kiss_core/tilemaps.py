@@ -11,7 +11,8 @@ MapTiler, bought, …):
 
 The pictures can be PNG, JPEG or WebP. Vector tiles (vector MBTiles/PMTiles, Mapsforge .map) are not
 supported: they need a renderer the app does not have. One kind of vector map it draws itself: Navit's map
-files (.bin, OpenStreetMap data; navitdraw).
+files (.bin, OpenStreetMap data; navitdraw). And a PDF map with position data (GeoPDF: US Topo, Forest Service,
+Avenza, …) becomes an MBTiles file when it is imported (geopdf).
 
 The map library loads tiles from an address, so a small web server on 127.0.0.1 hands them out; it
 only reads from the files and is reachable from this device only.
@@ -515,12 +516,36 @@ def _maps_in(folder: Path) -> list[Path]:
     return []
 
 
-def import_file(source: str | Path, maps_dir: Path, keep_in_place: bool) -> list[Path]:
+def is_pdf(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return b"%PDF-" in f.read(1024)
+    except OSError:
+        return False
+
+
+def _import_pdf(source: Path, maps_dir: Path, progress: Callable[[float], bool] | None) -> Path:
+    from . import geopdf  # noqa: PLC0415 - only for such a map
+
+    for left in maps_dir.glob("*.part"):  # the app was closed during an import
+        with contextlib.suppress(OSError):
+            left.unlink()
+    target = _free_name(maps_dir, source.stem + ".mbtiles")
+    try:
+        geopdf.convert(source, target, progress)
+    except geopdf.GeoPdfError as err:
+        raise MapError(err.code, str(err)) from err
+    return target
+
+
+def import_file(source: str | Path, maps_dir: Path, keep_in_place: bool,
+                progress: Callable[[float], bool] | None = None) -> list[Path]:
     """Make a picked file usable as maps; the paths to open. Raises MapError.
 
     keep_in_place: on a computer a map file is used where it is (no copy of gigabytes); on a phone
     the picker hands over its own temporary copy, which is moved into the app's folder.
     An archive with map files in it is unpacked into maps_dir; a ZIP of tile pictures is used as it is.
+    A PDF map is converted, which takes a while: progress is told how far it is (0 to 1) and says whether to go on.
     """
     source = Path(source)
     maps_dir.mkdir(parents=True, exist_ok=True)
@@ -532,6 +557,12 @@ def import_file(source: str | Path, maps_dir: Path, keep_in_place: bool) -> list
         target = _free_name(maps_dir, path.name)
         shutil.move(str(path), target)
         return target
+
+    if is_pdf(source):
+        target = _import_pdf(source, maps_dir, progress)
+        if not keep_in_place:
+            source.unlink(missing_ok=True)
+        return [target]
 
     if aprsdos.is_dos_map(source):  # an APRSdos vector map: checked here, drawn by the app (not as tiles)
         try:
@@ -734,7 +765,7 @@ class TileServer:
                     self.end_headers()
                     return
                 self.send_response(200)
-                self.send_header("Content-Type", MIME.get(fmt, "application/octet-stream"))
+                self.send_header("Content-Type", MIME.get(sniff(data) or fmt, "application/octet-stream"))
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Access-Control-Allow-Origin", "*")  # the web build asks from another port
                 self.send_header("Cache-Control", "max-age=86400")

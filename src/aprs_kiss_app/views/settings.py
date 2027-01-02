@@ -1951,8 +1951,11 @@ class SettingsView(View):
         self.maps_empty = ft.Text(t("maps_none"), size=13, italic=True)
         self.maps_all_hidden = ft.Text(t("maps_all_hidden"), size=13, color=ft.Colors.TERTIARY)
         self.maps_list_hint = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text(t("maps_importing"))],
-                                visible=False)
+        self.maps_busy_text = ft.Text(t("maps_importing"), expand=True)
+        self.maps_cancel = ft.TextButton(t("cancel"), on_click=self._cancel_import, visible=False)
+        self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), self.maps_busy_text,
+                                 self.maps_cancel], visible=False)
+        self.maps_import = ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)
         # several maps over one place: the most detailed one on top by itself, or in the list's order (issue #1)
         self.maps_auto = ft.Checkbox(label=t("maps_auto_order"), value=self.engine.config.map_auto_order,
                                      on_change=self._maps_auto_changed)
@@ -1967,8 +1970,7 @@ class SettingsView(View):
                         self.maps_busy, self.maps_auto,
                         ft.Text(t("maps_auto_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         self.dos_retro,
-                        ft.Row([ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)],
-                               wrap=True))
+                        ft.Row([self.maps_import], wrap=True))
 
     def _maps_kept(self) -> maplist.MapList:
         return maplist.MapList.load(self.engine.config.map_list)
@@ -2083,17 +2085,19 @@ class SettingsView(View):
         if not any(f.path for f in files):
             self.app.toast(self.t("maps_web"))
             return
-        self.maps_busy.visible = True
+        self.maps_busy.visible = self.maps_import.disabled = True
+        self._maps_stopped = False
         self.app.update_shown()
         added, errors = [], []
         folder = self.app.folder / "maps"
         for f in files:
-            if not f.path:
+            if not f.path or self._maps_stopped:
                 continue
             try:
-                found = await asyncio.to_thread(tilemaps.import_file, f.path, folder, not self.app.mobile)
-                added += [str(p) for p in found]
+                added += [str(p) for p in await self._import_map(f.path, f.name, folder)]
             except tilemaps.MapError as err:
+                if err.code == "cancelled":
+                    continue
                 _LOGGER.warning("Map %s not imported: %s", f.name, err)
                 errors.append(f"{f.name}: {self.t('map_err_' + err.code)}")
             except OSError as err:
@@ -2106,12 +2110,40 @@ class SettingsView(View):
                 kept.show(p, True)
             self.app.set_map_list(kept)
             await self.app.set_map_files(paths)
-        self.maps_busy.visible = False
+        self.maps_busy.visible = self.maps_import.disabled = False
         self._list_maps()
         if errors:
             self.app.toast("\n".join(errors), seconds=12)
         elif added:
             self.app.toast(self.t("maps_added"), seconds=8)
+        self.app.update_shown()
+
+    async def _import_map(self, path: str, name: str, folder: Path) -> list[Path]:
+        """One file, in a thread; a PDF map takes a while and says how far it is."""
+        done: list[float] = []  # from the thread
+
+        def progress(part: float) -> bool:
+            done[:] = [part]
+            return not (self._maps_stopped or self.app._closing)
+
+        self.maps_busy_text.value, self.maps_cancel.visible = self.t("maps_importing"), False
+        work = asyncio.ensure_future(
+            asyncio.to_thread(tilemaps.import_file, path, folder, not self.app.mobile, progress))
+        shown = ""
+        while not (await asyncio.wait({work}, timeout=0.5))[0]:
+            if done:
+                text = self.t("maps_converting", name=name, pct=int(done[0] * 100))
+                if text != shown and not self._maps_stopped:
+                    shown = self.maps_busy_text.value = text
+                    self.maps_cancel.visible = True
+                    self.app.update_shown()
+        return work.result()
+
+    def _cancel_import(self, _e) -> None:
+        """Stops at the next piece of the map; maps already imported stay."""
+        self._maps_stopped = True
+        self.maps_cancel.visible = False
+        self.maps_busy_text.value = self.t("maps_stopping")
         self.app.update_shown()
 
     async def _maps_auto_changed(self, e) -> None:

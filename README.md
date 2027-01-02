@@ -281,7 +281,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   tiles, or a ZIP/7z with such files inside (7z on a computer with 7-Zip). Several maps at once; the map
   button chooses between *online*, *imported* and *basic offline*. Vector maps (Mapsforge, vector MBTiles)
   are not supported, with one exception: **street maps from Navit** (*.bin, OpenStreetMap data; one file for a state
-  or a country), which the app draws itself, street names included. **APRSdos maps** (the *.MAP files of the 1990s APRS for DOS, or a ZIP of them) are drawn
+  or a country), which the app draws itself, street names included. **PDF maps with position data** (GeoPDF: US Topo,
+  Forest Service, Avenza) are converted when imported. **APRSdos maps** (the *.MAP files of the 1990s APRS for DOS, or a ZIP of them) are drawn
   as lines and labels in APRSdos colours, with an *APRSdos look* on black if you like. Each imported map can be
   hidden and shown, given a name of your own, and dragged to its place in the list.
 - **Messages** as conversations: each with a **coloured circle and a letter** (the suffix's first, OK1ABC → A)
@@ -816,6 +817,8 @@ Linux, Windows and Android are used every day; macOS, iPhone and iPad too (Willi
 - Names on the street maps drawn from [Navit](https://www.navit-project.org/)'s map files in
   [DejaVu Sans](https://dejavu-fonts.github.io/) ([its licence](src/aprs_kiss_core/fonts/DejaVu-LICENSE.txt)). The files
   are read from their documented format; no code of Navit's is used.
+- PDF maps drawn on Windows and Linux by [PDFium](https://pdfium.googlesource.com/pdfium/) through
+  [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (BSD-3-Clause, Apache-2.0), elsewhere by the system itself.
 - APRS parsing by [aprslib](https://github.com/rossengeorgiev/aprs-python).
 - Which device a station sends with, from the [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
   (OH7LZB and volunteers, CC BY-SA 2.0).

@@ -932,6 +932,15 @@ malé země je rychlejší než mapa půlky kontinentu. Názvy v jiném písmu n
 cyrilici se mohou vynechat. S volbou *Nejpodrobnější mapa nahoře* leží taková mapa pod obrázkovými mapami, takže
 turistická mapa nějakého místa je tam pořád vidět.
 
+**Mapy v PDF s údaji o poloze (GeoPDF)**: listy US Topo a historické mapy od USGS, mapy americké Forest Service, mapy
+pro Avenzu a další. Mapa z PDF se při nahrání převede na dlaždice, trvá to od pár sekund po několik minut na pomalém
+zařízení; rádio mezitím běží dál a *Zrušit* převod zastaví. Mapa pak už PDF nepotřebuje a *Odebrat* smaže převedenou
+mapu, ne vaše PDF. Ze stránky s několika mapami se vezme ta největší, ze souboru s více stránkami první stránka
+s mapou. Okraje se oříznou tam, kde soubor říká, kde mapa končí, a u listů US Topo a Forest Service, takže sousední
+listy na sebe navazují. Vrstvy, které jsou v PDF vypnuté, zůstanou vypnuté. Staré mapy v systému NAD27 se posunou na
+správné místo, s přesností asi 10 m. PDF bez údajů o poloze, s heslem nebo v projekci či souřadnicovém systému, které
+aplikace nezná, odmítne a řekne proč.
+
 Seznam ukazuje každou mapu a její zoomy. **Oko** říká, jestli se mapa používá: přeškrtnutá zůstává nahraná, ale nic
 z ní se nekreslí. Mezi několika zobrazenými se vybírá tak, jak je popsáno níž; když jsou skryté všechny, ukáže se
 základní offline mapa a tlačítko mapy hlásí *Stažená mapa (všechny skryté)*. **⋮ › Přejmenovat…** dá mapě vlastní

@@ -276,7 +276,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   z/x/y nebo ZIP/7z, ve kterém jsou takové soubory (7z na počítači se 7-Zipem). I víc map naráz; tlačítkem
   mapy se volí *online*, *stažená* a *základní offline*. Vektorové mapy (Mapsforge, vektorové MBTiles) nejdou,
   s jednou výjimkou: **mapy ulic z Navitu** (*.bin, data OpenStreetMap; jeden soubor na kraj nebo zemi) kreslí aplikace
-  sama, i s názvy ulic.
+  sama, i s názvy ulic. **Mapy v PDF s údaji o poloze** (GeoPDF: US Topo, Forest Service, Avenza) se při nahrání převedou.
   **Mapy z APRSdos** (soubory *.MAP z APRS pro DOS z 90. let nebo ZIP s nimi) se kreslí jako čáry a popisky
   v barvách APRSdos, když chcete, i ve *vzhledu APRSdos* na černém pozadí. Každou importovanou mapu jde skrýt a zase
   zobrazit, pojmenovat po svém a přetáhnout na jiné místo v seznamu.
@@ -808,6 +808,8 @@ Linux, Windows a Android se používají každý den; macOS, iPhone a iPad také
 - Názvy na mapách ulic kreslených ze souborů [Navitu](https://www.navit-project.org/) písmem
   [DejaVu Sans](https://dejavu-fonts.github.io/) ([jeho licence](src/aprs_kiss_core/fonts/DejaVu-LICENSE.txt)). Soubory
   se čtou podle zveřejněného popisu formátu; žádný kód Navitu v aplikaci není.
+- Mapy z PDF kreslí na Windows a Linuxu [PDFium](https://pdfium.googlesource.com/pdfium/) přes
+  [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (BSD-3-Clause, Apache-2.0), jinde sám systém.
 - Zpracování APRS [aprslib](https://github.com/rossengeorgiev/aprs-python).
 - Rozpoznání zařízení stanic z [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
   (OH7LZB a dobrovolníci, CC BY-SA 2.0).

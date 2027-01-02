@@ -15,6 +15,9 @@ dependencies = [
     "platformdirs>=4",
     "certifi",  # HTTPS certificates for the update check on Android and iOS
     "pillow",  # pictures made smaller before they go over packet radio (Files)
+    # PDF maps (GeoPDF) on Windows and Linux; Android, iOS and macOS draw them by themselves (aprs_kiss_core/pdfdraw.py).
+    # platform_system, not sys_platform: in a build for a phone only the former is the phone's
+    "pypdfium2>=5; platform_system == 'Linux' or platform_system == 'Windows'",
     "tomli>=2; python_version < '3.11'",
     "pyserial-asyncio-fast>=0.16; sys_platform == 'linux' or sys_platform == 'win32' or sys_platform == 'darwin'",
 ]

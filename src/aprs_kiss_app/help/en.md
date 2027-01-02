@@ -956,6 +956,15 @@ A map of one state or a small country is quicker than one of half a continent. N
 Latin, Greek or Cyrillic ones may be left out. With *The most detailed map on top* such a map lies under
 your picture maps, so a topographic map of a place still shows there.
 
+**PDF maps with position data (GeoPDF)**: US Topo and historical sheets from USGS, Forest Service maps, maps made for
+Avenza and others. A PDF map is converted into tiles when you import it, from a few seconds to some minutes on a slow device;
+the radio goes on meanwhile and *Cancel* stops it. The map then no longer needs the PDF, and *Remove* deletes the
+converted map, not your PDF. From a page with several maps the largest one is taken, from a file with several pages the
+first one with a map. The margins are cut off where the file says where the map ends, and on US Topo and Forest Service
+quadrangles, so neighbouring sheets join up. Layers that are switched off in the PDF stay off. Old maps in the NAD27
+datum are moved to their right place, to about 10 m. A PDF without position data, with a password, or in a projection
+or datum the app does not know is refused, and the app says which.
+
 The list shows each map with its zooms. **The eye** says whether a map is used: a crossed-out one stays imported, but
 nothing of it is drawn. With several shown, the choice between them works as below; with all of them hidden, the basic
 offline map shows and the map button says *Imported map (all hidden)*. **⋮ › Rename…** gives a map a name of your own,

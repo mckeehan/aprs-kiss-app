@@ -1,18 +1,23 @@
 """Settings › Offline maps: maps shown and hidden, renamed and put in order, and what the map then draws."""
 
+import asyncio
 import json
 import pathlib
 import sqlite3
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.maplist import MapList  # noqa: E402
+from aprs_kiss_core.tilemaps import MapError  # noqa: E402
 
 try:
     import flet as ft
@@ -105,6 +110,66 @@ class Case(unittest.IsolatedAsyncioTestCase):
 
     async def drag(self, old: int, new: int) -> None:
         await self.view.maps_list.on_reorder(types.SimpleNamespace(old_index=old, new_index=new))
+
+
+class ImportPdfTest(Case):
+    """A PDF map: converted in a thread, with its progress and a way to stop."""
+
+    async def asyncSetUp(self):
+        await self.start(map_files="")
+        self.app._closing, self.app.toasts, self.app.update_shown = False, [], self.seen
+        self.app.toast = lambda text, **_kw: self.app.toasts.append(text)
+        self.states, self.go = [], threading.Event()
+        picker = mock.Mock(pick_files=mock.AsyncMock(return_value=[
+            types.SimpleNamespace(path=str(self.dir / "trail.pdf"), name="trail.pdf")]))
+        patch = mock.patch.object(ft, "FilePicker", return_value=picker)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def seen(self):
+        view = self.view
+        self.states.append((view.maps_busy.visible, view.maps_import.disabled, view.maps_cancel.visible,
+                            view.maps_busy_text.value))
+
+    def convert(self, source, maps_dir, _keep, progress):
+        while progress(0.42) and not self.go.is_set():
+            time.sleep(0.01)
+        if not progress(0.5):
+            raise MapError("cancelled")
+        return [pathlib.Path(make_map(maps_dir / "trail.mbtiles", "Trail", 12))]
+
+    async def run_import(self, meanwhile):
+        with mock.patch("aprs_kiss_core.tilemaps.import_file", side_effect=self.convert):
+            work = asyncio.ensure_future(self.view._import_maps(None))
+            for _ in range(300):
+                if self.view.maps_cancel.visible:
+                    break
+                await asyncio.sleep(0.02)
+            self.assertEqual(self.states[-1], (True, True, True, "trail.pdf: converting, 42 %"))
+            meanwhile()
+            await asyncio.wait_for(work, 10)
+        self.assertFalse(self.view.maps_busy.visible)
+        self.assertFalse(self.view.maps_import.disabled)
+
+    async def test_import_then_remove(self):
+        await self.run_import(self.go.set)
+        path = self.maps / "trail.mbtiles"
+        self.assertEqual(self.config.map_paths, [str(path)])
+        self.assertEqual(self.texts()[0][0], "Trail")
+        self.assertEqual(self.drawn(), ["Trail"])
+        await self.view._remove_map(str(path))
+        self.assertFalse(path.exists())
+        self.assertEqual(self.config.map_paths, [])
+
+    async def test_cancel(self):
+        await self.run_import(lambda: self.view._cancel_import(None))
+        self.assertEqual(self.config.map_paths, [])
+        self.assertEqual(self.app.toasts, [])  # the user's own wish: no error
+
+    async def test_refused(self):
+        with mock.patch("aprs_kiss_core.tilemaps.import_file", side_effect=MapError("nogeo")):
+            await self.view._import_maps(None)
+        self.assertEqual(self.app.toasts, ["trail.pdf: " + Translator("en")("map_err_nogeo")])
 
 
 class DrawingTest(Case):
